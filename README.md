@@ -74,18 +74,34 @@ A relay device: on/off is the Wi-Fi setting.
 | `wifiLive` | What the radio is actually doing, from Bonjour (on, off, unknown) |
 | `wifiPending` | A stored change is waiting for a restart |
 | `radioCount`, `radio1_state`, `radio1_channel`, `radio1_network` (and `radio2_…`) | Per-radio details |
-| `clientCount` | Wireless clients connected |
+| `clientCount`, `clientList` | Wireless clients connected, and their MAC addresses |
 | `ipAddress`, `macAddress`, `router`, `subnetMask`, `natEnabled`, `dhcpServerEnabled` | Network |
 | `ledMode`, `timeZone`, `ntpServer`, `lastUpdate` | Other |
 
-Extra states are added automatically for whatever the unit reports: `sensor_…` readings, `disk1_…` (name, SMART status, size, used, free, percent used) and `airplayName`.
+Extra states are added automatically for whatever the unit reports: `sensor_…` readings, `disk1_…` (name, SMART status, size, used, free, percent used) and, on the Express, `airplayName`, `airplayEnabled` and `airplayPasswordSet` (whether one is set; the password itself is never shown).
 
 ## Actions
 
 - **Turn On / Turn Off / Toggle**: Wi-Fi on all radios
 - **Set Wi-Fi Radio On/Off**: one radio or all
+- **Set AirPlay Name**, **Set or Remove AirPlay Password**, **Turn AirPlay On/Off** (AirPort Express): verified writes with a backup of the previous value, optional restart
+- **Back Up Configuration**: saves every readable setting (passwords included) to a file only your user account can read
+- **Write System Log to Event Log**: the most recent lines of the base station's own log
+- **Set Wi-Fi On/Off (experimental, early models)**: for ACP v1 units
 - **Restart Base Station**
 - **Refresh Now**
+
+## Triggers
+
+Each can watch one base station or any of them:
+
+- **Base Station Went Offline** / **Came Back Online**
+- **Wi-Fi Turned On or Off** (uses the live Bonjour state, so changes made in AirPort Utility count too)
+- **Problem Reported (amber light)**, optionally for one problem; **All Problems Cleared**
+- **Base Station Restarted** (uptime went backwards)
+- **Firmware Changed**
+- **Time Capsule Disk Usage Above** a percentage; **Disk SMART Status Changed**
+- **Wireless Client Joined** / **Left**, optionally for one MAC address (handy for presence)
 
 ## Menu items
 

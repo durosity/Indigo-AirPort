@@ -1,0 +1,100 @@
+"""Verified writes of individual ACP properties (current protocol).
+
+The same safety sequence as wifi.py, for simple properties such as the
+AirPlay name and password:
+  1. read the current values (secrets included, internally only)
+  2. back them up to a 0600 file
+  3. write the new values
+  4. read them back (logging in again if the unit hung up) and require an
+     exact match; otherwise write the old values back
+  5. optionally restart so the base station applies them
+
+Values never appear in exceptions or logs.
+"""
+
+import json
+import logging
+import os
+import time
+
+from .client import ACPError, PropertyError
+
+log = logging.getLogger("airport_acp")
+
+
+class SettingChangeError(ACPError):
+    pass
+
+
+def _read(client, names):
+    try:
+        return client.get_raw(names, include_secret=True)
+    except PropertyError:
+        raise
+    except (ACPError, OSError) as err:
+        log.debug("connection lost before read (%s); reconnecting", err)
+        client.reconnect()
+        return client.get_raw(names, include_secret=True)
+
+
+def write_verified(client, values, state_dir, host_id, label, reboot=False):
+    """values: {name: bytes}. Returns {"written", "rebooted", "backup", "note"}."""
+    names = list(values)
+    before = _read(client, names)
+    missing = [n for n in names if not isinstance(before.get(n), bytes)]
+    if missing:
+        raise SettingChangeError("this base station does not support %s" % ", ".join(missing))
+    result = {"written": False, "rebooted": False, "backup": None, "note": None}
+    if all(before[n] == values[n] for n in names):
+        result["note"] = "already set"
+        return result
+
+    os.makedirs(state_dir, exist_ok=True)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    for n in range(1000):
+        path = os.path.join(state_dir, "%s-%s-%s%s.json" % (host_id, label, stamp, "-%d" % n if n else ""))
+        try:
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            break
+        except FileExistsError:
+            continue
+    else:
+        raise SettingChangeError("could not create a backup file")
+    with os.fdopen(fd, "w") as fh:
+        json.dump({n: before[n].hex() for n in names}, fh)
+    result["backup"] = path
+
+    try:
+        client.set_raw(values)
+    except PropertyError as err:
+        raise SettingChangeError("the base station refused %s (%s)" % (err.name, err.code)) from None
+    except (ACPError, OSError) as err:
+        log.debug("connection lost during write (%s); reconnecting to verify", err)
+        client.reconnect()
+    after = _read(client, names)
+    wrong = [n for n in names if after.get(n) != values[n]]
+    if wrong:
+        try:
+            client.set_raw({n: before[n] for n in names})
+        finally:
+            raise SettingChangeError("read-back did not match for %s; previous values written back"
+                                     % ", ".join(wrong))
+    result["written"] = True
+    if reboot:
+        client.reboot()
+        result["rebooted"] = True
+    return result
+
+
+def backup_all(client, codes, path):
+    """Save every readable property (secrets included) to a 0600 JSON file."""
+    found = {}
+    for i in range(0, len(codes), 25):
+        for name, value in client.get_raw(codes[i:i + 25], include_secret=True).items():
+            if isinstance(value, bytes):
+                found[name] = value.hex()
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w") as fh:
+        json.dump({"saved": time.strftime("%Y-%m-%d %H:%M:%S"), "host": client.host,
+                   "properties": found}, fh, indent=1)
+    return len(found)

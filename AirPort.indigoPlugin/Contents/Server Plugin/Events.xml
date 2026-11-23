@@ -1,0 +1,125 @@
+<?xml version="1.0"?>
+<Events>
+    <Event id="deviceOffline">
+        <Name>Base Station Went Offline</Name>
+        <ConfigUI>
+            <Field id="deviceId" type="menu" defaultValue="any">
+                <Label>Base station:</Label>
+                <List class="self" method="device_list" dynamicReload="true"/>
+            </Field>
+        </ConfigUI>
+    </Event>
+    <Event id="deviceOnline">
+        <Name>Base Station Came Back Online</Name>
+        <ConfigUI>
+            <Field id="deviceId" type="menu" defaultValue="any">
+                <Label>Base station:</Label>
+                <List class="self" method="device_list" dynamicReload="true"/>
+            </Field>
+        </ConfigUI>
+    </Event>
+    <Event id="wifiChanged">
+        <Name>Wi-Fi Turned On or Off</Name>
+        <ConfigUI>
+            <Field id="deviceId" type="menu" defaultValue="any">
+                <Label>Base station:</Label>
+                <List class="self" method="device_list" dynamicReload="true"/>
+            </Field>
+            <Field id="direction" type="menu" defaultValue="any">
+                <Label>When Wi-Fi turns:</Label>
+                <List>
+                    <Option value="any">On or off</Option>
+                    <Option value="on">On</Option>
+                    <Option value="off">Off</Option>
+                </List>
+            </Field>
+            <Field id="wifiNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>Uses the live state from Bonjour where available, so changes made in AirPort Utility are caught too.</Label>
+            </Field>
+        </ConfigUI>
+    </Event>
+    <Event id="problemAppeared">
+        <Name>Problem Reported (amber light)</Name>
+        <ConfigUI>
+            <Field id="deviceId" type="menu" defaultValue="any">
+                <Label>Base station:</Label>
+                <List class="self" method="device_list" dynamicReload="true"/>
+            </Field>
+            <Field id="code" type="textfield" defaultValue="">
+                <Label>Problem code (blank = any):</Label>
+            </Field>
+        </ConfigUI>
+    </Event>
+    <Event id="problemCleared">
+        <Name>All Problems Cleared</Name>
+        <ConfigUI>
+            <Field id="deviceId" type="menu" defaultValue="any">
+                <Label>Base station:</Label>
+                <List class="self" method="device_list" dynamicReload="true"/>
+            </Field>
+        </ConfigUI>
+    </Event>
+    <Event id="restartDetected">
+        <Name>Base Station Restarted</Name>
+        <ConfigUI>
+            <Field id="deviceId" type="menu" defaultValue="any">
+                <Label>Base station:</Label>
+                <List class="self" method="device_list" dynamicReload="true"/>
+            </Field>
+        </ConfigUI>
+    </Event>
+    <Event id="firmwareChanged">
+        <Name>Firmware Changed</Name>
+        <ConfigUI>
+            <Field id="deviceId" type="menu" defaultValue="any">
+                <Label>Base station:</Label>
+                <List class="self" method="device_list" dynamicReload="true"/>
+            </Field>
+        </ConfigUI>
+    </Event>
+    <Event id="diskUsage">
+        <Name>Time Capsule Disk Usage Above</Name>
+        <ConfigUI>
+            <Field id="deviceId" type="menu" defaultValue="any">
+                <Label>Base station:</Label>
+                <List class="self" method="device_list" dynamicReload="true"/>
+            </Field>
+            <Field id="threshold" type="textfield" defaultValue="90">
+                <Label>Percent used:</Label>
+            </Field>
+        </ConfigUI>
+    </Event>
+    <Event id="diskSmartChanged">
+        <Name>Time Capsule Disk SMART Status Changed</Name>
+        <ConfigUI>
+            <Field id="deviceId" type="menu" defaultValue="any">
+                <Label>Base station:</Label>
+                <List class="self" method="device_list" dynamicReload="true"/>
+            </Field>
+        </ConfigUI>
+    </Event>
+    <Event id="clientJoined">
+        <Name>Wireless Client Joined</Name>
+        <ConfigUI>
+            <Field id="deviceId" type="menu" defaultValue="any">
+                <Label>Base station:</Label>
+                <List class="self" method="device_list" dynamicReload="true"/>
+            </Field>
+            <Field id="mac" type="textfield" defaultValue="">
+                <Label>Client MAC address (blank = any):</Label>
+            </Field>
+        </ConfigUI>
+    </Event>
+    <Event id="clientLeft">
+        <Name>Wireless Client Left</Name>
+        <ConfigUI>
+            <Field id="deviceId" type="menu" defaultValue="any">
+                <Label>Base station:</Label>
+                <List class="self" method="device_list" dynamicReload="true"/>
+            </Field>
+            <Field id="mac" type="textfield" defaultValue="">
+                <Label>Client MAC address (blank = any):</Label>
+            </Field>
+        </ConfigUI>
+    </Event>
+</Events>

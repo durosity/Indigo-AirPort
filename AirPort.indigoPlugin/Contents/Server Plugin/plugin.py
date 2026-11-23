@@ -20,6 +20,8 @@ from airport_acp.device import read_states, _uptime_text
 from airport_acp.v1 import ACPv1Client, read_states as v1_read_states, decode as v1_decode
 from airport_acp.scan import scan as acp_scan, GEN_V1, GEN_CURRENT, GEN_SNMP
 from airport_acp.values import decode as acp_decode
+from airport_acp import settings as acp_settings
+from airport_acp.catalogue import PROPERTIES as ACP_PROPERTIES
 from airport_legacy import (LegacyBaseStation, LegacyError, SNMPError, SNMPTimeout,
                             discover as legacy_discover, read_states as legacy_read_states)
 
@@ -81,6 +83,7 @@ class Plugin(indigo.PluginBase):
         self.browser = None
         self.static_states = self._load_static_states()
         self.recheck_create = False
+        self.triggers = {}
 
     # ------------------------------------------------------------------ lifecycle
     def startup(self):
@@ -323,7 +326,7 @@ class Plugin(indigo.PluginBase):
         if "temperatureC" in states:
             updates.append({"key": "temperatureC", "value": states["temperatureC"],
                             "uiValue": "%.1f °C" % states["temperatureC"]})
-        dev.updateStatesOnServer(updates)
+        self._commit(dev, updates)
         dev.setErrorStateOnServer(None)
         self._set_firmware(dev, states.get("firmware"))
 
@@ -335,7 +338,7 @@ class Plugin(indigo.PluginBase):
             # Keep the on/off value (HomeKit still sees the setting) but show
             # "restarting" in the State column.
             updates.append({"key": "onOffState", "value": dev.onState, "uiValue": "restarting"})
-        dev.updateStatesOnServer(updates)
+        self._commit(dev, updates)
         dev.setErrorStateOnServer(status if error else None)
 
     @staticmethod
@@ -372,7 +375,7 @@ class Plugin(indigo.PluginBase):
         updates = [{"key": k, "value": v} for k, v in states.items() if k in dev.states]
         updates += [{"key": "status", "value": "online"},
                     {"key": "lastUpdate", "value": time.strftime("%Y-%m-%d %H:%M:%S")}]
-        dev.updateStatesOnServer(updates)
+        self._commit(dev, updates)
         dev.setErrorStateOnServer(None)
         self._set_firmware(dev, states.get("firmware"))
 
@@ -407,7 +410,7 @@ class Plugin(indigo.PluginBase):
         updates += [{"key": "status", "value": "online"},
                     {"key": "credentialStatus", "value": "password changed on device" if matches is False else "ok"},
                     {"key": "lastUpdate", "value": time.strftime("%Y-%m-%d %H:%M:%S")}]
-        dev.updateStatesOnServer(updates)
+        self._commit(dev, updates)
         dev.setErrorStateOnServer(None)
         self._set_firmware(dev, states.get("firmware"))
 
@@ -458,7 +461,7 @@ class Plugin(indigo.PluginBase):
         updates = [{"key": "wifiPending", "value": True}]
         if radios is None:
             updates.append({"key": "onOffState", "value": enable, "uiValue": self._on_off_ui(enable, True)})
-        dev.updateStatesOnServer(updates)
+        self._commit(dev, updates)
         if result["rebooted"]:
             self._mark_restarting(dev)
         else:
@@ -614,7 +617,7 @@ class Plugin(indigo.PluginBase):
                 if dev.id not in self.restarting:
                     updates.append({"key": "onOffState", "value": setting_on,
                                     "uiValue": self._on_off_ui(setting_on, pending)})
-                dev.updateStatesOnServer(updates)
+                self._commit(dev, updates)
             if dev.id in self.restarting:
                 self.next_poll[dev.id] = 0   # it is back: poll now
 
@@ -797,6 +800,204 @@ class Plugin(indigo.PluginBase):
                    if (d := self._create_for(name, entry, respect_history=False))]
         if not created:
             self.logger.info("Every discovered base station already has a device")
+
+    # ------------------------------------------------------------------ triggers
+    def triggerStartProcessing(self, trigger):
+        self.triggers[trigger.id] = trigger
+
+    def triggerStopProcessing(self, trigger):
+        self.triggers.pop(trigger.id, None)
+
+    def device_list(self, filter="", values_dict=None, type_id="", target_id=0):
+        items = [("any", "Any base station")]
+        items += [(str(d.id), d.name) for d in sorted(indigo.devices.iter("self"), key=lambda d: d.name.lower())]
+        return items
+
+    def _fire(self, event, dev, check=None):
+        for trigger in list(self.triggers.values()):
+            if trigger.pluginTypeId != event:
+                continue
+            target = trigger.pluginProps.get("deviceId", "any")
+            if target not in ("any", "", str(dev.id)):
+                continue
+            if check and not check(trigger.pluginProps):
+                continue
+            self.logger.debug('"%s": firing trigger "%s" (%s)' % (dev.name, trigger.name, event))
+            indigo.trigger.execute(trigger)
+
+    def _commit(self, dev, updates):
+        """Update states, then fire any triggers the change implies."""
+        try:
+            prev = dict(dev.states)
+        except Exception:
+            prev = {}
+        dev.updateStatesOnServer(updates)
+        new = dict(prev)
+        for u in updates:
+            new[u["key"]] = u["value"]
+        try:
+            self._detect_events(dev, prev, new)
+        except Exception as err:
+            self.logger.debug('"%s": event check failed: %s' % (dev.name, err))
+
+    @staticmethod
+    def _wifi_on(states):
+        live = states.get("wifiLive")
+        if live in ("on", "off"):
+            return live == "on"
+        if "wifiEnabled" in states and states.get("status") == "online":
+            return bool(states.get("wifiEnabled"))
+        return None
+
+    @staticmethod
+    def _problem_set(text):
+        return set() if not text or text == "none" else {p.strip() for p in str(text).split(",") if p.strip()}
+
+    @staticmethod
+    def _mac_set(text):
+        return {m.strip().lower() for m in str(text or "").split(",") if m.strip()}
+
+    def _detect_events(self, dev, prev, new):
+        if not prev:
+            return
+        old_status, status = prev.get("status"), new.get("status")
+        if old_status != status:
+            if status == "online" and old_status not in (None, "", "online"):
+                self._fire("deviceOnline", dev)
+            elif status in ("offline", "error", "no SNMP reply (check password)") and old_status == "online":
+                self._fire("deviceOffline", dev)
+
+        before, after = self._wifi_on(prev), self._wifi_on(new)
+        if before is not None and after is not None and before != after:
+            direction = "on" if after else "off"
+            self._fire("wifiChanged", dev, lambda p: p.get("direction", "any") in ("any", direction))
+
+        if status != "online":
+            return
+        if prev.get("problems") is not None and "problems" in new:
+            old_p, new_p = self._problem_set(prev["problems"]), self._problem_set(new["problems"])
+            for problem in new_p - old_p:
+                self._fire("problemAppeared", dev,
+                           lambda p, problem=problem: not p.get("code", "").strip()
+                           or p.get("code", "").strip().lower() in problem.lower())
+            if old_p and not new_p:
+                self._fire("problemCleared", dev)
+
+        old_up, new_up = prev.get("uptimeSeconds"), new.get("uptimeSeconds")
+        if isinstance(old_up, int) and isinstance(new_up, int) and old_up > 0 and new_up < old_up:
+            self._fire("restartDetected", dev)
+
+        if prev.get("firmware") and new.get("firmware") and prev["firmware"] != new["firmware"]:
+            self._fire("firmwareChanged", dev)
+
+        for key, value in new.items():
+            if key.endswith("_usedPercent") and isinstance(value, (int, float)):
+                old = prev.get(key)
+                if isinstance(old, (int, float)):
+                    def crossed(p, old=old, value=value):
+                        try:
+                            limit = float(p.get("threshold", 90))
+                        except ValueError:
+                            return False
+                        return old < limit <= value
+                    self._fire("diskUsage", dev, crossed)
+            if key.endswith("_smart") and prev.get(key) and value and prev.get(key) != value:
+                self._fire("diskSmartChanged", dev)
+
+        if "clientList" in new and prev.get("lastUpdate"):
+            old_c, new_c = self._mac_set(prev.get("clientList")), self._mac_set(new["clientList"])
+            norm = lambda p: p.get("mac", "").strip().lower().replace("-", ":")
+            for mac in new_c - old_c:
+                self._fire("clientJoined", dev, lambda p, mac=mac: norm(p) in ("", mac))
+            for mac in old_c - new_c:
+                self._fire("clientLeft", dev, lambda p, mac=mac: norm(p) in ("", mac))
+
+    # ------------------------------------------------------------------ AirPlay, backup, logs
+    def _write_setting(self, dev, values, label, what, restart):
+        if not dev.pluginProps.get("password"):
+            self.logger.error('"%s": no admin password set' % dev.name)
+            return False
+        with self.locks.setdefault(dev.id, threading.Lock()):
+            try:
+                with self._client(dev) as client:
+                    result = acp_settings.write_verified(client, values, self._backup_dir(), str(dev.id),
+                                                         label, reboot=restart)
+            except AuthenticationError:
+                self.logger.error('"%s": the base station rejected the stored password' % dev.name)
+                return False
+            except (ACPError, OSError) as err:
+                self.logger.error('"%s": could not change %s: %s' % (dev.name, what, err))
+                return False
+        if not result["written"]:
+            self.logger.info('"%s": %s is already set that way' % (dev.name, what))
+            return True
+        self.logger.info('"%s": %s changed (verified)%s' % (
+            dev.name, what, "; restarting to apply" if result["rebooted"] else "; applies at next restart"))
+        if result["rebooted"]:
+            self._mark_restarting(dev)
+        else:
+            self.next_poll[dev.id] = time.time() + 5
+        return True
+
+    def action_set_airplay_name(self, plugin_action, dev):
+        name = (plugin_action.props.get("name") or "").strip()
+        if not name:
+            self.logger.error('"%s": no AirPlay name given' % dev.name)
+            return
+        self._write_setting(dev, {"auNN": name.encode("utf-8")}, "airplay-name",
+                            'AirPlay name (to "%s")' % name, bool(plugin_action.props.get("restart", True)))
+
+    def action_set_airplay_password(self, plugin_action, dev):
+        remove = bool(plugin_action.props.get("remove", False))
+        password = "" if remove else (plugin_action.props.get("password") or "")
+        if not remove and not password:
+            self.logger.error('"%s": no AirPlay password given (tick "Remove the password" to clear it)' % dev.name)
+            return
+        self._write_setting(dev, {"auNP": password.encode("utf-8")}, "airplay-password",
+                            "AirPlay password (removed)" if remove else "AirPlay password",
+                            bool(plugin_action.props.get("restart", True)))
+
+    def action_set_airplay_enabled(self, plugin_action, dev):
+        on = plugin_action.props.get("state", "on") == "on"
+        self._write_setting(dev, {"auRR": (1 if on else 0).to_bytes(2, "big")}, "airplay-enabled",
+                            "AirPlay (turned %s)" % ("on" if on else "off"),
+                            bool(plugin_action.props.get("restart", True)))
+
+    def action_backup_config(self, plugin_action, dev):
+        folder = os.path.join(indigo.server.getInstallFolderPath(), "Preferences", "Plugins",
+                              self.pluginId, "config-backups")
+        os.makedirs(folder, exist_ok=True)
+        safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in dev.name)
+        path = os.path.join(folder, "%s-%s.json" % (safe, time.strftime("%Y%m%d-%H%M%S")))
+        with self.locks.setdefault(dev.id, threading.Lock()):
+            try:
+                with self._client(dev) as client:
+                    count = acp_settings.backup_all(client, sorted(ACP_PROPERTIES), path)
+            except (ACPError, OSError) as err:
+                self.logger.error('"%s": backup failed: %s' % (dev.name, err))
+                return
+        self.logger.info('"%s": %d settings backed up to %s (contains passwords; readable only by this '
+                         'user account)' % (dev.name, count, path))
+
+    def action_log_syslog(self, plugin_action, dev):
+        try:
+            lines = max(1, min(500, int(plugin_action.props.get("lines", 40))))
+        except ValueError:
+            lines = 40
+        with self.locks.setdefault(dev.id, threading.Lock()):
+            try:
+                with self._client(dev) as client:
+                    raw = client.get_raw(["logm"]).get("logm")
+            except (ACPError, OSError) as err:
+                self.logger.error('"%s": could not read the system log: %s' % (dev.name, err))
+                return
+        if not isinstance(raw, bytes):
+            self.logger.info('"%s": this base station does not provide a system log' % dev.name)
+            return
+        entries = [l for l in str(acp_decode("logm", raw)).splitlines() if l.strip()][-lines:]
+        self.logger.info('"%s": last %d system log lines:' % (dev.name, len(entries)))
+        for line in entries:
+            self.logger.info("   %s" % line)
 
     # ------------------------------------------------------------------ menu
     def menu_list_discovered(self):

@@ -13,7 +13,7 @@ from .values import decode
 
 COMMON = ["syNm", "syAM", "syAP", "syVs", "sySN", "syUT", "tmpC", "sySt", "WiFi", "raSL", "raSt", "raCh", "raNm",
           "waIP", "waMA", "waRA", "waSM", "raNA", "raDS", "LEDc", "timz", "ntSV"]
-EXTRAS = ["sySI", "MaSt", "auNN"]
+EXTRAS = ["sySI", "MaSt", "auNN", "auRR"]
 
 RADIO_MODES = {0: "on", 3: "off"}
 
@@ -54,6 +54,40 @@ def sensors(value):
     return out
 
 
+_MAC_RE = re.compile(r"^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$", re.I)
+
+
+def _entry_mac(entry):
+    """Find the MAC address in one raSL client entry, whatever its layout."""
+    if isinstance(entry, (bytes, bytearray)) and len(entry) == 6:
+        return ":".join("%02x" % b for b in entry)
+    if isinstance(entry, str) and _MAC_RE.match(entry):
+        return entry.replace("-", ":").lower()
+    if isinstance(entry, dict):
+        for key in ("macAddress", "mac", "MAC", "addr", "address"):
+            if key in entry:
+                found = _entry_mac(entry[key])
+                if found:
+                    return found
+        for value in entry.values():
+            found = _entry_mac(value)
+            if found:
+                return found
+    return None
+
+
+def clients(value):
+    """raSL -> sorted list of (interface, mac)."""
+    out = []
+    if isinstance(value, dict):
+        for interface, entries in value.items():
+            for entry in entries if isinstance(entries, list) else []:
+                mac = _entry_mac(entry)
+                if mac:
+                    out.append((interface, mac))
+    return sorted(out)
+
+
 def states_from(values):
     """Build states from {name: decoded value}."""
     s = {}
@@ -84,8 +118,10 @@ def states_from(values):
         s["radio%d_state" % i] = RADIO_MODES.get(mode, "mode %s" % mode)
         s["radio%d_channel" % i] = int(radio.get("raCh") or 0)
         s["radio%d_network" % i] = radio.get("raNm") or ""
-    clients = g("raSL")
-    s["clientCount"] = sum(len(v) for v in clients.values() if isinstance(v, list)) if isinstance(clients, dict) else 0
+    raw_clients = g("raSL")
+    s["clientCount"] = (sum(len(v) for v in raw_clients.values() if isinstance(v, list))
+                        if isinstance(raw_clients, dict) else 0)
+    s["clientList"] = ", ".join(mac for _, mac in clients(raw_clients))
 
     s["ipAddress"] = g("waIP") or ""
     s["macAddress"] = g("waMA") or ""
@@ -114,8 +150,10 @@ def states_from(values):
             s["disk%d_usedMB" % i] = used
             s["disk%d_freeMB" % i] = sum(int(p.get("sizeFree", 0)) for p in parts)
             s["disk%d_usedPercent" % i] = round(100.0 * used / size, 1) if size else 0.0
-    if g("auNN"):
-        s["airplayName"] = g("auNN")
+    if g("auNN") is not None:
+        s["airplayName"] = g("auNN") or ""
+    if g("auRR") is not None:
+        s["airplayEnabled"] = bool(g("auRR"))
     return s
 
 
@@ -123,4 +161,10 @@ def read_states(client):
     wanted = COMMON + EXTRAS
     raw = client.get_raw(wanted)
     values = {n: decode(n, v) for n, v in raw.items() if not isinstance(v, PropertyError)}
-    return states_from(values)
+    states = states_from(values)
+    if "airplayName" in states:
+        # Only whether a password is set; the password itself never leaves here.
+        secret = client.get_raw(["auNP"], include_secret=True).get("auNP")
+        if isinstance(secret, bytes):
+            states["airplayPasswordSet"] = bool(secret.strip(b"\x00"))
+    return states

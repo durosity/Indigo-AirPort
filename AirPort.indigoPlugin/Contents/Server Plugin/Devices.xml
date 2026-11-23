@@ -206,6 +206,11 @@
                 <TriggerLabel>Login Method</TriggerLabel>
                 <ControlPageLabel>Login Method</ControlPageLabel>
             </State>
+            <State id="clientList">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wireless Clients (MACs)</TriggerLabel>
+                <ControlPageLabel>Wireless Clients (MACs)</ControlPageLabel>
+            </State>
         </States>
     </Device>
     <Device type="custom" id="legacyBaseStation">
@@ -329,6 +334,11 @@
                 <ValueType>String</ValueType>
                 <TriggerLabel>Firmware</TriggerLabel>
                 <ControlPageLabel>Firmware</ControlPageLabel>
+            </State>
+            <State id="clientList">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wireless Clients (MACs)</TriggerLabel>
+                <ControlPageLabel>Wireless Clients (MACs)</ControlPageLabel>
             </State>
         </States>
         <UiDisplayStateId>status</UiDisplayStateId>

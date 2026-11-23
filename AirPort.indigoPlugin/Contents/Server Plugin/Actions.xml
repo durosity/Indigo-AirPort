@@ -37,6 +37,65 @@
             </Field>
         </ConfigUI>
     </Action>
+    <Action id="setAirPlayName" deviceFilter="self.airportBaseStation">
+        <Name>Set AirPlay Name</Name>
+        <CallbackMethod>action_set_airplay_name</CallbackMethod>
+        <ConfigUI>
+            <Field id="name" type="textfield" defaultValue="">
+                <Label>AirPlay name:</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="setAirPlayPassword" deviceFilter="self.airportBaseStation">
+        <Name>Set or Remove AirPlay Password</Name>
+        <CallbackMethod>action_set_airplay_password</CallbackMethod>
+        <ConfigUI>
+            <Field id="remove" type="checkbox" defaultValue="false">
+                <Label>Remove the password:</Label>
+            </Field>
+            <Field id="password" type="textfield" secure="true" defaultValue="" visibleBindingId="remove" visibleBindingValue="false">
+                <Label>New AirPlay password:</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+            <Field id="note" type="label" fontSize="small" alignWithControl="true">
+                <Label>The password is stored in this action and sent to the base station over its encrypted session; it is never logged.</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="setAirPlayEnabled" deviceFilter="self.airportBaseStation">
+        <Name>Turn AirPlay On/Off</Name>
+        <CallbackMethod>action_set_airplay_enabled</CallbackMethod>
+        <ConfigUI>
+            <Field id="state" type="menu" defaultValue="on">
+                <Label>AirPlay:</Label>
+                <List>
+                    <Option value="on">On</Option>
+                    <Option value="off">Off</Option>
+                </List>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="backupConfig" deviceFilter="self.airportBaseStation">
+        <Name>Back Up Configuration</Name>
+        <CallbackMethod>action_backup_config</CallbackMethod>
+    </Action>
+    <Action id="logSystemLog" deviceFilter="self.airportBaseStation">
+        <Name>Write System Log to Event Log</Name>
+        <CallbackMethod>action_log_syslog</CallbackMethod>
+        <ConfigUI>
+            <Field id="lines" type="textfield" defaultValue="40">
+                <Label>Most recent lines:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
     <Action id="restart" deviceFilter="self.airportBaseStation">
         <Name>Restart Base Station</Name>
         <CallbackMethod>action_restart</CallbackMethod>

@@ -231,4 +231,5 @@ def read_states(station):
     clients = station.clients()
     if clients is not None:
         s["clientCount"] = len(clients)
+        s["clientList"] = ", ".join(sorted(clients))
     return s, raw
