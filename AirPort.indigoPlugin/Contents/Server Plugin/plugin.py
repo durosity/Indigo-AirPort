@@ -325,6 +325,7 @@ class Plugin(indigo.PluginBase):
                             "uiValue": "%.1f °C" % states["temperatureC"]})
         dev.updateStatesOnServer(updates)
         dev.setErrorStateOnServer(None)
+        self._set_firmware(dev, states.get("firmware"))
 
     def _set_status(self, dev, status, credential=None, error=False):
         updates = [{"key": "status", "value": status}]
@@ -373,6 +374,7 @@ class Plugin(indigo.PluginBase):
                     {"key": "lastUpdate", "value": time.strftime("%Y-%m-%d %H:%M:%S")}]
         dev.updateStatesOnServer(updates)
         dev.setErrorStateOnServer(None)
+        self._set_firmware(dev, states.get("firmware"))
 
     # ------------------------------------------------------------------ Snow (ACP v1)
     def _poll_v1(self, dev):
@@ -407,6 +409,19 @@ class Plugin(indigo.PluginBase):
                     {"key": "lastUpdate", "value": time.strftime("%Y-%m-%d %H:%M:%S")}]
         dev.updateStatesOnServer(updates)
         dev.setErrorStateOnServer(None)
+        self._set_firmware(dev, states.get("firmware"))
+
+    def _set_firmware(self, dev, firmware):
+        """Show the base station firmware in Indigo's Firmware column (dev.version)."""
+        if not firmware:
+            return
+        try:
+            dev = indigo.devices[dev.id]
+            if dev.version != firmware:
+                dev.version = firmware
+                dev.replaceOnServer()
+        except Exception as err:
+            self.logger.debug('"%s": could not set the Firmware column: %s' % (dev.name, err))
 
     # ------------------------------------------------------------------ Wi-Fi changes
     def _backup_dir(self):
