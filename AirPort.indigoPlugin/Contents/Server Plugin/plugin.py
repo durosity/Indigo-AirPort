@@ -913,7 +913,7 @@ class Plugin(indigo.PluginBase):
                 self._fire("clientLeft", dev, lambda p, mac=mac: norm(p) in ("", mac))
 
     # ------------------------------------------------------------------ AirPlay, backup, logs
-    def _write_setting(self, dev, values, label, what, restart):
+    def _write_setting(self, dev, values, label, what, restart, optional=()):
         if not dev.pluginProps.get("password"):
             self.logger.error('"%s": no admin password set' % dev.name)
             return False
@@ -921,7 +921,7 @@ class Plugin(indigo.PluginBase):
             try:
                 with self._client(dev) as client:
                     result = acp_settings.write_verified(client, values, self._backup_dir(), str(dev.id),
-                                                         label, reboot=restart)
+                                                         label, reboot=restart, optional=optional)
             except AuthenticationError:
                 self.logger.error('"%s": the base station rejected the stored password' % dev.name)
                 return False
@@ -989,7 +989,7 @@ class Plugin(indigo.PluginBase):
             return
         self._write_setting(dev, {"auNP": password.encode("utf-8")}, "airplay-password",
                             "AirPlay password (removed)" if remove else "AirPlay password",
-                            bool(plugin_action.props.get("restart", True)))
+                            bool(plugin_action.props.get("restart", False)), optional=("auNP",))
 
     def action_set_airplay_enabled(self, plugin_action, dev=None):
         dev = self._action_device(plugin_action, dev)

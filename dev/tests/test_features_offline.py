@@ -45,6 +45,25 @@ with tempfile.TemporaryDirectory() as tmp:
         settings.write_verified(lst, {"auNN": b"New"}, tmp, "x", "airplay-name"); ok = False
     except settings.SettingChangeError as e:
         print("mismatch ->", e)
+    # auNP is absent while no password is set (as on the real Express)
+    st2 = Station(); del st2.store["auNP"]
+    try:
+        settings.write_verified(st2, {"auNP": b"pw1234"}, tmp, "x", "airplay-password"); ok = False
+    except settings.SettingChangeError:
+        pass
+    r = settings.write_verified(st2, {"auNP": b"pw1234"}, tmp, "x", "airplay-password", optional=("auNP",))
+    ok &= r["written"] and st2.store["auNP"] == b"pw1234"
+    class Deleting(Station):
+        def set_raw(self, values):
+            for k, v in values.items():
+                if v == b"":
+                    self.store.pop(k, None)
+                else:
+                    self.store[k] = v
+    st3 = Deleting(); st3.store["auNP"] = b"pw1234"
+    r = settings.write_verified(st3, {"auNP": b""}, tmp, "x", "airplay-password", optional=("auNP",))
+    ok &= r["written"] and "auNP" not in st3.store
+    ok &= settings.write_verified(st3, {"auNP": b""}, tmp, "x", "airplay-password", optional=("auNP",))["note"] == "already set"
 print("settings:", "ok" if ok else "FAILED")
 
 # ---- trigger detection through the plugin, with a stub indigo

@@ -73,11 +73,11 @@
             <Field id="password" type="textfield" secure="true" defaultValue="" visibleBindingId="remove" visibleBindingValue="false">
                 <Label>New AirPlay password:</Label>
             </Field>
-            <Field id="restart" type="checkbox" defaultValue="true">
-                <Label>Restart to apply:</Label>
+            <Field id="restart" type="checkbox" defaultValue="false">
+                <Label>Restart afterwards:</Label>
             </Field>
             <Field id="note" type="label" fontSize="small" alignWithControl="true">
-                <Label>The password is stored in this action and sent to the base station over its encrypted session; it is never logged.</Label>
+                <Label>Takes effect straight away, without a restart. The password is stored in this action and sent to the base station over its encrypted session; it is never logged.</Label>
             </Field>
         </ConfigUI>
     </Action>

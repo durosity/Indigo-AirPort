@@ -165,6 +165,6 @@ def read_states(client):
     if "airplayName" in states:
         # Only whether a password is set; the password itself never leaves here.
         secret = client.get_raw(["auNP"], include_secret=True).get("auNP")
-        if isinstance(secret, bytes):
-            states["airplayPasswordSet"] = bool(secret.strip(b"\x00"))
+        # auNP is only reported while a password is set
+        states["airplayPasswordSet"] = isinstance(secret, bytes) and bool(secret.strip(b"\x00"))
     return states

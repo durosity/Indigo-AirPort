@@ -37,10 +37,18 @@ def _read(client, names):
         return client.get_raw(names, include_secret=True)
 
 
-def write_verified(client, values, state_dir, host_id, label, reboot=False):
-    """values: {name: bytes}. Returns {"written", "rebooted", "backup", "note"}."""
+def write_verified(client, values, state_dir, host_id, label, reboot=False, optional=()):
+    """values: {name: bytes}. Returns {"written", "rebooted", "backup", "note"}.
+
+    optional: names the base station only reports while they hold a value
+    (e.g. auNP, the AirPlay password, is absent when no password is set).
+    For those, "absent" counts as empty before and after the write.
+    """
     names = list(values)
     before = _read(client, names)
+    for n in optional:
+        if n in names and not isinstance(before.get(n), bytes):
+            before[n] = b""
     missing = [n for n in names if not isinstance(before.get(n), bytes)]
     if missing:
         raise SettingChangeError("this base station does not support %s" % ", ".join(missing))
@@ -72,6 +80,9 @@ def write_verified(client, values, state_dir, host_id, label, reboot=False):
         log.debug("connection lost during write (%s); reconnecting to verify", err)
         client.reconnect()
     after = _read(client, names)
+    for n in optional:
+        if n in names and not isinstance(after.get(n), bytes):
+            after[n] = b""
     wrong = [n for n in names if after.get(n) != values[n]]
     if wrong:
         try:
