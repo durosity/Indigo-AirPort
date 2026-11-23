@@ -418,11 +418,14 @@ class Plugin(indigo.PluginBase):
         """Show the base station firmware in Indigo's Firmware column (dev.version)."""
         if not firmware:
             return
+        # Indigo shows a plugin device's pluginProps["version"] in its Firmware column
+        # (dev.version itself is read-only on the copies plugins are given).
         try:
             dev = indigo.devices[dev.id]
-            if dev.version != firmware:
-                dev.version = firmware
-                dev.replaceOnServer()
+            if dev.pluginProps.get("version") != firmware:
+                props = dev.pluginProps
+                props["version"] = firmware
+                dev.replacePluginPropsOnServer(props)
         except Exception as err:
             self.logger.debug('"%s": could not set the Firmware column: %s' % (dev.name, err))
 
@@ -913,7 +916,7 @@ class Plugin(indigo.PluginBase):
                 self._fire("clientLeft", dev, lambda p, mac=mac: norm(p) in ("", mac))
 
     # ------------------------------------------------------------------ AirPlay, backup, logs
-    def _write_setting(self, dev, values, label, what, restart, optional=()):
+    def _write_setting(self, dev, values, label, what, restart, optional=(), immediate=False):
         if not dev.pluginProps.get("password"):
             self.logger.error('"%s": no admin password set' % dev.name)
             return False
@@ -931,8 +934,13 @@ class Plugin(indigo.PluginBase):
         if not result["written"]:
             self.logger.info('"%s": %s is already set that way' % (dev.name, what))
             return True
-        self.logger.info('"%s": %s changed (verified)%s' % (
-            dev.name, what, "; restarting to apply" if result["rebooted"] else "; applies at next restart"))
+        if result["rebooted"]:
+            tail = "; restarting"
+        elif immediate:
+            tail = ""
+        else:
+            tail = "; if it hasn't taken effect, restart the base station"
+        self.logger.info('"%s": %s changed (verified)%s' % (dev.name, what, tail))
         if result["rebooted"]:
             self._mark_restarting(dev)
         else:
@@ -989,7 +997,7 @@ class Plugin(indigo.PluginBase):
             return
         self._write_setting(dev, {"auNP": password.encode("utf-8")}, "airplay-password",
                             "AirPlay password (removed)" if remove else "AirPlay password",
-                            bool(plugin_action.props.get("restart", False)), optional=("auNP",))
+                            bool(plugin_action.props.get("restart", False)), optional=("auNP",), immediate=True)
 
     def action_set_airplay_enabled(self, plugin_action, dev=None):
         dev = self._action_device(plugin_action, dev)
