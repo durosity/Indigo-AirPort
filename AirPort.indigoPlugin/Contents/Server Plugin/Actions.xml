@@ -37,10 +37,17 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setAirPlayName" deviceFilter="self.airportBaseStation">
+    <Action id="setAirPlayName">
         <Name>Set AirPlay Name</Name>
         <CallbackMethod>action_set_airplay_name</CallbackMethod>
         <ConfigUI>
+            <Field id="deviceId" type="menu">
+                <Label>Base station:</Label>
+                <List class="self" method="airplay_device_list" dynamicReload="true"/>
+            </Field>
+            <Field id="deviceNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>Only base stations with AirPlay (AirPort Express) are listed.</Label>
+            </Field>
             <Field id="name" type="textfield" defaultValue="">
                 <Label>AirPlay name:</Label>
             </Field>
@@ -49,10 +56,17 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setAirPlayPassword" deviceFilter="self.airportBaseStation">
+    <Action id="setAirPlayPassword">
         <Name>Set or Remove AirPlay Password</Name>
         <CallbackMethod>action_set_airplay_password</CallbackMethod>
         <ConfigUI>
+            <Field id="deviceId" type="menu">
+                <Label>Base station:</Label>
+                <List class="self" method="airplay_device_list" dynamicReload="true"/>
+            </Field>
+            <Field id="deviceNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>Only base stations with AirPlay (AirPort Express) are listed.</Label>
+            </Field>
             <Field id="remove" type="checkbox" defaultValue="false">
                 <Label>Remove the password:</Label>
             </Field>
@@ -67,10 +81,17 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setAirPlayEnabled" deviceFilter="self.airportBaseStation">
+    <Action id="setAirPlayEnabled">
         <Name>Turn AirPlay On/Off</Name>
         <CallbackMethod>action_set_airplay_enabled</CallbackMethod>
         <ConfigUI>
+            <Field id="deviceId" type="menu">
+                <Label>Base station:</Label>
+                <List class="self" method="airplay_device_list" dynamicReload="true"/>
+            </Field>
+            <Field id="deviceNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>Only base stations with AirPlay (AirPort Express) are listed.</Label>
+            </Field>
             <Field id="state" type="menu" defaultValue="on">
                 <Label>AirPlay:</Label>
                 <List>

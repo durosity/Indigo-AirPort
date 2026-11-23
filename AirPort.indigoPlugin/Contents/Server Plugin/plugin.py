@@ -939,7 +939,38 @@ class Plugin(indigo.PluginBase):
             self.next_poll[dev.id] = time.time() + 5
         return True
 
-    def action_set_airplay_name(self, plugin_action, dev):
+    def airplay_device_list(self, filter="", values_dict=None, type_id="", target_id=0):
+        """Only 802.11n/ac devices that have reported an AirPlay name."""
+        devices = [d for d in indigo.devices.iter("self.airportBaseStation") if "airplayName" in d.states]
+        return [(str(d.id), d.name) for d in sorted(devices, key=lambda d: d.name.lower())]
+
+    def validateActionConfigUi(self, values_dict, type_id, device_id):
+        if type_id in ("setAirPlayName", "setAirPlayPassword", "setAirPlayEnabled"):
+            errors = indigo.Dict()
+            if not values_dict.get("deviceId"):
+                errors["deviceId"] = "Choose a base station with AirPlay."
+            if type_id == "setAirPlayName" and not (values_dict.get("name") or "").strip():
+                errors["name"] = "Enter a name."
+            if type_id == "setAirPlayPassword" and not values_dict.get("remove") and not values_dict.get("password"):
+                errors["password"] = "Enter a password, or tick Remove the password."
+            if errors:
+                return False, values_dict, errors
+        return True, values_dict
+
+    def _action_device(self, plugin_action, dev):
+        """AirPlay actions pick their device in the action's own settings."""
+        if dev is not None:
+            return dev
+        try:
+            return indigo.devices[int(plugin_action.props.get("deviceId", 0))]
+        except (KeyError, ValueError, TypeError):
+            self.logger.error("AirPlay action: the chosen base station no longer exists")
+            return None
+
+    def action_set_airplay_name(self, plugin_action, dev=None):
+        dev = self._action_device(plugin_action, dev)
+        if dev is None:
+            return
         name = (plugin_action.props.get("name") or "").strip()
         if not name:
             self.logger.error('"%s": no AirPlay name given' % dev.name)
@@ -947,7 +978,10 @@ class Plugin(indigo.PluginBase):
         self._write_setting(dev, {"auNN": name.encode("utf-8")}, "airplay-name",
                             'AirPlay name (to "%s")' % name, bool(plugin_action.props.get("restart", True)))
 
-    def action_set_airplay_password(self, plugin_action, dev):
+    def action_set_airplay_password(self, plugin_action, dev=None):
+        dev = self._action_device(plugin_action, dev)
+        if dev is None:
+            return
         remove = bool(plugin_action.props.get("remove", False))
         password = "" if remove else (plugin_action.props.get("password") or "")
         if not remove and not password:
@@ -957,7 +991,10 @@ class Plugin(indigo.PluginBase):
                             "AirPlay password (removed)" if remove else "AirPlay password",
                             bool(plugin_action.props.get("restart", True)))
 
-    def action_set_airplay_enabled(self, plugin_action, dev):
+    def action_set_airplay_enabled(self, plugin_action, dev=None):
+        dev = self._action_device(plugin_action, dev)
+        if dev is None:
+            return
         on = plugin_action.props.get("state", "on") == "on"
         self._write_setting(dev, {"auRR": (1 if on else 0).to_bytes(2, "big")}, "airplay-enabled",
                             "AirPlay (turned %s)" % ("on" if on else "off"),
