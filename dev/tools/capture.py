@@ -14,6 +14,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from airport_acp import ACPClient, ACPError, AuthenticationError, PropertyError, PROPERTIES, AUTH_AUTO, decode
 from airport_acp.redact import SECRET_TOP_LEVEL, redact
 
+# Values that change on their own (uptime, clock, logs, sensors, routes)
+LIVE = {"syUT", "time", "logm", "CLTM", "sySI", "rteI", "tmpC", "raSL", "raSR", "ctim", "DynS", "waDI", "sySt"}
+
 STATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "state")
 
 
@@ -56,7 +59,13 @@ def diff(a, b, show):
     before = json.load(open(path_for(a)))["properties"]
     after = json.load(open(path_for(b)))["properties"]
     changed = sorted(c for c in set(before) | set(after) if before.get(c) != after.get(c))
-    print("%d codes changed between %s and %s" % (len(changed), a, b))
+    live = [c for c in changed if c in LIVE] if "--all" not in sys.argv else []
+    changed = [c for c in changed if c not in live]
+    print("%d codes changed between %s and %s%s" % (len(changed), a, b,
+          " (ignoring live values: %s; --all to include)" % " ".join(live) if live else ""))
+    if "syUT" in live and before.get("syUT") and after.get("syUT"):
+        restarted = int(after["syUT"], 16) < int(before["syUT"], 16)
+        print("  the base station %s between the two captures" % ("restarted" if restarted else "did NOT restart"))
     for code in changed:
         old = bytes.fromhex(before[code]) if code in before else None
         new = bytes.fromhex(after[code]) if code in after else None
