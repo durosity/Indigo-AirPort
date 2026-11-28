@@ -916,7 +916,7 @@ class Plugin(indigo.PluginBase):
                 self._fire("clientLeft", dev, lambda p, mac=mac: norm(p) in ("", mac))
 
     # ------------------------------------------------------------------ AirPlay, backup, logs
-    def _write_setting(self, dev, values, label, what, restart, optional=(), immediate=False):
+    def _write_setting(self, dev, values, label, what, restart, optional=(), immediate=False, needs_restart=False):
         if not dev.pluginProps.get("password"):
             self.logger.error('"%s": no admin password set' % dev.name)
             return False
@@ -938,6 +938,8 @@ class Plugin(indigo.PluginBase):
             tail = "; restarting"
         elif immediate:
             tail = ""
+        elif needs_restart:
+            tail = "; applies when the base station next restarts"
         else:
             tail = "; if it hasn't taken effect, restart the base station"
         self.logger.info('"%s": %s changed (verified)%s' % (dev.name, what, tail))
@@ -984,7 +986,8 @@ class Plugin(indigo.PluginBase):
             self.logger.error('"%s": no AirPlay name given' % dev.name)
             return
         self._write_setting(dev, {"auNN": name.encode("utf-8")}, "airplay-name",
-                            'AirPlay name (to "%s")' % name, bool(plugin_action.props.get("restart", True)))
+                            'AirPlay name (to "%s")' % name, bool(plugin_action.props.get("restart", True)),
+                            needs_restart=True)
 
     def action_set_airplay_password(self, plugin_action, dev=None):
         dev = self._action_device(plugin_action, dev)

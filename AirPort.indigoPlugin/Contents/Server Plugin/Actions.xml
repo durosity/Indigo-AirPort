@@ -54,6 +54,9 @@
             <Field id="restart" type="checkbox" defaultValue="true">
                 <Label>Restart to apply:</Label>
             </Field>
+            <Field id="restartNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>The new name only takes effect after a restart (about a minute offline).</Label>
+            </Field>
         </ConfigUI>
     </Action>
     <Action id="setAirPlayPassword">
