@@ -37,6 +37,148 @@
             </Field>
         </ConfigUI>
     </Action>
+    <Action id="setChannel" deviceFilter="self.airportBaseStation">
+        <Name>Set Wi-Fi Channel</Name>
+        <CallbackMethod>action_set_channel</CallbackMethod>
+        <ConfigUI>
+            <Field id="radio" type="menu" defaultValue="1">
+                <Label>Radio:</Label>
+                <List>
+                    <Option value="1">Radio 1 (usually 2.4 GHz)</Option>
+                    <Option value="2">Radio 2 (usually 5 GHz)</Option>
+                </List>
+            </Field>
+            <Field id="channel" type="textfield" defaultValue="0">
+                <Label>Channel:</Label>
+            </Field>
+            <Field id="channelNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>0 = automatic. The base station only accepts channels allowed for its band and country.</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="setTxPower" deviceFilter="self.airportBaseStation">
+        <Name>Set Transmit Power</Name>
+        <CallbackMethod>action_set_tx_power</CallbackMethod>
+        <ConfigUI>
+            <Field id="radio" type="menu" defaultValue="all">
+                <Label>Radio:</Label>
+                <List>
+                    <Option value="all">All radios</Option>
+                    <Option value="1">Radio 1 (usually 2.4 GHz)</Option>
+                    <Option value="2">Radio 2 (usually 5 GHz)</Option>
+                </List>
+            </Field>
+            <Field id="power" type="menu" defaultValue="100">
+                <Label>Transmit power:</Label>
+                <List>
+                    <Option value="100">100%</Option>
+                    <Option value="50">50%</Option>
+                    <Option value="25">25%</Option>
+                    <Option value="10">10%</Option>
+                </List>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="setNetworkName" deviceFilter="self.airportBaseStation">
+        <Name>Set Wi-Fi Network Name</Name>
+        <CallbackMethod>action_set_network_name</CallbackMethod>
+        <ConfigUI>
+            <Field id="radio" type="menu" defaultValue="all">
+                <Label>Radio:</Label>
+                <List>
+                    <Option value="all">All radios</Option>
+                    <Option value="1">Radio 1 (usually 2.4 GHz)</Option>
+                    <Option value="2">Radio 2 (usually 5 GHz)</Option>
+                </List>
+            </Field>
+            <Field id="name" type="textfield" defaultValue="">
+                <Label>Network name:</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="setWifiPassword" deviceFilter="self.airportBaseStation">
+        <Name>Set Wi-Fi Password</Name>
+        <CallbackMethod>action_set_wifi_password</CallbackMethod>
+        <ConfigUI>
+            <Field id="radio" type="menu" defaultValue="all">
+                <Label>Radio:</Label>
+                <List>
+                    <Option value="all">All radios</Option>
+                    <Option value="1">Radio 1 (usually 2.4 GHz)</Option>
+                    <Option value="2">Radio 2 (usually 5 GHz)</Option>
+                </List>
+            </Field>
+            <Field id="password" type="textfield" secure="true" defaultValue="">
+                <Label>New Wi-Fi password:</Label>
+            </Field>
+            <Field id="passwordNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>8 to 63 characters. Only changes the password of a network that is already secured (WPA/WPA2); choose the security type in AirPort Utility. Stored in this action, never logged.</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="setGuestNetwork" deviceFilter="self.airportBaseStation">
+        <Name>Turn Guest Network On/Off</Name>
+        <CallbackMethod>action_set_guest_network</CallbackMethod>
+        <ConfigUI>
+            <Field id="state" type="menu" defaultValue="on">
+                <Label>Guest network:</Label>
+                <List>
+                    <Option value="on">On</Option>
+                    <Option value="off">Off</Option>
+                </List>
+            </Field>
+            <Field id="guestNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>Set the guest network up once in AirPort Utility (name and security); this turns it on and off.</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="setStatusLight" deviceFilter="self.airportBaseStation">
+        <Name>Set Status Light (experimental)</Name>
+        <CallbackMethod>action_set_status_light</CallbackMethod>
+        <ConfigUI>
+            <Field id="mode" type="menu" defaultValue="0">
+                <Label>Status light:</Label>
+                <List>
+                    <Option value="0">On</Option>
+                    <Option value="1">Flash on activity</Option>
+                </List>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="false">
+                <Label>Restart afterwards:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="setLanDhcp" deviceFilter="self.acpV1BaseStation">
+        <Name>Turn LAN DHCP Server On/Off</Name>
+        <CallbackMethod>action_set_lan_dhcp</CallbackMethod>
+        <ConfigUI>
+            <Field id="state" type="menu" defaultValue="off">
+                <Label>DHCP on the LAN Ethernet port:</Label>
+                <List>
+                    <Option value="on">On</Option>
+                    <Option value="off">Off</Option>
+                </List>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
     <Action id="setAirPlayName">
         <Name>Set AirPlay Name</Name>
         <CallbackMethod>action_set_airplay_name</CallbackMethod>

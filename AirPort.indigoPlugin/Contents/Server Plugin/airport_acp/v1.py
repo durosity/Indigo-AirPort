@@ -279,3 +279,38 @@ def set_wifi(client, enable, state_dir, host_id, reboot=True):
         client.set_raw({}, reboot=True)
         result["rebooted"] = True
     return result
+
+
+def write_verified(client, values, state_dir, host_id, label, reboot=False):
+    """Change settings on an ACP v1 unit: back up, write, read back, restart.
+
+    values: {tag: bytes} (same lengths as the unit reports them).
+    """
+    import json, os, time
+    names = list(values)
+    before = {k: v for k, v in client.get_raw(names, include_secret=True).items() if isinstance(v, bytes)}
+    missing = [n for n in names if n not in before]
+    if missing:
+        raise ACPError("this base station does not report %s" % ", ".join(missing))
+    result = {"written": False, "rebooted": False, "backup": None, "note": None}
+    if all(before[n] == values[n] for n in names):
+        result["note"] = "already set"
+        return result
+    os.makedirs(state_dir, exist_ok=True)
+    path = os.path.join(state_dir, "%s-v1-%s-%s.json" % (host_id, label, time.strftime("%Y%m%d-%H%M%S")))
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as fh:
+        json.dump({n: before[n].hex() for n in names}, fh)
+    result["backup"] = path
+    client.set_raw(values)
+    time.sleep(1)
+    after = client.get_raw(names, include_secret=True)
+    wrong = [n for n in names if after.get(n) != values[n]]
+    if wrong:
+        client.set_raw({n: before[n] for n in names})
+        raise ACPError("read-back did not match for %s; previous values written back" % ", ".join(wrong))
+    result["written"] = True
+    if reboot:
+        client.set_raw({}, reboot=True)
+        result["rebooted"] = True
+    return result

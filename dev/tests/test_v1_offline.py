@@ -83,5 +83,13 @@ c.set_raw({"raSt": (3).to_bytes(4, "big"), "raNm": b"Renamed\x00"})
 ok &= STORE["raSt"] == (3).to_bytes(4, "big") and STORE["raNm"] == b"Renamed\x00"
 c.set_raw({}, reboot=True); ok &= REBOOTS == [1]
 print("write: raSt ->", STORE["raSt"].hex(), "| raNm ->", STORE["raNm"], "| reboots", len(REBOOTS))
+import tempfile
+from airport_acp.v1 import write_verified
+STORE["laDS"] = b"\x01"
+with tempfile.TemporaryDirectory() as tmp:
+    r = write_verified(c, {"laDS": b"\x00"}, tmp, "snow", "lan-dhcp", reboot=True)
+    ok &= r["written"] and r["rebooted"] and STORE["laDS"] == b"\x00"
+    ok &= write_verified(c, {"laDS": b"\x00"}, tmp, "snow", "lan-dhcp")["note"] == "already set"
+print("v1 write_verified: laDS ->", STORE["laDS"].hex())
 print("V1 PASSED" if ok else "V1 FAILED")
 srv.close()

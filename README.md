@@ -85,6 +85,9 @@ Extra states are added automatically for whatever the unit reports: `sensor_…`
 - **Turn On / Turn Off / Toggle**: Wi-Fi on all radios
 - **Set Wi-Fi Radio On/Off**: one radio or all
 - **Set AirPlay Name**, **Set or Remove AirPlay Password**, **Turn AirPlay On/Off** (AirPort Express): verified writes with a backup of the previous value, optional restart
+- **Set Wi-Fi Channel** (per radio, 0 = automatic), **Set Transmit Power** (100/50/25/10%), **Set Wi-Fi Network Name**, **Set Wi-Fi Password** (networks already using WPA/WPA2), **Turn Guest Network On/Off** (once set up in AirPort Utility): edits to the Wi-Fi configuration with the same backup, read-back and restart steps as Wi-Fi on/off
+- **Set Status Light** (experimental)
+- **Turn LAN DHCP Server On/Off** (Snow)
 - **Back Up Configuration**: saves every readable setting (passwords included) to a file only your user account can read
 - **Write System Log to Event Log**: the most recent lines of the base station's own log
 - **Set Wi-Fi On/Off (experimental, early models)**: for ACP v1 units

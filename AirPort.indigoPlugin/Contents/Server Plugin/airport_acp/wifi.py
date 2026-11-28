@@ -239,3 +239,121 @@ def restore(client, backup_path, reboot=True):
         raise WiFiChangeError("restore read-back did not match")
     if reboot:
         client.reboot()
+
+
+# ---------------------------------------------------------------- field edits
+
+def _get_path(obj, path):
+    for key in path:
+        obj = obj[key]
+    return obj
+
+
+def _set_path(obj, path, value):
+    for key in path[:-1]:
+        obj = obj[key]
+    old = obj[path[-1]]
+    if isinstance(value, bool) or isinstance(old, bool):
+        value = bool(value)
+    elif isinstance(old, int) and isinstance(value, int):
+        value = SizedInt(value, getattr(old, "width", None))
+    obj[path[-1]] = value
+
+
+def _path_text(path):
+    return "".join("[%d]" % p if isinstance(p, int) else ".%s" % p for p in path)
+
+
+def change_wifi(client, changes, state_dir, host_id, label, reboot=True, secret_paths=()):
+    """Change specific fields of the WiFi configuration.
+
+    changes: list of (path, value), path like ("radios", 0, "raCh") or
+             ("radios", 0, "vaps", 0, "Enabled").
+    secret_paths: paths whose values must never appear in messages.
+    Same safety as set_wifi: byte-exact encoder check, 0600 backup, only the
+    requested fields may change, exact read-back (original restored on
+    mismatch, reconnecting if the unit hangs up), optional restart.
+    """
+    raw, obj = _read_wifi(client)
+    new = copy.deepcopy(obj)
+    for path, value in changes:
+        try:
+            current = _get_path(new, path)
+        except (KeyError, IndexError, TypeError):
+            raise WiFiChangeError("this base station has no %s setting" % _path_text(path)) from None
+        if isinstance(current, (dict, list)):
+            raise WiFiChangeError("%s is not a single setting" % _path_text(path))
+        _set_path(new, path, value)
+    changed = sorted(_changed_paths(obj, new))
+    allowed = {_path_text(p) for p, _ in changes}
+    unexpected = [p for p in changed if p not in allowed]
+    if unexpected:
+        raise WiFiChangeError("plan would change unexpected fields: %s" % unexpected)
+    result = {"changed": changed, "written": False, "rebooted": False, "backup": None}
+    if not changed:
+        result["note"] = "already set"
+        return result
+    new_raw = cflbinary.compose(new)
+    if cflbinary.parse(new_raw) != new:
+        raise WiFiChangeError("new WiFi value does not survive a parse round-trip")
+
+    os.makedirs(state_dir, exist_ok=True)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    for n in range(1000):
+        backup = os.path.join(state_dir, "%s-WiFi-%s-%s%s.cfb" % (host_id, label, stamp, "-%d" % n if n else ""))
+        try:
+            fd = os.open(backup, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            break
+        except FileExistsError:
+            continue
+    else:
+        raise WiFiChangeError("could not create a backup file")
+    with os.fdopen(fd, "wb") as fh:
+        fh.write(raw)
+    result["backup"] = backup
+
+    try:
+        client.set_raw({"WiFi": new_raw})
+    except PropertyError:
+        raise
+    except (ACPError, OSError) as err:
+        log.debug("connection lost during write (%s); reconnecting to verify", err)
+        client.reconnect()
+    try:
+        check = client.get_raw(["WiFi"]).get("WiFi")
+    except PropertyError:
+        raise
+    except (ACPError, OSError) as err:
+        log.debug("connection lost before read-back (%s); reconnecting to verify", err)
+        client.reconnect()
+        check = client.get_raw(["WiFi"]).get("WiFi")
+    if check != new_raw:
+        try:
+            client.set_raw({"WiFi": raw})
+        finally:
+            raise WiFiChangeError("read-back did not match what was written; original restored")
+    result["written"] = True
+    if reboot:
+        client.reboot()
+        result["rebooted"] = True
+    return result
+
+
+def radio_count(client):
+    _, obj = _read_wifi(client)
+    return len(obj["radios"])
+
+
+def wifi_info(client):
+    """Non-secret details the actions need to validate a change."""
+    _, obj = _read_wifi(client)
+    info = []
+    for radio in obj["radios"]:
+        vaps = radio.get("vaps") or []
+        info.append({
+            "secured": bool(radio.get("raWM")),
+            "has_password": bool(radio.get("raCr")),
+            "guest_configured": bool(vaps and vaps[0].get("raNm")),
+            "guest_count": len(vaps),
+        })
+    return info

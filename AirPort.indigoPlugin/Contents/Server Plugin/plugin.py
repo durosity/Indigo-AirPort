@@ -804,6 +804,149 @@ class Plugin(indigo.PluginBase):
         if not created:
             self.logger.info("Every discovered base station already has a device")
 
+    # ------------------------------------------------------------------ Wi-Fi settings
+    def _radio_indexes(self, choice, count):
+        if choice in ("all", "", None):
+            return list(range(count))
+        index = int(choice) - 1
+        if index >= count:
+            raise ValueError("this base station has only %d radio%s" % (count, "" if count == 1 else "s"))
+        return [index]
+
+    def _wifi_fields(self, dev, build, label, what, restart, secret=False):
+        """build(info) -> list of (path, value); info from wifi_ops.wifi_info().
+        Raises ValueError with a user-facing message to refuse the change."""
+        if not dev.pluginProps.get("password"):
+            self.logger.error('"%s": no admin password set' % dev.name)
+            return
+        with self.locks.setdefault(dev.id, threading.Lock()):
+            try:
+                with self._client(dev) as client:
+                    info = wifi_ops.wifi_info(client)
+                    try:
+                        changes = build(info)
+                    except ValueError as err:
+                        self.logger.error('"%s": %s' % (dev.name, err))
+                        return
+                    result = wifi_ops.change_wifi(client, changes, self._backup_dir(), str(dev.id),
+                                                  label, reboot=restart)
+            except AuthenticationError:
+                self.logger.error('"%s": the base station rejected the stored password' % dev.name)
+                return
+            except (ACPError, OSError) as err:
+                self.logger.error('"%s": could not change %s: %s' % (dev.name, what, err))
+                return
+        if not result["written"]:
+            self.logger.info('"%s": %s is already set that way' % (dev.name, what))
+            return
+        changed = "" if secret else " (%s)" % ", ".join(result["changed"])
+        self.logger.info('"%s": %s changed (verified)%s%s' % (
+            dev.name, what, changed, "; restarting to apply" if result["rebooted"]
+            else "; applies when the base station next restarts"))
+        if result["rebooted"]:
+            self._mark_restarting(dev)
+        else:
+            self.pending[dev.id] = True
+            self.next_poll[dev.id] = time.time() + 5
+
+    def action_set_channel(self, plugin_action, dev):
+        try:
+            channel = int(plugin_action.props.get("channel", 0))
+        except ValueError:
+            self.logger.error('"%s": channel must be a number (0 = automatic)' % dev.name)
+            return
+        choice = plugin_action.props.get("radio", "1")
+        self._wifi_fields(dev, lambda info: [(("radios", i, "raCh"), channel)
+                                             for i in self._radio_indexes(choice, len(info))],
+                          "channel", "radio %s channel (to %s)" % (choice, channel or "automatic"),
+                          bool(plugin_action.props.get("restart", True)))
+
+    def action_set_tx_power(self, plugin_action, dev):
+        power = int(plugin_action.props.get("power", 100))
+        choice = plugin_action.props.get("radio", "all")
+        self._wifi_fields(dev, lambda info: [(("radios", i, "raPo"), power)
+                                             for i in self._radio_indexes(choice, len(info))],
+                          "power", "transmit power (%s, to %d%%)" % ("all radios" if choice == "all" else "radio " + choice, power),
+                          bool(plugin_action.props.get("restart", True)))
+
+    def action_set_network_name(self, plugin_action, dev):
+        name = (plugin_action.props.get("name") or "").strip()
+        if not name or len(name.encode("utf-8")) > 32:
+            self.logger.error('"%s": network name must be 1 to 32 bytes' % dev.name)
+            return
+        choice = plugin_action.props.get("radio", "all")
+        self._wifi_fields(dev, lambda info: [(("radios", i, "raNm"), name)
+                                             for i in self._radio_indexes(choice, len(info))],
+                          "network-name", 'network name (to "%s")' % name,
+                          bool(plugin_action.props.get("restart", True)))
+
+    def action_set_wifi_password(self, plugin_action, dev):
+        password = plugin_action.props.get("password") or ""
+        if not 8 <= len(password) <= 63:
+            self.logger.error('"%s": Wi-Fi password must be 8 to 63 characters' % dev.name)
+            return
+        choice = plugin_action.props.get("radio", "all")
+
+        def build(info):
+            indexes = self._radio_indexes(choice, len(info))
+            unsecured = [i + 1 for i in indexes if not info[i]["secured"]]
+            if unsecured:
+                raise ValueError("radio %s has no security set; choose WPA2 in AirPort Utility first"
+                                 % ", ".join(str(r) for r in unsecured))
+            return [(("radios", i, "raCr"), password) for i in indexes]
+        self._wifi_fields(dev, build, "wifi-password", "Wi-Fi password",
+                          bool(plugin_action.props.get("restart", True)), secret=True)
+
+    def action_set_guest_network(self, plugin_action, dev):
+        on = plugin_action.props.get("state", "on") == "on"
+
+        def build(info):
+            indexes = [i for i, r in enumerate(info) if r["guest_count"]]
+            if not indexes:
+                raise ValueError("this base station has no guest network")
+            if on and not any(info[i]["guest_configured"] for i in indexes):
+                raise ValueError("set the guest network up in AirPort Utility first (name and security)")
+            return [(("radios", i, "vaps", 0, "Enabled"), on) for i in indexes]
+        self._wifi_fields(dev, build, "guest", "guest network (turned %s)" % ("on" if on else "off"),
+                          bool(plugin_action.props.get("restart", True)))
+
+    def action_set_status_light(self, plugin_action, dev):
+        mode = int(plugin_action.props.get("mode", 0))
+        self._write_setting(dev, {"LEDc": mode.to_bytes(4, "big")}, "status-light",
+                            "status light (to %s)" % ("on" if mode == 0 else "flash on activity"),
+                            bool(plugin_action.props.get("restart", False)))
+
+    def action_set_lan_dhcp(self, plugin_action, dev):
+        from airport_acp.v1 import write_verified as v1_write_verified
+        on = plugin_action.props.get("state", "off") == "on"
+        if not dev.pluginProps.get("password"):
+            self.logger.error('"%s": no admin password set' % dev.name)
+            return
+        client = ACPv1Client(dev.pluginProps.get("address", ""), dev.pluginProps.get("password"))
+        restart = bool(plugin_action.props.get("restart", True))
+        with self.locks.setdefault(dev.id, threading.Lock()):
+            try:
+                current = client.get_raw(["laDS"]).get("laDS")
+                if not isinstance(current, bytes):
+                    self.logger.error('"%s": this base station does not report a LAN DHCP setting' % dev.name)
+                    return
+                value = (1 if on else 0).to_bytes(len(current), "big")
+                result = v1_write_verified(client, {"laDS": value}, self._backup_dir(), str(dev.id),
+                                           "lan-dhcp", reboot=restart)
+            except AuthenticationError:
+                self.logger.error('"%s": the base station rejected the stored password' % dev.name)
+                return
+            except (ACPError, OSError) as err:
+                self.logger.error('"%s": could not change LAN DHCP: %s' % (dev.name, err))
+                return
+        if not result["written"]:
+            self.logger.info('"%s": LAN DHCP is already %s' % (dev.name, "on" if on else "off"))
+            return
+        self.logger.info('"%s": LAN DHCP turned %s (verified)%s' % (
+            dev.name, "on" if on else "off", "; restarting" if result["rebooted"] else "; applies at next restart"))
+        if result["rebooted"]:
+            self._mark_restarting(dev)
+
     # ------------------------------------------------------------------ triggers
     def triggerStartProcessing(self, trigger):
         self.triggers[trigger.id] = trigger

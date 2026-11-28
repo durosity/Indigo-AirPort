@@ -118,6 +118,15 @@ def states_from(values):
         s["radio%d_state" % i] = RADIO_MODES.get(mode, "mode %s" % mode)
         s["radio%d_channel" % i] = int(radio.get("raCh") or 0)
         s["radio%d_network" % i] = radio.get("raNm") or ""
+        if radio.get("raPo") is not None:
+            s["radio%d_power" % i] = int(radio.get("raPo"))
+    guest = [r.get("vaps")[0] for r in radios if isinstance(r.get("vaps"), list) and r.get("vaps")]
+    if guest:
+        if not any(g.get("raNm") for g in guest):
+            s["guestNetwork"] = "not set up"
+        else:
+            s["guestNetwork"] = "on" if any(g.get("Enabled") for g in guest) else "off"
+        s["guestNetworkName"] = next((g.get("raNm") for g in guest if g.get("raNm")), "")
     raw_clients = g("raSL")
     s["clientCount"] = (sum(len(v) for v in raw_clients.values() if isinstance(v, list))
                         if isinstance(raw_clients, dict) else 0)
