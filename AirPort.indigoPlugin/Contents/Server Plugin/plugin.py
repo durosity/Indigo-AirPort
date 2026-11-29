@@ -856,9 +856,18 @@ class Plugin(indigo.PluginBase):
             self.logger.error('"%s": channel must be a number (0 = automatic)' % dev.name)
             return
         choice = plugin_action.props.get("radio", "1")
-        self._wifi_fields(dev, lambda info: [(("radios", i, "raCh"), channel)
-                                             for i in self._radio_indexes(choice, len(info))],
-                          "channel", "radio %s channel (to %s)" % (choice, channel or "automatic"),
+
+        def build(info):
+            # raCA = automatic channel selection. While it's on, raCh is only the
+            # channel the base station picked, so a fixed channel needs raCA off.
+            changes = []
+            for i in self._radio_indexes(choice, len(info)):
+                if channel:
+                    changes += [(("radios", i, "raCA"), False), (("radios", i, "raCh"), channel)]
+                else:
+                    changes += [(("radios", i, "raCA"), True)]
+            return changes
+        self._wifi_fields(dev, build, "channel", "radio %s channel (to %s)" % (choice, channel or "automatic"),
                           bool(plugin_action.props.get("restart", True)))
 
     def action_set_tx_power(self, plugin_action, dev):

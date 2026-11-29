@@ -118,6 +118,8 @@ def states_from(values):
         s["radio%d_state" % i] = RADIO_MODES.get(mode, "mode %s" % mode)
         s["radio%d_channel" % i] = int(radio.get("raCh") or 0)
         s["radio%d_network" % i] = radio.get("raNm") or ""
+        if radio.get("raCA") is not None:
+            s["radio%d_channelMode" % i] = "automatic" if radio.get("raCA") else "fixed"
         if radio.get("raPo") is not None:
             s["radio%d_power" % i] = int(radio.get("raPo"))
     guest = [r.get("vaps")[0] for r in radios if isinstance(r.get("vaps"), list) and r.get("vaps")]
