@@ -179,6 +179,74 @@
             </Field>
         </ConfigUI>
     </Action>
+    <Action id="setBaseStationInfo" deviceFilter="self.airportBaseStation">
+        <Name>Set Base Station Name, Contact, Location or NTP Server</Name>
+        <CallbackMethod>action_set_base_station_info</CallbackMethod>
+        <ConfigUI>
+            <Field id="setting" type="menu" defaultValue="syNm">
+                <Label>Setting:</Label>
+                <List>
+                    <Option value="syNm">Base station name</Option>
+                    <Option value="syCt">Contact</Option>
+                    <Option value="syLo">Location</Option>
+                    <Option value="ntSV">NTP (time) server</Option>
+                </List>
+            </Field>
+            <Field id="value" type="textfield" defaultValue="">
+                <Label>New value:</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="setHiddenNetwork" deviceFilter="self.airportBaseStation">
+        <Name>Hide or Show Wi-Fi Network</Name>
+        <CallbackMethod>action_set_hidden_network</CallbackMethod>
+        <ConfigUI>
+            <Field id="radio" type="menu" defaultValue="all">
+                <Label>Radio:</Label>
+                <List>
+                    <Option value="all">All radios</Option>
+                    <Option value="1">Radio 1 (usually 2.4 GHz)</Option>
+                    <Option value="2">Radio 2 (usually 5 GHz)</Option>
+                </List>
+            </Field>
+            <Field id="hidden" type="menu" defaultValue="hidden">
+                <Label>Network:</Label>
+                <List>
+                    <Option value="hidden">Hidden (not broadcast)</Option>
+                    <Option value="visible">Visible</Option>
+                </List>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="setEarlySetting" deviceFilter="self.acpV1BaseStation">
+        <Name>Change a Setting (Snow / early models)</Name>
+        <CallbackMethod>action_set_early_setting</CallbackMethod>
+        <ConfigUI>
+            <Field id="setting" type="menu" defaultValue="raNm">
+                <Label>Setting:</Label>
+                <List>
+                    <Option value="syNm">Base station name</Option>
+                    <Option value="syCt">Contact</Option>
+                    <Option value="syLo">Location</Option>
+                    <Option value="raNm">Wi-Fi network name</Option>
+                    <Option value="raCh">Wi-Fi channel</Option>
+                    <Option value="raCl">Hidden (closed) network: 1 = hidden, 0 = visible</Option>
+                </List>
+            </Field>
+            <Field id="value" type="textfield" defaultValue="">
+                <Label>New value:</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
     <Action id="setAirPlayName">
         <Name>Set AirPlay Name</Name>
         <CallbackMethod>action_set_airplay_name</CallbackMethod>

@@ -23,16 +23,17 @@ The long-term aim is a replacement for AirPort Utility that covers every model A
 
 ## Supported models
 
-| Model | Status |
-|---|---|
-| AirPort Extreme 802.11n (e.g. AirPort5,105) | Tested |
-| AirPort Express 802.11n, 2nd gen (AirPort10,115) | Tested |
-| Time Capsule 802.11n (e.g. TimeCapsule6,113) | Tested |
-| Other 802.11n Extremes, Expresses and Time Capsules on 7.x firmware | Expected to work |
-| AirPort Extreme / Time Capsule 802.11ac (7.9.x firmware) | Expected to work, untested |
-| AirPort Snow (firmware 4.0.9) | Tested: monitoring (uses the original ACP protocol, version 1) |
-| AirPort Graphite (firmware 3.84) | Tested: monitoring (uses SNMP) |
-| 802.11g "flying saucer" Extreme and original Express | Not yet tested; probably the same protocol as the Snow |
+| Model | Protocol | Status |
+|---|---|---|
+| AirPort Base Station "Graphite" (1999, 802.11b) | SNMP | Tested (3.84): monitoring. No software Wi-Fi off |
+| AirPort Base Station "Snow" / Dual Ethernet (2001-02, 802.11b) | ACP v1 | Tested (4.0.9): monitoring and settings. Stores but ignores Wi-Fi off |
+| AirPort Extreme 802.11g "flying saucer" (2003) | ACP v1 or legacy login, probably | Untested |
+| AirPort Express 802.11g, 1st gen (2004) | ACP v1 or legacy login, probably | Untested |
+| AirPort Extreme 802.11n, 1st to 5th gen (2007-11) | ACP | Tested on one (AirPort5,105, 7.8.1); others expected to work |
+| Time Capsule 802.11n, 1st to 4th gen (2008-11) | ACP | Tested on one (TimeCapsule6,113, 7.8.1); others expected to work |
+| AirPort Express 802.11n, 1st gen (2008) | ACP | Expected to work; older 7.x firmware may need the legacy login (automatic) |
+| AirPort Express 802.11n, 2nd gen (2012) | ACP | Tested (AirPort10,115, 7.8.1) including AirPlay |
+| AirPort Extreme and Time Capsule 802.11ac (2013) | ACP | Expected to work (7.9.x), untested |
 
 If you try it on a model not marked as tested, please open an issue with the result.
 
@@ -87,7 +88,8 @@ Extra states are added automatically for whatever the unit reports: `sensor_…`
 - **Set AirPlay Name**, **Set or Remove AirPlay Password**, **Turn AirPlay On/Off** (AirPort Express): verified writes with a backup of the previous value, optional restart
 - **Set Wi-Fi Channel** (per radio, 0 = automatic), **Set Transmit Power** (100/50/25/10%), **Set Wi-Fi Network Name**, **Set Wi-Fi Password** (networks already using WPA/WPA2), **Turn Guest Network On/Off** (once set up in AirPort Utility): edits to the Wi-Fi configuration with the same backup, read-back and restart steps as Wi-Fi on/off
 - **Set Status Light** (experimental)
-- **Turn LAN DHCP Server On/Off** (Snow)
+- **Set Base Station Name, Contact, Location or NTP Server**, **Hide or Show Wi-Fi Network**
+- **Turn LAN DHCP Server On/Off** and **Change a Setting** (Snow / early models: name, contact, location, network name, channel, hidden network)
 - **Back Up Configuration**: saves every readable setting (passwords included) to a file only your user account can read
 - **Write System Log to Event Log**: the most recent lines of the base station's own log
 - **Set Wi-Fi On/Off (experimental, early models)**: for ACP v1 units

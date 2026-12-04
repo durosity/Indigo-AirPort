@@ -956,6 +956,95 @@ class Plugin(indigo.PluginBase):
         if result["rebooted"]:
             self._mark_restarting(dev)
 
+    # ------------------------------------------------------------------ more settings
+    INFO_SETTINGS = {"syNm": ("base station name", 32), "syCt": ("contact", 64),
+                     "syLo": ("location", 64), "ntSV": ("NTP server", 64)}
+
+    def action_set_base_station_info(self, plugin_action, dev):
+        code = plugin_action.props.get("setting", "syNm")
+        label, limit = self.INFO_SETTINGS.get(code, (None, 0))
+        if not label:
+            self.logger.error('"%s": unknown setting %s' % (dev.name, code))
+            return
+        value = (plugin_action.props.get("value") or "").strip()
+        if code in ("syNm", "ntSV") and not value:
+            self.logger.error('"%s": the %s cannot be empty' % (dev.name, label))
+            return
+        if len(value.encode("utf-8")) > limit:
+            self.logger.error('"%s": the %s can be at most %d bytes' % (dev.name, label, limit))
+            return
+        self._write_setting(dev, {code: value.encode("utf-8")}, "info-" + code,
+                            '%s (to "%s")' % (label, value), bool(plugin_action.props.get("restart", True)),
+                            optional=(code,) if code in ("syCt", "syLo") else (), needs_restart=True)
+
+    def action_set_hidden_network(self, plugin_action, dev):
+        hidden = plugin_action.props.get("hidden", "hidden") == "hidden"
+        choice = plugin_action.props.get("radio", "all")
+        self._wifi_fields(dev, lambda info: [(("radios", i, "raCl"), hidden)
+                                             for i in self._radio_indexes(choice, len(info))],
+                          "hidden", "network %s" % ("hidden" if hidden else "visible"),
+                          bool(plugin_action.props.get("restart", True)))
+
+    EARLY_SETTINGS = {"syNm": "base station name", "syCt": "contact", "syLo": "location",
+                      "raNm": "Wi-Fi network name", "raCh": "Wi-Fi channel", "raCl": "hidden network"}
+
+    def action_set_early_setting(self, plugin_action, dev):
+        from airport_acp.v1 import write_verified as v1_write_verified, TAGS as V1_TAGS
+        code = plugin_action.props.get("setting", "raNm")
+        label = self.EARLY_SETTINGS.get(code)
+        text = (plugin_action.props.get("value") or "").strip()
+        if not label:
+            self.logger.error('"%s": unknown setting %s' % (dev.name, code))
+            return
+        if not dev.pluginProps.get("password"):
+            self.logger.error('"%s": no admin password set' % dev.name)
+            return
+        client = ACPv1Client(dev.pluginProps.get("address", ""), dev.pluginProps.get("password"))
+        restart = bool(plugin_action.props.get("restart", True))
+        with self.locks.setdefault(dev.id, threading.Lock()):
+            try:
+                current = client.get_raw([code]).get(code)
+                if not isinstance(current, bytes):
+                    self.logger.error('"%s": this base station does not report its %s' % (dev.name, label))
+                    return
+                kind = V1_TAGS.get(code, ("hex",))[0]
+                if kind == "str":
+                    if code in ("syNm", "raNm") and not text:
+                        self.logger.error('"%s": the %s cannot be empty' % (dev.name, label))
+                        return
+                    raw = text.encode("mac_roman", "replace")
+                    if len(raw) > 32 and code in ("syNm", "raNm"):
+                        self.logger.error('"%s": the %s can be at most 32 characters' % (dev.name, label))
+                        return
+                    if current.endswith(b"\x00"):     # keep the unit's own NUL-termination style
+                        raw += b"\x00"
+                    value = raw
+                else:
+                    try:
+                        number = int(text)
+                    except ValueError:
+                        self.logger.error('"%s": the %s must be a number' % (dev.name, label))
+                        return
+                    if code == "raCh" and not 1 <= number <= 14:
+                        self.logger.error('"%s": channel must be 1 to 14' % dev.name)
+                        return
+                    value = number.to_bytes(len(current), "big")
+                result = v1_write_verified(client, {code: value}, self._backup_dir(), str(dev.id),
+                                           "setting-" + code, reboot=restart)
+            except AuthenticationError:
+                self.logger.error('"%s": the base station rejected the stored password' % dev.name)
+                return
+            except (ACPError, OSError, OverflowError) as err:
+                self.logger.error('"%s": could not change the %s: %s' % (dev.name, label, err))
+                return
+        if not result["written"]:
+            self.logger.info('"%s": the %s is already set that way' % (dev.name, label))
+            return
+        self.logger.info('"%s": %s changed to "%s" (verified)%s' % (
+            dev.name, label, text, "; restarting" if result["rebooted"] else "; applies at next restart"))
+        if result["rebooted"]:
+            self._mark_restarting(dev)
+
     # ------------------------------------------------------------------ triggers
     def triggerStartProcessing(self, trigger):
         self.triggers[trigger.id] = trigger
