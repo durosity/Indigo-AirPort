@@ -532,6 +532,39 @@
                     <Option value="24">24:00</Option>
                 </List>
             </Field>
+            <Field id="days" type="menu" defaultValue="every" visibleBindingId="mode" visibleBindingValue="window">
+                <Label>Days:</Label>
+                <List>
+                    <Option value="every">Every day</Option>
+                    <Option value="weekdays">Weekdays</Option>
+                    <Option value="weekends">Weekends</Option>
+                    <Option value="custom">Choose days</Option>
+                </List>
+            </Field>
+            <Field id="day0" type="checkbox" defaultValue="false" visibleBindingId="days" visibleBindingValue="custom">
+                <Label>Monday:</Label>
+            </Field>
+            <Field id="day1" type="checkbox" defaultValue="false" visibleBindingId="days" visibleBindingValue="custom">
+                <Label>Tuesday:</Label>
+            </Field>
+            <Field id="day2" type="checkbox" defaultValue="false" visibleBindingId="days" visibleBindingValue="custom">
+                <Label>Wednesday:</Label>
+            </Field>
+            <Field id="day3" type="checkbox" defaultValue="false" visibleBindingId="days" visibleBindingValue="custom">
+                <Label>Thursday:</Label>
+            </Field>
+            <Field id="day4" type="checkbox" defaultValue="false" visibleBindingId="days" visibleBindingValue="custom">
+                <Label>Friday:</Label>
+            </Field>
+            <Field id="day5" type="checkbox" defaultValue="false" visibleBindingId="days" visibleBindingValue="custom">
+                <Label>Saturday:</Label>
+            </Field>
+            <Field id="day6" type="checkbox" defaultValue="false" visibleBindingId="days" visibleBindingValue="custom">
+                <Label>Sunday:</Label>
+            </Field>
+            <Field id="add" type="checkbox" defaultValue="false" visibleBindingId="mode" visibleBindingValue="window">
+                <Label>Add to the entry's existing times:</Label>
+            </Field>
             <Field id="note" type="label" fontSize="small" alignWithControl="true">
                 <Label>Turns access control on if it isn't already. Applies without a restart.</Label>
             </Field>

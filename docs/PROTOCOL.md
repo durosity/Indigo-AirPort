@@ -73,7 +73,9 @@ AirPort Utility always includes a catch-all entry for `00:00:00:00:00:00` ("Unli
 `t=0-0`, expiry 2^64-1) and sets `acEn` on each radio. Access times are strings: "every day 09:00-17:00" is `t=9-17`,
 and the catch-all's unlimited access is `t=0-0`. Adding and removing entries with our
 own encoder was **verified** on a TimeCapsule6,113 (the unit's bytes round-trip exactly).
-Day-of-week patterns are not mapped yet. AirPort Utility also writes a `cloD` record of its changes (per-device UUIDs,
+A range limited to certain days has a 7-character mask first, Monday to Sunday, letter =
+included and `-` = excluded: Saturday 10:00-12:00 is `days=-----s-;t=10-12` (**verified**);
+an entry can hold several ranges. AirPort Utility also writes a `cloD` record of its changes (per-device UUIDs,
 nanosecond timestamps). Applied without a restart in testing.
 
 ### SNMP on 802.11n units
@@ -131,8 +133,10 @@ Same 128-byte header with version 1; no login, the password goes in every header
 field (XOR with a fixed keystream). One request per connection; the unit closes it after
 replying. Request elements carry no value; in replies flag 2 means the value is XOR-ed
 with the same keystream. Writes use a streamed body; an `acRB` element with no value
-restarts the unit. **Verified** on a Snow (4.0.9): reading all settings, writing `raSt`
-(stored, but the Snow's radio ignores it: there's no software Wi-Fi off) and `laDS`.
+restarts the unit. **Verified** on a Snow (4.0.9): reading all settings; writing contact, location, network
+name, channel, hidden network and LAN DHCP (`laDS`), all applied after a restart (the
+network disappeared while hidden and reappeared on its original channel once restored);
+`raSt` is stored but the Snow's radio ignores it (no software Wi-Fi off).
 
 ## The Graphite (SNMPv1)
 

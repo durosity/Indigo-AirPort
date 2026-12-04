@@ -1190,14 +1190,22 @@ class Plugin(indigo.PluginBase):
         props = plugin_action.props
         try:
             mac = ta.normalise_mac(props.get("mac") or "")
-            times = ["t=0-0"] if props.get("mode") == "always" else [ta.window(props.get("start", 9), props.get("end", 17))]
+            if props.get("mode") == "always":
+                times = ["t=0-0"]
+            else:
+                choice = props.get("days", "every")
+                days = {"every": None, "weekdays": [0, 1, 2, 3, 4], "weekends": [5, 6]}.get(choice)
+                if choice == "custom":
+                    days = [n for n in range(7) if props.get("day%d" % n)]
+                times = [ta.time_range(props.get("start", 9), props.get("end", 17), days)]
         except ValueError as err:
             self.logger.error('"%s": %s' % (dev.name, err))
             return
         description = (props.get("description") or "").strip() or mac
-        self._write_timed_access(dev, lambda v: ta.set_entry(v, mac, description, times),
-                                 "timed access for %s set to %s" % (mac, "unlimited" if times == ["t=0-0"] else
-                                 "%s:00-%s:00 every day" % (props.get("start"), props.get("end"))))
+        add = bool(props.get("add", False)) and times != ["t=0-0"]
+        self._write_timed_access(dev, lambda v: ta.set_entry(v, mac, description, times, add=add),
+                                 "timed access for %s %s %s" % (mac, "extended with" if add else "set to",
+                                 "unlimited" if times == ["t=0-0"] else times[0]))
 
     def action_remove_timed_access(self, plugin_action, dev):
         from airport_acp import timed_access as ta
