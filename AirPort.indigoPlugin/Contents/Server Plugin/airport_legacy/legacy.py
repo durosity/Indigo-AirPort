@@ -78,6 +78,16 @@ FIELDS = [
     ("domainName",       0xD0A, 1, 32, "str", None, False),
     ("portMapCount",     0xD62, 1, 2, "le", None, False),
     ("accessControlCount", 0xF87, 1, 2, "uint", None, False),
+    ("microwaveRobustness", 0x158, 1, 1, "flag", 0x20, False),
+    ("wepKeySelector",   0x169, 1, 1, "byte", 0xF0, False),
+    ("syslogFacility",   0x440, 1, 1, "uint", None, False),
+    ("watchdogReboot",   0x462, 1, 1, "flag", 0x01, False),
+    ("defaultTTL",       0x46E, 1, 2, "le", None, False),
+    ("dhcpLeaseTime",    0xD06, 1, 4, "uint", None, False),
+    ("primaryDNS",       (0xCFA, 0xD00), 1, 2, "ip2", None, False),
+    ("secondaryDNS",     (0xCFC, 0xD02), 1, 2, "ip2", None, False),
+    ("dhcpClientId",     0x5B6, 1, 32, "str", None, False),
+    ("modemTimeout",     0x17A, 1, 1, "uint", None, False),
     ("storedChecksum",   0x43B6, 1, 2, "le", None, False),
     # secrets: decoded only for internal use, never returned by decode_config()
     ("readWriteCommunity", 0x096, 1, 16, "str", None, True),
@@ -91,6 +101,8 @@ WAN_INTERFACES = {0: "Ethernet", 1: "PPPoE", 3: "modem"}
 
 
 def window(raw, offset, rows, cols):
+    if isinstance(offset, tuple):      # fields split across separate windows
+        return b"".join(window(raw, o, rows, cols) for o in offset)
     return bytes(raw[offset + r * 16 + c] for r in range(rows) for c in range(cols))
 
 
@@ -101,7 +113,7 @@ def _decode(kind, data, mask):
         return int.from_bytes(data, "big")
     if kind == "le":
         return int.from_bytes(data, "little")
-    if kind == "ip":
+    if kind in ("ip", "ip2"):
         return socket.inet_ntoa(data[:4])
     if kind == "flag":
         return bool(data[0] & mask)
@@ -258,7 +270,9 @@ _FIELD_INDEX = {f[0]: f for f in FIELDS}
 WRITABLE = {"baseStationName", "contact", "location", "networkName", "channel", "closedNetwork",
             "denyUnencrypted", "rtsCts", "rtsThreshold", "distanceRate", "configuredIP",
             "configuredRouter", "configuredMask", "dhcpClient", "bridging", "dhcpServer", "nat",
-            "syslogHost", "dhcpRangeStart", "dhcpRangeEnd", "domainName", "encryption"}
+            "syslogHost", "dhcpRangeStart", "dhcpRangeEnd", "domainName", "encryption",
+            "microwaveRobustness", "wepKeySelector", "syslogFacility", "watchdogReboot", "defaultTTL",
+            "dhcpLeaseTime", "primaryDNS", "secondaryDNS", "dhcpClientId", "trapHost", "modemTimeout"}
 
 
 def put_window(buf, offset, rows, cols, data):
@@ -278,6 +292,10 @@ def encode_field(buf, key, value):
         put_window(buf, offset, rows, cols, raw)
     elif kind == "ip":
         put_window(buf, offset, rows, cols, socket.inet_aton(str(value)))
+    elif kind == "ip2":
+        packed = socket.inet_aton(str(value))
+        put_window(buf, offset[0], rows, cols, packed[:2])
+        put_window(buf, offset[1], rows, cols, packed[2:])
     elif kind in ("uint", "le"):
         put_window(buf, offset, rows, cols, int(value).to_bytes(size, "big" if kind == "uint" else "little"))
     elif kind == "flag":
