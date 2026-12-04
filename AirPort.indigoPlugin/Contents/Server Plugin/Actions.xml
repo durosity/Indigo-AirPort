@@ -455,6 +455,97 @@
             </Field>
         </ConfigUI>
     </Action>
+    <Action id="setTimedAccess" deviceFilter="self.airportBaseStation">
+        <Name>Add or Change Timed Access Entry</Name>
+        <CallbackMethod>action_set_timed_access</CallbackMethod>
+        <ConfigUI>
+            <Field id="mac" type="textfield" defaultValue="">
+                <Label>Client MAC address:</Label>
+            </Field>
+            <Field id="description" type="textfield" defaultValue="">
+                <Label>Description:</Label>
+            </Field>
+            <Field id="mode" type="menu" defaultValue="window">
+                <Label>Access:</Label>
+                <List>
+                    <Option value="window">Every day, between set hours</Option>
+                    <Option value="always">Unlimited</Option>
+                </List>
+            </Field>
+            <Field id="start" type="menu" defaultValue="9" visibleBindingId="mode" visibleBindingValue="window">
+                <Label>From:</Label>
+                <List>
+                    <Option value="0">00:00</Option>
+                    <Option value="1">01:00</Option>
+                    <Option value="2">02:00</Option>
+                    <Option value="3">03:00</Option>
+                    <Option value="4">04:00</Option>
+                    <Option value="5">05:00</Option>
+                    <Option value="6">06:00</Option>
+                    <Option value="7">07:00</Option>
+                    <Option value="8">08:00</Option>
+                    <Option value="9">09:00</Option>
+                    <Option value="10">10:00</Option>
+                    <Option value="11">11:00</Option>
+                    <Option value="12">12:00</Option>
+                    <Option value="13">13:00</Option>
+                    <Option value="14">14:00</Option>
+                    <Option value="15">15:00</Option>
+                    <Option value="16">16:00</Option>
+                    <Option value="17">17:00</Option>
+                    <Option value="18">18:00</Option>
+                    <Option value="19">19:00</Option>
+                    <Option value="20">20:00</Option>
+                    <Option value="21">21:00</Option>
+                    <Option value="22">22:00</Option>
+                    <Option value="23">23:00</Option>
+                    <Option value="24">24:00</Option>
+                </List>
+            </Field>
+            <Field id="end" type="menu" defaultValue="17" visibleBindingId="mode" visibleBindingValue="window">
+                <Label>Until:</Label>
+                <List>
+                    <Option value="0">00:00</Option>
+                    <Option value="1">01:00</Option>
+                    <Option value="2">02:00</Option>
+                    <Option value="3">03:00</Option>
+                    <Option value="4">04:00</Option>
+                    <Option value="5">05:00</Option>
+                    <Option value="6">06:00</Option>
+                    <Option value="7">07:00</Option>
+                    <Option value="8">08:00</Option>
+                    <Option value="9">09:00</Option>
+                    <Option value="10">10:00</Option>
+                    <Option value="11">11:00</Option>
+                    <Option value="12">12:00</Option>
+                    <Option value="13">13:00</Option>
+                    <Option value="14">14:00</Option>
+                    <Option value="15">15:00</Option>
+                    <Option value="16">16:00</Option>
+                    <Option value="17">17:00</Option>
+                    <Option value="18">18:00</Option>
+                    <Option value="19">19:00</Option>
+                    <Option value="20">20:00</Option>
+                    <Option value="21">21:00</Option>
+                    <Option value="22">22:00</Option>
+                    <Option value="23">23:00</Option>
+                    <Option value="24">24:00</Option>
+                </List>
+            </Field>
+            <Field id="note" type="label" fontSize="small" alignWithControl="true">
+                <Label>Turns access control on if it isn't already. Applies without a restart.</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="removeTimedAccess" deviceFilter="self.airportBaseStation">
+        <Name>Remove Timed Access Entry</Name>
+        <CallbackMethod>action_remove_timed_access</CallbackMethod>
+        <ConfigUI>
+            <Field id="mac" type="textfield" defaultValue="">
+                <Label>Client MAC address:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
     <Action id="setAirPlayName">
         <Name>Set AirPlay Name</Name>
         <CallbackMethod>action_set_airplay_name</CallbackMethod>

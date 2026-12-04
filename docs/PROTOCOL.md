@@ -70,8 +70,10 @@ sharing passwords), `auNP` (AirPlay password, only present while one is set).
 
 A CFB0 dictionary: `entries` is a list of `{macAddress, description, wirelessAccessTimes, expiryTime}`.
 AirPort Utility always includes a catch-all entry for `00:00:00:00:00:00` ("Unlimited",
-`t=0-0`, expiry 2^64-1) and sets `acEn` on each radio. Access times are strings such as
-`t=9-17`. AirPort Utility also writes a `cloD` record of its changes (per-device UUIDs,
+`t=0-0`, expiry 2^64-1) and sets `acEn` on each radio. Access times are strings: "every day 09:00-17:00" is `t=9-17`,
+and the catch-all's unlimited access is `t=0-0`. Adding and removing entries with our
+own encoder was **verified** on a TimeCapsule6,113 (the unit's bytes round-trip exactly).
+Day-of-week patterns are not mapped yet. AirPort Utility also writes a `cloD` record of its changes (per-device UUIDs,
 nanosecond timestamps). Applied without a restart in testing.
 
 ### SNMP on 802.11n units

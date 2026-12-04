@@ -1153,6 +1153,68 @@ class Plugin(indigo.PluginBase):
         self._wifi_fields(dev, build, "guest-security", "guest network security (to %s)" % SECURITY.get(mode, mode),
                           bool(plugin_action.props.get("restart", True)), secret=True)
 
+    def _write_timed_access(self, dev, modify, what):
+        from airport_acp import timed_access as ta, cflbinary as cfb
+        if not dev.pluginProps.get("password"):
+            self.logger.error('"%s": no admin password set' % dev.name)
+            return
+        with self.locks.setdefault(dev.id, threading.Lock()):
+            try:
+                with self._client(dev) as client:
+                    raw = client.get_raw(["tACL"]).get("tACL")
+                    value = ta.parse(raw if isinstance(raw, bytes) else b"")
+                    new_value = modify(value)
+                    if new_value is None:
+                        return
+                    acp_settings.write_verified(client, {"tACL": cfb.compose(new_value)}, self._backup_dir(),
+                                                str(dev.id), "timed-access", optional=("tACL",))
+                    info = wifi_ops.wifi_info(client)
+                with self._client(dev) as client:
+                    # access control has to be on for the entries to apply
+                    wifi_ops.change_wifi(client, [(("radios", i, "acEn"), True) for i in range(len(info))],
+                                         self._backup_dir(), str(dev.id), "access-control", reboot=False)
+            except ValueError as err:
+                self.logger.error('"%s": %s' % (dev.name, err))
+                return
+            except AuthenticationError:
+                self.logger.error('"%s": the base station rejected the stored password' % dev.name)
+                return
+            except (ACPError, OSError) as err:
+                self.logger.error('"%s": could not change timed access: %s' % (dev.name, err))
+                return
+        self.logger.info('"%s": %s (verified)' % (dev.name, what))
+        self.next_poll[dev.id] = time.time() + 3
+
+    def action_set_timed_access(self, plugin_action, dev):
+        from airport_acp import timed_access as ta
+        props = plugin_action.props
+        try:
+            mac = ta.normalise_mac(props.get("mac") or "")
+            times = ["t=0-0"] if props.get("mode") == "always" else [ta.window(props.get("start", 9), props.get("end", 17))]
+        except ValueError as err:
+            self.logger.error('"%s": %s' % (dev.name, err))
+            return
+        description = (props.get("description") or "").strip() or mac
+        self._write_timed_access(dev, lambda v: ta.set_entry(v, mac, description, times),
+                                 "timed access for %s set to %s" % (mac, "unlimited" if times == ["t=0-0"] else
+                                 "%s:00-%s:00 every day" % (props.get("start"), props.get("end"))))
+
+    def action_remove_timed_access(self, plugin_action, dev):
+        from airport_acp import timed_access as ta
+        try:
+            mac = ta.normalise_mac(plugin_action.props.get("mac") or "")
+        except ValueError as err:
+            self.logger.error('"%s": %s' % (dev.name, err))
+            return
+
+        def modify(value):
+            new_value, removed = ta.remove_entry(value, mac)
+            if not removed:
+                self.logger.info('"%s": no timed access entry for %s' % (dev.name, mac))
+                return None
+            return new_value
+        self._write_timed_access(dev, modify, "timed access entry for %s removed" % mac)
+
     # ------------------------------------------------------------------ Graphite settings
     def _graphite_write(self, dev, changes, wep=None, what="settings"):
         """Rewrite the Graphite's configuration block in a background thread and verify it."""
