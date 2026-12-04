@@ -11,11 +11,18 @@ import re
 from .client import PropertyError
 from .values import decode
 
-COMMON = ["syNm", "syAM", "syAP", "syVs", "sySN", "syUT", "tmpC", "sySt", "WiFi", "raSL", "raSt", "raCh", "raNm",
+COMMON = ["leAc", "syNm", "syAM", "syAP", "syVs", "sySN", "syUT", "tmpC", "sySt", "WiFi", "raSL", "raSt", "raCh", "raNm",
           "waIP", "waMA", "waRA", "waSM", "raNA", "raDS", "LEDc", "timz", "ntSV"]
 EXTRAS = ["sySI", "MaSt", "auNN", "auRR"]
 
-RADIO_MODES = {0: "on", 3: "off"}
+RADIO_MODES = {0: "on", 1: "joined to another network", 3: "off"}
+
+# Verified on hardware (AirPort5,105) via the Mac's Wi-Fi scan; labels match AirPort Utility.
+SECURITY = {0: "none", 1: "WEP", 2: "WEP", 3: "WPA Personal", 4: "WPA/WPA2 Personal", 5: "WPA2 Personal"}
+# raMd values, as labelled by AirPort Utility (1, 2 and 6 confirmed by scan)
+PHY_MODES = {1: "802.11b only", 2: "802.11b/g", 3: "802.11g only", 4: "802.11a only", 5: "802.11n (802.11a)",
+             6: "802.11n (802.11b/g)", 7: "802.11n only (2.4GHz)", 8: "802.11n only (5GHz)"}
+STATUS_LIGHT = {1: "always on", 2: "flash on activity"}
 
 # Known sySt problem codes (from the AirPort Utility "status" list); unknown
 # codes are passed through as-is.
@@ -118,6 +125,10 @@ def states_from(values):
         s["radio%d_state" % i] = RADIO_MODES.get(mode, "mode %s" % mode)
         s["radio%d_channel" % i] = int(radio.get("raCh") or 0)
         s["radio%d_network" % i] = radio.get("raNm") or ""
+        if radio.get("raWM") is not None:
+            s["radio%d_security" % i] = SECURITY.get(int(radio.get("raWM")), "mode %s" % radio.get("raWM"))
+        if radio.get("raMd") is not None:
+            s["radio%d_phyMode" % i] = PHY_MODES.get(int(radio.get("raMd")), "mode %s" % radio.get("raMd"))
         if radio.get("raCA") is not None:
             s["radio%d_channelMode" % i] = "automatic" if radio.get("raCA") else "fixed"
         if radio.get("raPo") is not None:
@@ -142,6 +153,8 @@ def states_from(values):
     s["dhcpServerEnabled"] = bool(g("raDS"))
     if g("LEDc") is not None:
         s["ledMode"] = int(g("LEDc"))
+    if g("leAc") is not None:
+        s["statusLight"] = STATUS_LIGHT.get(int(g("leAc")), "mode %s" % g("leAc"))
     s["timeZone"] = (g("timz") or {}).get("zoneName", "") if isinstance(g("timz"), dict) else ""
     s["ntpServer"] = g("ntSV") or ""
 

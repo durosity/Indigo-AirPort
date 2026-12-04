@@ -920,10 +920,13 @@ class Plugin(indigo.PluginBase):
                           bool(plugin_action.props.get("restart", True)))
 
     def action_set_status_light(self, plugin_action, dev):
-        mode = int(plugin_action.props.get("mode", 0))
-        self._write_setting(dev, {"LEDc": mode.to_bytes(4, "big")}, "status-light",
-                            "status light (to %s)" % ("on" if mode == 0 else "flash on activity"),
-                            bool(plugin_action.props.get("restart", False)))
+        # leAc: 1 = always on, 2 = flash on activity (AirPort Utility's labels; persists across restarts)
+        mode = int(plugin_action.props.get("mode", 1))
+        if mode not in (1, 2):
+            mode = 1
+        self._write_setting(dev, {"leAc": mode.to_bytes(4, "big")}, "status-light",
+                            "status light (to %s)" % ("always on" if mode == 1 else "flash on activity"),
+                            bool(plugin_action.props.get("restart", False)), immediate=True)
 
     def action_set_lan_dhcp(self, plugin_action, dev):
         from airport_acp.v1 import write_verified as v1_write_verified
@@ -1044,6 +1047,161 @@ class Plugin(indigo.PluginBase):
             dev.name, label, text, "; restarting" if result["rebooted"] else "; applies at next restart"))
         if result["rebooted"]:
             self._mark_restarting(dev)
+
+    # ------------------------------------------------------------------ security, radio mode, options
+    def action_set_security(self, plugin_action, dev):
+        mode = int(plugin_action.props.get("mode", 4))
+        password = plugin_action.props.get("password") or ""
+        if mode and not 8 <= len(password) <= 63:
+            self.logger.error('"%s": the Wi-Fi password must be 8 to 63 characters' % dev.name)
+            return
+        choice = plugin_action.props.get("radio", "all")
+
+        def build(info):
+            changes = []
+            for i in self._radio_indexes(choice, len(info)):
+                changes.append((("radios", i, "raWM"), mode))
+                if mode:
+                    changes.append((("radios", i, "raCr"), password))
+            return changes
+        from airport_acp.device import SECURITY
+        self._wifi_fields(dev, build, "security", "Wi-Fi security (to %s)" % SECURITY.get(mode, mode),
+                          bool(plugin_action.props.get("restart", True)), secret=True)
+
+    def action_set_radio_mode(self, plugin_action, dev):
+        mode = int(plugin_action.props.get("mode", 6))
+        choice = plugin_action.props.get("radio", "1")
+        five = mode in (4, 5, 8)
+
+        def build(info):
+            indexes = self._radio_indexes(choice, len(info))
+            for i in indexes:
+                if (info[i]["band"] == "5") != five:
+                    raise ValueError("radio %d is a %s GHz radio; choose a %s GHz mode"
+                                     % (i + 1, info[i]["band"], info[i]["band"]))
+            return [(("radios", i, "raMd"), mode) for i in indexes]
+        from airport_acp.device import PHY_MODES
+        self._wifi_fields(dev, build, "radio-mode", "radio mode (to %s)" % PHY_MODES.get(mode, mode),
+                          bool(plugin_action.props.get("restart", True)))
+
+    WIFI_OPTIONS = {"raWC": "wide channels", "raRo": "interference robustness", "dWDS": "allow extending"}
+
+    def action_set_wifi_option(self, plugin_action, dev):
+        option = plugin_action.props.get("option", "raWC")
+        on = plugin_action.props.get("state", "on") == "on"
+        choice = plugin_action.props.get("radio", "all")
+        label = self.WIFI_OPTIONS.get(option, option)
+
+        def build(info):
+            indexes = self._radio_indexes(choice, len(info))
+            if option == "raWC":
+                indexes = [i for i in indexes if info[i]["band"] == "5"]
+                if not indexes:
+                    raise ValueError("wide channels only apply to a 5 GHz radio")
+            return [(("radios", i, option), on) for i in indexes]
+        self._wifi_fields(dev, build, "option-" + option, "%s (turned %s)" % (label, "on" if on else "off"),
+                          bool(plugin_action.props.get("restart", True)))
+
+    def action_set_guest_name(self, plugin_action, dev):
+        name = (plugin_action.props.get("name") or "").strip()
+        if not name or len(name.encode("utf-8")) > 32:
+            self.logger.error('"%s": the guest network name must be 1 to 32 bytes' % dev.name)
+            return
+
+        def build(info):
+            indexes = [i for i, r in enumerate(info) if r["guest_count"]]
+            if not indexes:
+                raise ValueError("this base station has no guest network")
+            return [(("radios", i, "vaps", 0, "raNm"), name) for i in indexes]
+        self._wifi_fields(dev, build, "guest-name", 'guest network name (to "%s")' % name,
+                          bool(plugin_action.props.get("restart", True)))
+
+    # ------------------------------------------------------------------ Graphite settings
+    def _graphite_write(self, dev, changes, wep=None, what="settings"):
+        """Rewrite the Graphite's configuration block in a background thread and verify it."""
+        from airport_legacy.legacy import build_write_block, write_config, decode_config, LegacyError
+        if not dev.pluginProps.get("password"):
+            self.logger.error('"%s": no password set' % dev.name)
+            return
+        address, password = dev.pluginProps.get("address", ""), dev.pluginProps.get("password")
+
+        def run():
+            with self.locks.setdefault(dev.id, threading.Lock()):
+                station = LegacyBaseStation(address, password)
+                try:
+                    current = station.read_config()
+                    block = build_write_block(current, password, changes, wep_keys=wep)
+                    before, planned = decode_config(current), decode_config(block)
+                    if all(before.get(k) == planned.get(k) for k in changes) and not wep:
+                        self.logger.info('"%s": %s already set that way' % (dev.name, what))
+                        return
+                    path = os.path.join(self._backup_dir(), "%s-graphite-%s.bin" % (dev.id, time.strftime("%Y%m%d-%H%M%S")))
+                    os.makedirs(self._backup_dir(), exist_ok=True)
+                    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                    with os.fdopen(fd, "wb") as fh:
+                        fh.write(current)
+                    write_config(station, block)
+                except (SNMPError, LegacyError, OSError, ValueError) as err:
+                    self.logger.error('"%s": could not change %s: %s' % (dev.name, what, err))
+                    return
+                self.logger.info('"%s": %s written; the Graphite is saving and restarting' % (dev.name, what))
+                self._mark_restarting(dev)
+                time.sleep(25)
+                deadline = time.time() + 180
+                while time.time() < deadline:
+                    try:
+                        after = decode_config(station.read_config())
+                        break
+                    except (SNMPError, OSError):
+                        time.sleep(5)
+                else:
+                    self.logger.error('"%s": did not come back after the change; a backup is at %s' % (dev.name, path))
+                    return
+                wrong = [k for k in changes if after.get(k) != planned.get(k)]
+                if wrong:
+                    self.logger.error('"%s": %s did not take: %s' % (dev.name, what, ", ".join(wrong)))
+                else:
+                    self.logger.info('"%s": %s changed (verified after restart)' % (dev.name, what))
+                self.next_poll[dev.id] = 0
+        threading.Thread(target=run, daemon=True).start()
+
+    GRAPHITE_NUMERIC = {"channel", "rtsThreshold", "dhcpLeaseTime"}
+    GRAPHITE_FLAGS = {"closedNetwork", "encryption", "denyUnencrypted", "rtsCts", "microwaveRobustness"}
+
+    def action_set_graphite_setting(self, plugin_action, dev):
+        key = plugin_action.props.get("setting", "networkName")
+        text = (plugin_action.props.get("value") or "").strip()
+        try:
+            if key in self.GRAPHITE_NUMERIC:
+                value = int(text)
+                if key == "channel" and not 1 <= value <= 14:
+                    raise ValueError("channel must be 1 to 14")
+            elif key in self.GRAPHITE_FLAGS:
+                if text.lower() not in ("1", "0", "on", "off", "yes", "no", "true", "false"):
+                    raise ValueError("use 1 or 0")
+                value = text.lower() in ("1", "on", "yes", "true")
+            else:
+                value = text
+                if key in ("baseStationName", "networkName") and not value:
+                    raise ValueError("cannot be empty")
+                if key in ("primaryDNS", "secondaryDNS", "syslogHost", "trapHost"):
+                    import socket as _s
+                    _s.inet_aton(value)
+        except (ValueError, OSError) as err:
+            self.logger.error('"%s": %s: %s' % (dev.name, key, err))
+            return
+        self._graphite_write(dev, {key: value}, what=key)
+
+    def action_set_graphite_wep(self, plugin_action, dev):
+        slot = int(plugin_action.props.get("slot", 1)) - 1
+        key = (plugin_action.props.get("key") or "").strip().replace(":", "").replace(" ", "")
+        if key and (len(key) != 10 or any(c not in "0123456789abcdefABCDEF" for c in key)):
+            self.logger.error('"%s": a Graphite WEP key is 10 hex digits' % dev.name)
+            return
+        changes = {}
+        if plugin_action.props.get("use", True) and key:
+            changes = {"encryption": True, "wepKeySelector": slot << 4}
+        self._graphite_write(dev, changes, wep={slot: key}, what="WEP key %d" % (slot + 1))
 
     # ------------------------------------------------------------------ triggers
     def triggerStartProcessing(self, trigger):

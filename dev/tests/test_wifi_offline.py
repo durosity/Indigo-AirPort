@@ -45,7 +45,9 @@ def main():
     import glob
     for path in sorted(glob.glob("survey/*.json")):
         host = os.path.basename(path)[:-5]
-        props = json.load(open(path))["properties"]
+        props = json.load(open(path)).get("properties", {})
+        if not props or not isinstance(next(iter(props.values())), dict):
+            continue   # identify.py surveys use a different (hex-only) format
         vals = {n: e["value"] for n, e in props.items()}
         s = device.states_from(vals)
         print(host, {k: v for k, v in s.items() if k.startswith(("name", "model", "wifi", "radio1", "temperature", "sensor", "disk1", "problems", "airplay", "clientCount", "uptime"))})

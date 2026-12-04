@@ -211,6 +211,11 @@
                 <TriggerLabel>Wireless Clients (MACs)</TriggerLabel>
                 <ControlPageLabel>Wireless Clients (MACs)</ControlPageLabel>
             </State>
+            <State id="statusLight">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Status Light</TriggerLabel>
+                <ControlPageLabel>Status Light</ControlPageLabel>
+            </State>
         </States>
     </Device>
     <Device type="custom" id="legacyBaseStation">

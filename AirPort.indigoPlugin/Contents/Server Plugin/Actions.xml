@@ -148,14 +148,14 @@
         </ConfigUI>
     </Action>
     <Action id="setStatusLight" deviceFilter="self.airportBaseStation">
-        <Name>Set Status Light (experimental)</Name>
+        <Name>Set Status Light</Name>
         <CallbackMethod>action_set_status_light</CallbackMethod>
         <ConfigUI>
-            <Field id="mode" type="menu" defaultValue="0">
+            <Field id="mode" type="menu" defaultValue="1">
                 <Label>Status light:</Label>
                 <List>
-                    <Option value="0">On</Option>
-                    <Option value="1">Flash on activity</Option>
+                    <Option value="1">Always on</Option>
+                    <Option value="2">Flash on activity</Option>
                 </List>
             </Field>
             <Field id="restart" type="checkbox" defaultValue="false">
@@ -244,6 +244,165 @@
             </Field>
             <Field id="restart" type="checkbox" defaultValue="true">
                 <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="setSecurity" deviceFilter="self.airportBaseStation">
+        <Name>Set Wi-Fi Security</Name>
+        <CallbackMethod>action_set_security</CallbackMethod>
+        <ConfigUI>
+            <Field id="radio" type="menu" defaultValue="all">
+                <Label>Radio:</Label>
+                <List>
+                    <Option value="all">All radios</Option>
+                    <Option value="1">Radio 1 (usually 2.4 GHz)</Option>
+                    <Option value="2">Radio 2 (usually 5 GHz)</Option>
+                </List>
+            </Field>
+            <Field id="mode" type="menu" defaultValue="4">
+                <Label>Security:</Label>
+                <List>
+                    <Option value="4">WPA/WPA2 Personal</Option>
+                    <Option value="5">WPA2 Personal</Option>
+                    <Option value="3">WPA Personal</Option>
+                    <Option value="0">None (open network)</Option>
+                </List>
+            </Field>
+            <Field id="password" type="textfield" secure="true" defaultValue="" visibleBindingId="mode" visibleBindingValue="3,4,5">
+                <Label>Wi-Fi password:</Label>
+            </Field>
+            <Field id="note" type="label" fontSize="small" alignWithControl="true">
+                <Label>8 to 63 characters. Stored in this action, never logged.</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="setRadioMode" deviceFilter="self.airportBaseStation">
+        <Name>Set Radio Mode</Name>
+        <CallbackMethod>action_set_radio_mode</CallbackMethod>
+        <ConfigUI>
+            <Field id="radio" type="menu" defaultValue="1">
+                <Label>Radio:</Label>
+                <List>
+                    <Option value="1">Radio 1 (usually 2.4 GHz)</Option>
+                    <Option value="2">Radio 2 (usually 5 GHz)</Option>
+                </List>
+            </Field>
+            <Field id="mode" type="menu" defaultValue="6">
+                <Label>Radio mode:</Label>
+                <List>
+                    <Option value="6">802.11n (802.11b/g) - 2.4 GHz</Option>
+                    <Option value="7">802.11n only - 2.4 GHz</Option>
+                    <Option value="2">802.11b/g - 2.4 GHz</Option>
+                    <Option value="3">802.11g only - 2.4 GHz</Option>
+                    <Option value="1">802.11b only - 2.4 GHz</Option>
+                    <Option value="5">802.11n (802.11a) - 5 GHz</Option>
+                    <Option value="8">802.11n only - 5 GHz</Option>
+                    <Option value="4">802.11a only - 5 GHz</Option>
+                </List>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="setWifiOption" deviceFilter="self.airportBaseStation">
+        <Name>Set Wi-Fi Option</Name>
+        <CallbackMethod>action_set_wifi_option</CallbackMethod>
+        <ConfigUI>
+            <Field id="radio" type="menu" defaultValue="all">
+                <Label>Radio:</Label>
+                <List>
+                    <Option value="all">All radios</Option>
+                    <Option value="1">Radio 1 (usually 2.4 GHz)</Option>
+                    <Option value="2">Radio 2 (usually 5 GHz)</Option>
+                </List>
+            </Field>
+            <Field id="option" type="menu" defaultValue="raWC">
+                <Label>Option:</Label>
+                <List>
+                    <Option value="raWC">Use wide channels (5 GHz)</Option>
+                    <Option value="raRo">Use interference robustness</Option>
+                    <Option value="dWDS">Allow this network to be extended</Option>
+                </List>
+            </Field>
+            <Field id="state" type="menu" defaultValue="on">
+                <Label>Set to:</Label>
+                <List>
+                    <Option value="on">On</Option>
+                    <Option value="off">Off</Option>
+                </List>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="setGuestNetworkName" deviceFilter="self.airportBaseStation">
+        <Name>Set Guest Network Name</Name>
+        <CallbackMethod>action_set_guest_name</CallbackMethod>
+        <ConfigUI>
+            <Field id="name" type="textfield" defaultValue="">
+                <Label>Guest network name:</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="setGraphiteSetting" deviceFilter="self.legacyBaseStation">
+        <Name>Change a Setting (Graphite)</Name>
+        <CallbackMethod>action_set_graphite_setting</CallbackMethod>
+        <ConfigUI>
+            <Field id="setting" type="menu" defaultValue="networkName">
+                <Label>Setting:</Label>
+                <List>
+                    <Option value="baseStationName">Base station name</Option>
+                    <Option value="contact">Contact</Option>
+                    <Option value="location">Location</Option>
+                    <Option value="networkName">Wi-Fi network name</Option>
+                    <Option value="channel">Wi-Fi channel (1-14)</Option>
+                    <Option value="closedNetwork">Hidden network (1 = hidden, 0 = visible)</Option>
+                    <Option value="encryption">WEP encryption (1 = on, 0 = off)</Option>
+                    <Option value="denyUnencrypted">Deny unencrypted data (1/0)</Option>
+                    <Option value="rtsCts">RTS/CTS (1/0)</Option>
+                    <Option value="rtsThreshold">RTS threshold</Option>
+                    <Option value="microwaveRobustness">Microwave robustness (1/0)</Option>
+                    <Option value="primaryDNS">Primary DNS server</Option>
+                    <Option value="secondaryDNS">Secondary DNS server</Option>
+                    <Option value="syslogHost">Syslog host</Option>
+                    <Option value="trapHost">SNMP trap host</Option>
+                    <Option value="dhcpLeaseTime">DHCP lease time (seconds)</Option>
+                </List>
+            </Field>
+            <Field id="value" type="textfield" defaultValue="">
+                <Label>New value:</Label>
+            </Field>
+            <Field id="note" type="label" fontSize="small" alignWithControl="true">
+                <Label>The Graphite rewrites its whole configuration and restarts (about 30 seconds) for every change.</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="setGraphiteWep" deviceFilter="self.legacyBaseStation">
+        <Name>Set WEP Key (Graphite)</Name>
+        <CallbackMethod>action_set_graphite_wep</CallbackMethod>
+        <ConfigUI>
+            <Field id="slot" type="menu" defaultValue="1">
+                <Label>Key:</Label>
+                <List>
+                    <Option value="1">Key 1</Option>
+                    <Option value="2">Key 2</Option>
+                    <Option value="3">Key 3</Option>
+                    <Option value="4">Key 4</Option>
+                </List>
+            </Field>
+            <Field id="key" type="textfield" secure="true" defaultValue="">
+                <Label>Key (10 hex digits; blank clears it):</Label>
+            </Field>
+            <Field id="use" type="checkbox" defaultValue="true">
+                <Label>Use this key and turn WEP on:</Label>
             </Field>
         </ConfigUI>
     </Action>

@@ -355,5 +355,7 @@ def wifi_info(client):
             "has_password": bool(radio.get("raCr")),
             "guest_configured": bool(vaps and vaps[0].get("raNm")),
             "guest_count": len(vaps),
+            "phy_mode": radio.get("raMd"),
+            "band": "5" if radio.get("raMd") in (4, 5, 8) else "2.4",
         })
     return info
