@@ -210,4 +210,6 @@ PROPERTIES = {
     'raCh': ('u32', 'Radio channel', "survey"),
     'raMd': ('u16', 'Radio PHY mode', "survey"),
     'raPo': ('u16', 'Radio transmit power', "survey"),
+    'syCt': ('str', 'Contact', "survey"),
+    'syLo': ('str', 'Location', "survey"),
 }
