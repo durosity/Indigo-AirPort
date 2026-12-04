@@ -74,12 +74,12 @@ re-encoded or the unit sees a different blob. `radios` is a list, one dict per r
 |---|---|---|
 | `raSt` | network mode | 0 create a network, 1 join (label only), 3 Wi-Fi off |
 | `raNm` | network name | |
-| `raCh`, `raCA` | channel, automatic channel | with `raCA` true the unit picks and `raCh` is ignored |
+| `raCh`, `raCA` | channel, automatic channel | with `raCA` true the unit picks a channel after each restart and reports it in `raCh` |
 | `raPo` | transmit power % | 100, 50, 25, 10 |
 | `raCl` | hidden network | |
 | `raWM` | security | 0 none, 1/2 WEP, 3 WPA Personal, 4 WPA/WPA2 Personal, 5 WPA2 Personal (6, 7 seen as WPA/WPA2: unconfirmed) |
 | `raCr` | Wi-Fi password | |
-| `raMd` | radio mode | 1 802.11b, 2 802.11b/g, 6 802.11n (b/g); others per AirPort Utility's labels (3 g only, 4 a only, 5 n (a), 7 n only 2.4, 8 n only 5) |
+| `raMd` | radio mode | 1 802.11b, 2 802.11b/g, 4 802.11a, 6 802.11n (b/g), 8 802.11n only (5 GHz) seen as a/n; 3 (g only) and 7 (n only, 2.4) accepted but a Wi-Fi scan can't tell them from 2 and 6; 5 is 802.11n (a) |
 | `raWC` | wide channels (5 GHz) | |
 | `raRo` | interference robustness | |
 | `dWDS` | allow this network to be extended | AirPort Utility clears it when Wi-Fi is turned off |
