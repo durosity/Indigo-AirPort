@@ -8,6 +8,8 @@ import json
 import logging
 import os
 import queue
+import re
+import socket
 import threading
 import time
 import xml.etree.ElementTree as ET
@@ -84,16 +86,22 @@ class Plugin(indigo.PluginBase):
         self.static_states = self._load_static_states()
         self.recheck_create = False
         self.triggers = {}
+        self.syslog_thread = None
+        self.syslog_sock = None
+        self.syslog_stop = False
 
     # ------------------------------------------------------------------ lifecycle
     def startup(self):
         self._apply_logging()
         if self.pluginPrefs.get("bonjourEnabled", True):
             self._start_bonjour()
+        if self.pluginPrefs.get("syslogEnabled", False):
+            self._start_syslog()
         self.logger.info("AirPort plugin started")
 
     def shutdown(self):
         self._stop_bonjour()
+        self._stop_syslog()
 
     def closedPrefsConfigUi(self, values_dict, user_cancelled):
         if user_cancelled:
@@ -107,6 +115,10 @@ class Plugin(indigo.PluginBase):
             self._stop_bonjour()
         if values_dict.get("autoCreate", False):
             self.recheck_create = True   # handled on the main loop
+        if values_dict.get("syslogEnabled", False):
+            self._start_syslog()
+        else:
+            self._stop_syslog()
 
     def _apply_logging(self):
         level = logging.DEBUG if self.debug else logging.INFO
@@ -1202,6 +1214,100 @@ class Plugin(indigo.PluginBase):
         if plugin_action.props.get("use", True) and key:
             changes = {"encryption": True, "wepKeySelector": slot << 4}
         self._graphite_write(dev, changes, wep={slot: key}, what="WEP key %d" % (slot + 1))
+
+    # ------------------------------------------------------------------ syslog receiver
+    SYSLOG_RE = re.compile(r"^<(\d+)>(\w{3}\s+\d+\s+\d\d:\d\d:\d\d)\s+(\S+)\s+(.*)$", re.S)
+
+    def _start_syslog(self):
+        if self.syslog_thread and self.syslog_thread.is_alive():
+            return
+        try:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            sock.bind(("0.0.0.0", 514))
+            sock.settimeout(1.0)
+        except OSError as err:
+            self.logger.error("could not listen for base station logs on UDP 514: %s" % err)
+            return
+        self.syslog_sock = sock
+        self.syslog_stop = False
+        self.syslog_thread = threading.Thread(target=self._syslog_loop, daemon=True)
+        self.syslog_thread.start()
+        self.logger.info("listening for base station logs on UDP 514")
+
+    def _stop_syslog(self):
+        self.syslog_stop = True
+        if self.syslog_sock:
+            try:
+                self.syslog_sock.close()
+            except OSError:
+                pass
+        self.syslog_sock = None
+
+    def _syslog_loop(self):
+        while not self.syslog_stop and self.syslog_sock:
+            try:
+                data, (source, _) = self.syslog_sock.recvfrom(8192)
+            except socket.timeout:
+                continue
+            except OSError:
+                break
+            try:
+                self._handle_syslog(source, data.decode("utf-8", "replace").strip("\x00\r\n "))
+            except Exception as err:
+                self.logger.debug("syslog handling failed: %s" % err)
+
+    def _handle_syslog(self, source, text):
+        dev = None
+        for candidate in indigo.devices.iter("self"):
+            if candidate.pluginProps.get("address", "") == source or candidate.states.get("ipAddress") == source:
+                dev = candidate
+                break
+        if dev is None:
+            return
+        match = self.SYSLOG_RE.match(text)
+        message = match.group(4) if match else text
+        stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+        if "lastLogMessage" in dev.states:
+            dev.updateStatesOnServer([{"key": "lastLogMessage", "value": message[:250]},
+                                      {"key": "lastLogTime", "value": stamp}])
+        if self.pluginPrefs.get("syslogToEventLog", False):
+            self.logger.info('"%s" log: %s' % (dev.name, message[:300]))
+        lowered = message.lower()
+        self._fire("logMessage", dev,
+                   lambda p: not p.get("contains", "").strip() or p.get("contains", "").strip().lower() in lowered)
+
+    def _local_address_for(self, host):
+        """This Mac's address on the route to host (what the base station should send to)."""
+        probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            probe.connect((host, 514))
+            return probe.getsockname()[0]
+        finally:
+            probe.close()
+
+    def action_send_syslog(self, plugin_action, dev):
+        stop = bool(plugin_action.props.get("stop", False))
+        destination = (plugin_action.props.get("destination") or "").strip()
+        try:
+            if stop:
+                destination = "0.0.0.0"
+            elif not destination:
+                destination = self._local_address_for(dev.pluginProps.get("address", ""))
+            packed = socket.inet_aton(destination)
+        except OSError:
+            self.logger.error('"%s": "%s" is not an IPv4 address' % (dev.name, destination))
+            return
+        values = {"slCl": packed}
+        level = plugin_action.props.get("level", "keep")
+        if not stop and level != "keep":
+            values["slvl"] = int(level).to_bytes(4, "big")
+        if not stop and not self.pluginPrefs.get("syslogEnabled", False):
+            self.logger.warning("base station logs are not being received: tick \"Receive base station "
+                                "logs\" in the plugin configuration")
+        self._write_setting(dev, values, "syslog", "log destination (to %s)" % destination,
+                            bool(plugin_action.props.get("restart", True)), optional=("slCl",),
+                            needs_restart=True)
 
     # ------------------------------------------------------------------ triggers
     def triggerStartProcessing(self, trigger):

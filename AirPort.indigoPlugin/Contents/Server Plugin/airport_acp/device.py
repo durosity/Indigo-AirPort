@@ -24,10 +24,37 @@ PHY_MODES = {1: "802.11b only", 2: "802.11b/g", 3: "802.11g only", 4: "802.11a o
              6: "802.11n (802.11b/g)", 7: "802.11n only (2.4GHz)", 8: "802.11n only (5GHz)"}
 STATUS_LIGHT = {1: "always on", 2: "flash on activity"}
 
-# Known sySt problem codes (from the AirPort Utility "status" list); unknown
-# codes are passed through as-is.
+# sySt problem codes, with the short titles AirPort Utility uses for them;
+# unknown codes are passed through as-is.
 PROBLEMS = {
-    "opNW": "open wireless network (no security)",
+    '6gdn': 'IPv6 Tunnel Error',
+    '6rEr': 'IPv6 Settings Incorrect',
+    '6rdn': 'IPv6 Relay Error',
+    'DubN': 'Double NAT',
+    'Ifsc': 'Internal disk needs repair',
+    'Ifsl': 'Internal disk space is low',
+    'SSdF': 'AirPort Time Capsule disk is failing',
+    'bsWD': 'Extended Network',
+    'fsck': 'Disk needs repair',
+    'fslo': 'Disk space is low',
+    'mgrt': 'Migration Interrupted',
+    'nDNS': 'No DNS Servers',
+    'opNW': 'Unsecured Wireless Network',
+    'ppBP': 'PPPoE Password',
+    'ppNS': 'PPPoE Server',
+    'pubP': 'Default Password',
+    'raNN': 'Wireless Network',
+    'rdNS': 'RADIUS Server',
+    'unsD': 'Unsupported Disk',
+    'upAv': 'Firmware update available',
+    'usbp': 'USB Power',
+    'waCF': 'Setup over WAN',
+    'waNI': 'Internet Connection',
+    'waRg': 'Conflicting Guest DHCP Range',
+    'waRj': 'Conflicting DHCP Range',
+    'waSN': 'SNMP over WAN',
+    'wbAu': 'Bonjour Authentication',
+    'wdsP': 'WDS Error',
 }
 
 
@@ -112,7 +139,7 @@ def states_from(values):
 
     problems = [p.get("code", "?") for p in (g("sySt") or {}).get("problems", []) if isinstance(p, dict)]
     s["problemCount"] = len(problems)
-    s["problems"] = ", ".join(PROBLEMS.get(c, c) for c in problems) or "none"
+    s["problems"] = ", ".join("%s (%s)" % (PROBLEMS[c], c) if c in PROBLEMS else c for c in problems) or "none"
 
     radios = (g("WiFi") or {}).get("radios", []) if isinstance(g("WiFi"), dict) else []
     if not radios and g("raSt") is not None:
@@ -144,6 +171,22 @@ def states_from(values):
     s["clientCount"] = (sum(len(v) for v in raw_clients.values() if isinstance(v, list))
                         if isinstance(raw_clients, dict) else 0)
     s["clientList"] = ", ".join(mac for _, mac in clients(raw_clients))
+    details = []
+    if isinstance(raw_clients, dict):
+        for interface, entries in raw_clients.items():
+            for entry in entries if isinstance(entries, list) else []:
+                if not isinstance(entry, dict):
+                    continue
+                mac = _entry_mac(entry) or "?"
+                parts = [mac]
+                if entry.get("rssi") is not None:
+                    parts.append("%d dBm" % _signed64(entry["rssi"]))
+                if entry.get("txrate") is not None:
+                    parts.append("%s Mb/s" % entry["txrate"])
+                if entry.get("phy_mode"):
+                    parts.append(str(entry["phy_mode"]))
+                details.append(" ".join(parts))
+    s["clientDetails"] = "; ".join(details) or "none"
 
     s["ipAddress"] = g("waIP") or ""
     s["macAddress"] = g("waMA") or ""

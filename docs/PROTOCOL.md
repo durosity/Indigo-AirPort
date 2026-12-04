@@ -58,11 +58,28 @@ sharing passwords), `auNP` (AirPlay password, only present while one is set).
 | `leAc` | status light: 1 always on, 2 flash on activity | **verified** (persists) |
 | `LEDc` | not the status light (reverts on restart) | |
 | `ntSV` | NTP server | |
-| `raSL` | wireless clients, per interface | |
+| `raSL` | wireless clients, per interface | each entry: `macAddress` (text), `rssi`/`noise` (signed 64-bit dBm), `txrate` (Mb/s), `phy_mode`, `rates`, rx/tx packets and bytes, `timeAssoc` (s), `inact` |
+| `slCl` | syslog destination (4-byte IPv4) | absent until set; **verified** on all three 802.11n models: logs start arriving on UDP 514 after a restart |
+| `slvl` | syslog level 0-7 | |
 | `MaSt` | Time Capsule disks (size/used/free MB, SMART) | |
 | `auNN`, `auNP`, `auRR` | AirPlay name, password, enabled | Express |
 | `logm` | system log | |
 | `WiFi` | the whole wireless configuration (CFB0 plist) | see below |
+
+### SNMP on 802.11n units
+
+All three 802.11n units tested answer SNMP with the community `public` (no password),
+reporting MIB-II (interfaces with counters: `mgi0/1` Ethernet, `wlan0/1` radios, `bridge0`)
+and Apple's enterprise MIB under `1.3.6.1.4.1.63.501.3`: `.1.1` name, `.1.5` firmware,
+`.2.1` wireless client count, `.2.2.1.<field>.<mac>` per client (MAC, rates, signal,
+noise, rate). Useful for read-only monitoring without the admin password.
+
+### Problem codes (`sySt`)
+
+The plugin shows each problem with the short title AirPort Utility uses, for example
+`opNW` Unsecured Wireless Network, `fslo` Disk space is low, `fsck` Disk needs repair,
+`SSdF` disk is failing, `upAv` Firmware update available, `nDNS` No DNS Servers,
+`DubN` Double NAT, `waNL` Ethernet unplugged.
 
 ### The `WiFi` configuration
 

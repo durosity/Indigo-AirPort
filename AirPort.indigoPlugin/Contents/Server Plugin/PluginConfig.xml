@@ -19,6 +19,16 @@
     <Field id="autoCreateNote" type="label" fontSize="small" alignWithControl="true" visibleBindingId="autoCreate" visibleBindingValue="true">
         <Label>Each base station is created once. If you delete an auto-created device it will not be recreated; use the "Create Devices for Discovered Base Stations" menu item to bring it back. The password is stored unencrypted and never logged; leave it blank to enter passwords per device.</Label>
     </Field>
+    <Field id="sepLog" type="separator"/>
+    <Field id="syslogEnabled" type="checkbox" defaultValue="false">
+        <Label>Receive base station logs (UDP 514):</Label>
+    </Field>
+    <Field id="syslogToEventLog" type="checkbox" defaultValue="false" visibleBindingId="syslogEnabled" visibleBindingValue="true">
+        <Label>Copy received log lines to the Indigo event log:</Label>
+    </Field>
+    <Field id="syslogNote" type="label" fontSize="small" alignWithControl="true" visibleBindingId="syslogEnabled" visibleBindingValue="true">
+        <Label>Use the "Send System Log to Indigo" action on each base station. Lines update the device's lastLogMessage state and can fire the "Log Message Received" trigger.</Label>
+    </Field>
     <Field id="sep2" type="separator"/>
     <Field id="showDebugInfo" type="checkbox" defaultValue="false">
         <Label>Enable debug logging:</Label>

@@ -122,4 +122,19 @@
             </Field>
         </ConfigUI>
     </Event>
+    <Event id="logMessage">
+        <Name>Log Message Received</Name>
+        <ConfigUI>
+            <Field id="deviceId" type="menu" defaultValue="any">
+                <Label>Base station:</Label>
+                <List class="self" method="device_list" dynamicReload="true"/>
+            </Field>
+            <Field id="contains" type="textfield" defaultValue="">
+                <Label>Message contains (blank = any):</Label>
+            </Field>
+            <Field id="note" type="label" fontSize="small" alignWithControl="true">
+                <Label>Needs "Receive base station logs" in the plugin configuration and the base station sending its log to Indigo.</Label>
+            </Field>
+        </ConfigUI>
+    </Event>
 </Events>

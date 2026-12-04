@@ -406,6 +406,35 @@
             </Field>
         </ConfigUI>
     </Action>
+    <Action id="sendSyslog" deviceFilter="self.airportBaseStation">
+        <Name>Send System Log to Indigo</Name>
+        <CallbackMethod>action_send_syslog</CallbackMethod>
+        <ConfigUI>
+            <Field id="destination" type="textfield" defaultValue="">
+                <Label>Send to (blank = this Indigo server):</Label>
+            </Field>
+            <Field id="level" type="menu" defaultValue="keep">
+                <Label>Log level:</Label>
+                <List>
+                    <Option value="keep">Leave as it is</Option>
+                    <Option value="3">3 - Errors</Option>
+                    <Option value="4">4 - Warnings</Option>
+                    <Option value="5">5 - Notices</Option>
+                    <Option value="6">6 - Informational</Option>
+                    <Option value="7">7 - Debug</Option>
+                </List>
+            </Field>
+            <Field id="stop" type="checkbox" defaultValue="false">
+                <Label>Stop sending instead:</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+            <Field id="note" type="label" fontSize="small" alignWithControl="true">
+                <Label>The base station only starts sending after a restart.</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
     <Action id="setAirPlayName">
         <Name>Set AirPlay Name</Name>
         <CallbackMethod>action_set_airplay_name</CallbackMethod>

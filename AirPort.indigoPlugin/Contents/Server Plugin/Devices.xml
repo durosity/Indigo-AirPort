@@ -216,6 +216,21 @@
                 <TriggerLabel>Status Light</TriggerLabel>
                 <ControlPageLabel>Status Light</ControlPageLabel>
             </State>
+            <State id="lastLogMessage">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Last Log Message</TriggerLabel>
+                <ControlPageLabel>Last Log Message</ControlPageLabel>
+            </State>
+            <State id="lastLogTime">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Last Log Time</TriggerLabel>
+                <ControlPageLabel>Last Log Time</ControlPageLabel>
+            </State>
+            <State id="clientDetails">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wireless Client Details</TriggerLabel>
+                <ControlPageLabel>Wireless Client Details</ControlPageLabel>
+            </State>
         </States>
     </Device>
     <Device type="custom" id="legacyBaseStation">
@@ -344,6 +359,16 @@
                 <ValueType>String</ValueType>
                 <TriggerLabel>Wireless Clients (MACs)</TriggerLabel>
                 <ControlPageLabel>Wireless Clients (MACs)</ControlPageLabel>
+            </State>
+            <State id="lastLogMessage">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Last Log Message</TriggerLabel>
+                <ControlPageLabel>Last Log Message</ControlPageLabel>
+            </State>
+            <State id="lastLogTime">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Last Log Time</TriggerLabel>
+                <ControlPageLabel>Last Log Time</ControlPageLabel>
             </State>
         </States>
         <UiDisplayStateId>status</UiDisplayStateId>
