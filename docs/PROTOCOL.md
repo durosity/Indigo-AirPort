@@ -85,6 +85,11 @@ re-encoded or the unit sees a different blob. `radios` is a list, one dict per r
 | `dWDS` | allow this network to be extended | AirPort Utility clears it when Wi-Fi is turned off |
 | `vaps[0]` | guest network: `Enabled`, `raNm`, `raWM` | |
 
+Every field in this table except `raWM`/`raMd` values beyond those listed, `raWC`, `raRo` and
+`dWDS` was written, survived a restart and read back correctly on AirPort5,105 (one radio),
+AirPort10,115 and TimeCapsule6,113 (two radios, including guest `Enabled`), using
+`dev/tools/acp_battery.py`.
+
 Single-radio units (AirPort5,105) also expose `raSt`, `raCh`, `raNm` etc. as top-level
 properties; they follow the `WiFi` blob automatically.
 
