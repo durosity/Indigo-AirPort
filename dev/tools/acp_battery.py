@@ -56,7 +56,7 @@ def record(step, ok, detail=""):
 # ---- snapshot originals
 with client() as c:
     original_wifi = c.get_raw(["WiFi"])["WiFi"]
-    props = ["syNm", "syCt", "syLo", "ntSV", "LEDc", "raSt", "raCh", "raNm", "raPo", "raCl"]
+    props = ["syNm", "syCt", "syLo", "ntSV", "leAc", "raSt", "raCh", "raNm", "raPo", "raCl"]
     original_props = {k: v for k, v in c.get_raw(props, include_secret=True).items() if isinstance(v, bytes)}
 obj = cflbinary.parse(original_wifi)
 radios = len(obj["radios"])
@@ -91,9 +91,10 @@ if radios == 1:
 
 # ---- step 2: simple properties
 prop_tests = {"syNm": b"Battery Name", "syLo": b"Battery bench", "syCt": b"Battery contact",
-              "ntSV": b"pool.ntp.org", "LEDc": (1).to_bytes(4, "big")}
+              "ntSV": b"pool.ntp.org", "leAc": (2).to_bytes(4, "big")}
 print("step 2: base station name, location, contact, NTP server, status light")
 for code, value in prop_tests.items():
+    time.sleep(2)   # one at a time, with a pause
     try:
         with client() as c:
             settings.write_verified(c, {code: value}, STATE, host, "battery-" + code, optional=(code,))
@@ -117,11 +118,11 @@ if "--keep" not in sys.argv:
     # unit didn't have before: on AirPort5,105 that left the admin service dead
     # until a power cycle. Such settings are reported instead.
     for code in prop_tests:
-        if code not in original_props:
-            record("restore " + code, False, "was absent before the test; left as the test value")
-            continue
+        # absent originally -> empty (writing an empty value on its own was proven safe on AirPort5,105)
         with client() as c:
-            settings.write_verified(c, {code: original_props[code]}, STATE, host, "battery-restore-" + code)
+            settings.write_verified(c, {code: original_props.get(code, b"")}, STATE, host,
+                                    "battery-restore-" + code, optional=(code,))
+        time.sleep(2)
     start = time.time()
     with client() as c:
         try:

@@ -87,7 +87,9 @@ Extra states are added automatically for whatever the unit reports: `sensor_…`
 - **Set Wi-Fi Radio On/Off**: one radio or all
 - **Set AirPlay Name**, **Set or Remove AirPlay Password**, **Turn AirPlay On/Off** (AirPort Express): verified writes with a backup of the previous value, optional restart
 - **Set Wi-Fi Channel** (per radio, 0 = automatic), **Set Transmit Power** (100/50/25/10%), **Set Wi-Fi Network Name**, **Set Wi-Fi Password** (networks already using WPA/WPA2), **Turn Guest Network On/Off** (once set up in AirPort Utility): edits to the Wi-Fi configuration with the same backup, read-back and restart steps as Wi-Fi on/off
-- **Set Status Light** (experimental)
+- **Set Wi-Fi Security** (None, WPA, WPA/WPA2 or WPA2 Personal, with password), **Set Radio Mode** (checked against the radio's band), **Set Wi-Fi Option** (wide channels, interference robustness, allow extending), **Set Guest Network Name**
+- **Set Status Light** (always on / flash on activity)
+- **Change a Setting (Graphite)** and **Set WEP Key (Graphite)**: name, contact, location, network name, channel, hidden network, WEP, RTS/CTS, DNS, syslog and trap hosts, DHCP lease; each change rewrites the Graphite's configuration and is verified after its restart
 - **Set Base Station Name, Contact, Location or NTP Server**, **Hide or Show Wi-Fi Network**
 - **Turn LAN DHCP Server On/Off** and **Change a Setting** (Snow / early models: name, contact, location, network name, channel, hidden network)
 - **Back Up Configuration**: saves every readable setting (passwords included) to a file only your user account can read
@@ -139,6 +141,10 @@ A base station in router (NAT) mode only announces itself on its LAN side, so it
 Turn on **Enable debug logging** in the plugin configuration. **Include ACP protocol trace** adds a line for every property sent and received (names and sizes only, never values).
 
 The `dev` folder has the command-line tools and tests used to develop the protocol library; see `dev/README.md`.
+
+## Protocol notes
+
+Everything learned about the three admin protocols (current ACP, ACP version 1 and the Graphite's SNMP configuration block), including which settings were verified on which models, is in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
 ## Credits
 

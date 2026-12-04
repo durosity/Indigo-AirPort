@@ -1,0 +1,129 @@
+# AirPort base station protocols: what we know
+
+Notes from building and testing this plugin against real hardware. Everything marked
+**verified** was observed on a real unit; anything else is labelled as from another
+source or unconfirmed. Corrections and reports from other models are very welcome.
+
+## Which protocol does a unit speak?
+
+| Generation | Admin protocol | Login | Found by |
+|---|---|---|---|
+| Graphite (802.11b, 1999) | SNMPv1 on UDP 161 | password = SNMP community (clear text) | UDP 192 discovery |
+| Snow (802.11b, 2001-02) | ACP version 1 on TCP 5009 | password in every header, reversibly obfuscated | TCP 5009 reply has header version 1 |
+| 802.11g Extreme / Express | probably ACP v1 or legacy header login (untested) | | |
+| 802.11n / 802.11ac (firmware 7.x) | ACP on TCP 5009 (header version 0x00030001) | SRP-6a, then AES-128-CTR session | Bonjour `_airport._tcp`, or TCP 5009 |
+
+A single unauthenticated "get features" request (command 0x1B) on TCP 5009 tells the two
+ACP generations apart by the version in the reply header, and current units include their
+MAC addresses in the reply. The Graphite doesn't listen on 5009 but answers a 116-byte UDP
+packet (first byte 0x01) on port 192 with its MAC (0x24), IP (0x2C), name (0x30, 32 bytes),
+uptime in hundredths of a second (0x50) and description (0x54, 32 bytes). **Verified** on all
+of the above except the 802.11g units.
+
+## Current ACP (802.11n / 802.11ac)
+
+Messages start with a 128-byte header (`acpp`, version, Adler-32 header and body checksums,
+body size, flags, command, error code, a 32-byte key field). Property requests are lists of
+elements: 4-character name, flags (bit 0 = error), size, value.
+
+**Login.** SRP-6a (SHA-1, 1536-bit group, user `admin`), then AES-128-CTR in each direction
+with keys from PBKDF2-SHA1 of the SRP session key. Inside the session the header key field
+is zero. Older firmware without SRP accepts the password obfuscated into the header key
+field instead (the "legacy" login).
+
+**Reading.** Up to ~25 properties per request is comfortable; some (thermal data, DHCP)
+take seconds to answer, so allow ~90 s per read. Secrets come back once logged in: `syPW`
+(admin password), `raCr`/`raWE` (Wi-Fi keys, inside `WiFi`), `usrd` (Time Capsule file
+sharing passwords), `auNP` (AirPlay password, only present while one is set).
+
+**Writing (verified on AirPort5,105, AirPort10,115, TimeCapsule6,113).**
+- Writes are stored immediately but most only take effect after a restart (write `acRB` = 0).
+- Units often close the session after a write, sometimes before replying. Log in again and
+  read back to confirm.
+- Exceptions that apply at once without a restart: the AirPlay password (`auNP`) and the
+  status light (`leAc`). The AirPlay name (`auNN`) needs a restart.
+- Write settings one at a time after a restart: a five-property write straight after a
+  restart once left an AirPort5,105's admin service dead until power-cycled. Writing an
+  empty value on its own is fine.
+
+### Useful properties
+
+| Code | Meaning | Notes |
+|---|---|---|
+| `syNm`, `syCt`, `syLo` | name, contact, location | contact/location absent until set |
+| `syAM`, `syAP`, `syVs`, `sySN` | model, product ID, firmware, serial | |
+| `syUT` | uptime (s) | resets on restart |
+| `sySt` | problem list (the amber-light reasons) | e.g. `opNW` = open network |
+| `tmpC`, `sySI` | temperature (tenths of °C), sensor list | sensor values are signed 64-bit; −255 = no sensor |
+| `leAc` | status light: 1 always on, 2 flash on activity | **verified** (persists) |
+| `LEDc` | not the status light (reverts on restart) | |
+| `ntSV` | NTP server | |
+| `raSL` | wireless clients, per interface | |
+| `MaSt` | Time Capsule disks (size/used/free MB, SMART) | |
+| `auNN`, `auNP`, `auRR` | AirPlay name, password, enabled | Express |
+| `logm` | system log | |
+| `WiFi` | the whole wireless configuration (CFB0 plist) | see below |
+
+### The `WiFi` configuration
+
+A CFB0 binary plist (`CFB0` + object + `END!`; markers 0x0x null/bool, 0x1n ints, 0x4n data,
+0x70 string, 0xA0 array, 0xD0 dict). Integers must keep their original width when
+re-encoded or the unit sees a different blob. `radios` is a list, one dict per radio:
+
+| Key | Meaning | Values (verified unless noted) |
+|---|---|---|
+| `raSt` | network mode | 0 create a network, 1 join (label only), 3 Wi-Fi off |
+| `raNm` | network name | |
+| `raCh`, `raCA` | channel, automatic channel | with `raCA` true the unit picks and `raCh` is ignored |
+| `raPo` | transmit power % | 100, 50, 25, 10 |
+| `raCl` | hidden network | |
+| `raWM` | security | 0 none, 1/2 WEP, 3 WPA Personal, 4 WPA/WPA2 Personal, 5 WPA2 Personal (6, 7 seen as WPA/WPA2: unconfirmed) |
+| `raCr` | Wi-Fi password | |
+| `raMd` | radio mode | 1 802.11b, 2 802.11b/g, 6 802.11n (b/g); others per AirPort Utility's labels (3 g only, 4 a only, 5 n (a), 7 n only 2.4, 8 n only 5) |
+| `raWC` | wide channels (5 GHz) | |
+| `raRo` | interference robustness | |
+| `dWDS` | allow this network to be extended | AirPort Utility clears it when Wi-Fi is turned off |
+| `vaps[0]` | guest network: `Enabled`, `raNm`, `raWM` | |
+
+Single-radio units (AirPort5,105) also expose `raSt`, `raCh`, `raNm` etc. as top-level
+properties; they follow the `WiFi` blob automatically.
+
+Security was mapped by setting `raWM` on a test unit, restarting, and reading what the
+Mac's Wi-Fi scan reported for that channel.
+
+## ACP version 1 (AirPort Snow)
+
+Same 128-byte header with version 1; no login, the password goes in every header's key
+field (XOR with a fixed keystream). One request per connection; the unit closes it after
+replying. Request elements carry no value; in replies flag 2 means the value is XOR-ed
+with the same keystream. Writes use a streamed body; an `acRB` element with no value
+restarts the unit. **Verified** on a Snow (4.0.9): reading all settings, writing `raSt`
+(stored, but the Snow's radio ignores it: there's no software Wi-Fi off) and `laDS`.
+
+## The Graphite (SNMPv1)
+
+The whole configuration is a 17,408-byte block read as 68 OCTET STRINGs from
+`1.3.6.1.4.1.762.2.2.1.1.<1..68>`. Fields sit in a 16-byte-wide grid (a field of R rows ×
+C columns at offset O covers bytes O + r·16 + c). **Verified:**
+- The read-back copy blanks the SNMP communities. Refilling them (read/write = the
+  password, read/trap/remaining = `public`, remaining count 6 at 0xB6) reproduces the
+  stored checksum exactly. WEP keys are not blanked.
+- Writing: set the 16-bit little-endian byte-sum checksum of bytes 0..17333 at 17334,
+  zero everything from 17336, put a second checksum of bytes 0..17335 at 17336, send the
+  68 chunks to `.762.2.3.1.1.<k>`, then write INTEGER 17336 to `.762.2.1.2.0` and
+  `.762.2.1.3.0`. The unit saves and restarts in about 27 seconds.
+- Tested fields: name, contact, location, network name, channel, hidden network, WEP on,
+  all four WEP keys and the key selector, deny unencrypted, RTS/CTS and threshold,
+  distance/rate, microwave robustness, DNS servers, DHCP lease, default TTL, trap host (a
+  trap arrived at the new host), syslog host (stored).
+- Wireless clients: count at `.762.2.5.1.0`, MACs at `.762.2.5.2.1.11.<n>`.
+
+Field offsets come from Jon Sevy's published configurator; the write procedure and the
+community handling were confirmed here. Still to map: access control list, port
+mappings, PPPoE/modem, SNMP access list.
+
+## Credits
+
+The ACP implementation started as a port of [node-acp](https://github.com/samuelthomas2774/node-acp)
+(MIT, Samuel Elliott), which built on [airpyrt-tools](https://github.com/x56/airpyrt-tools).
+Graphite and Snow details were confirmed against Jon Sevy's AirPort configurators.
