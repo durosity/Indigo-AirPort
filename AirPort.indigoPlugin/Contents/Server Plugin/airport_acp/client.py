@@ -23,7 +23,7 @@ _PBKDF_SALT_CLIENT = bytes.fromhex("F072FA3F66B410A135FAE8E6D1D43D5F")
 _PBKDF_SALT_SERVER = bytes.fromhex("BD0682C9FE79325BC73655F4174B996C")
 
 # Properties that are never handed back to callers.
-SECRET_PROPERTIES = frozenset({"syPW", "auNP", "pePW", "moPW", "syPR", "syGP"})
+SECRET_PROPERTIES = frozenset({"syPW", "auNP", "pePW", "moPW", "syPR", "syGP", "fssp"})
 
 
 class ACPError(Exception):

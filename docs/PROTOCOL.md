@@ -75,8 +75,15 @@ and the catch-all's unlimited access is `t=0-0`. Adding and removing entries wit
 own encoder was **verified** on a TimeCapsule6,113 (the unit's bytes round-trip exactly).
 A range limited to certain days has a 7-character mask first, Monday to Sunday, letter =
 included and `-` = excluded: Saturday 10:00-12:00 is `days=-----s-;t=10-12` (**verified**);
-an entry can hold several ranges. AirPort Utility also writes a `cloD` record of its changes (per-device UUIDs,
+weekdays is `days=mtwtf--` (both **verified**); an entry can hold several ranges. AirPort Utility also writes a `cloD` record of its changes (per-device UUIDs,
 nanosecond timestamps). Applied without a restart in testing.
+
+### Time Capsule file sharing
+
+`usbF` holds file-sharing flags. Observed on a TimeCapsule6,113: 0x410 sharing on with
+accounts; 0x414 file sharing turned off (bit 0x04); 0x450 sharing on, secured with a disk
+password (bit 0x40). The disk password itself is `fssp` (absent until set). The "base
+station password" mode hasn't been captured yet.
 
 ### SNMP on 802.11n units
 
