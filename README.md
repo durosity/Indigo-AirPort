@@ -11,6 +11,8 @@ The long-term aim is a replacement for AirPort Utility that covers every model A
 - Reads model, firmware, serial number, uptime, temperature and Apple's own status/problem list (the reasons the light goes amber)
 - Wi-Fi radio state, channel and network name per radio, plus the number of wireless clients
 - Network details: IP, MAC, router, NAT and DHCP status, time zone, NTP server
+- Wireless client details (MAC, signal, speed, Wi-Fi type), timed access entries, access control and Time Capsule file sharing state
+- Base station logs received live into Indigo, with a "Log Message Received" trigger
 - Model extras where the unit has them: sensors (temperatures, voltage, fan speed), Time Capsule disk usage and SMART status, AirPlay name on the Express
 - Wi-Fi on/off: the device is a relay, so it works as a switch in HomeKit and Indigo
 - Turn individual radios on or off (for example just the 5 GHz radio)
@@ -23,19 +25,28 @@ The long-term aim is a replacement for AirPort Utility that covers every model A
 
 ## Supported models
 
-| Model | Protocol | Status |
-|---|---|---|
-| AirPort Base Station "Graphite" (1999, 802.11b) | SNMP | Tested (3.84): monitoring. No software Wi-Fi off |
-| AirPort Base Station "Snow" / Dual Ethernet (2001-02, 802.11b) | ACP v1 | Tested (4.0.9): monitoring and settings. Stores but ignores Wi-Fi off |
-| AirPort Extreme 802.11g "flying saucer" (2003) | ACP v1 or legacy login, probably | Untested |
-| AirPort Express 802.11g, 1st gen (2004) | ACP v1 or legacy login, probably | Untested |
-| AirPort Extreme 802.11n, 1st to 5th gen (2007-11) | ACP | Tested on one (AirPort5,105, 7.8.1); others expected to work |
-| Time Capsule 802.11n, 1st to 4th gen (2008-11) | ACP | Tested on one (TimeCapsule6,113, 7.8.1); others expected to work |
-| AirPort Express 802.11n, 1st gen (2008) | ACP | Expected to work; older 7.x firmware may need the legacy login (automatic) |
-| AirPort Express 802.11n, 2nd gen (2012) | ACP | Tested (AirPort10,115, 7.8.1) including AirPlay |
-| AirPort Extreme and Time Capsule 802.11ac (2013) | ACP | Expected to work (7.9.x), untested |
+| | Model | Model no. | Years | Admin protocol | Notes |
+|---|---|---|---|---|---|
+| ✅ | AirPort Base Station "Graphite" | M5757 | 1999-2001 | SNMP | Tested (3.84): monitoring and settings. No software Wi-Fi off |
+| ✅ | AirPort Base Station "Snow" (Dual Ethernet) | M8440 | 2001-2003 | ACP v1 | Tested (4.0.9): monitoring and settings. Stores but ignores Wi-Fi off |
+| ⏳ | AirPort Extreme 802.11g ("flying saucer") | A1034 | 2003-2007 | ACP v1 or legacy login? | On order. Protocol to be confirmed |
+| 🔍 | AirPort Express 802.11g | A1084 | 2004-2008 | ACP v1 or legacy login? | Not yet tested; probably like the Extreme 802.11g |
+| ✅ | AirPort Extreme 802.11n (1st/2nd gen) | A1143 | 2007-2009 | ACP | Tested (AirPort5,105, 7.8.1): everything, one radio |
+| 🟢 | AirPort Extreme 802.11n (3rd gen) | A1301 | 2009 | ACP | Expected to work: same firmware family |
+| 🟢 | AirPort Extreme 802.11n (4th gen) | A1354 | 2009-2011 | ACP | Expected to work |
+| 🟢 | AirPort Extreme 802.11n (5th gen) | A1408 | 2011-2013 | ACP | Expected to work |
+| 🟡 | AirPort Extreme 802.11ac | A1521 | 2013-2018 | ACP | Should work (7.9.x), untested |
+| 🟢 | AirPort Express 802.11n (1st gen) | A1264 | 2008-2012 | ACP | Expected to work; older firmware may use the legacy login (automatic) |
+| ✅ | AirPort Express 802.11n (2nd gen) | A1392 | 2012-2018 | ACP | Tested (AirPort10,115, 7.8.1): everything including AirPlay |
+| 🟢 | Time Capsule 802.11n (1st gen) | A1254 | 2008-2009 | ACP | Expected to work |
+| 🟢 | Time Capsule 802.11n (2nd gen) | A1302 | 2009 | ACP | Expected to work |
+| 🟢 | Time Capsule 802.11n (3rd gen) | A1355 | 2009-2011 | ACP | Expected to work |
+| ✅ | Time Capsule 802.11n (4th gen) | A1409 | 2011-2013 | ACP | Tested (TimeCapsule6,113, 7.8.1): everything including disks and file sharing flags |
+| 🟡 | AirPort Time Capsule 802.11ac | A1470 | 2013-2018 | ACP | Should work (7.9.x), untested |
 
-If you try it on a model not marked as tested, please open an issue with the result.
+✅ tested on real hardware · 🟢 expected to work (same protocol and firmware family as a tested model) · 🟡 should work, but a newer firmware we haven't tested · 🔍 needs investigation · ⏳ hardware on its way
+
+The model number is on the bottom of the unit (moulded into the rubber base on the square models). If you try the plugin on a model that isn't marked ✅, please open an issue with the result and your unit's `model` and `firmware` states.
 
 ## Installation
 
@@ -89,6 +100,7 @@ Extra states are added automatically for whatever the unit reports: `sensor_…`
 - **Set Wi-Fi Channel** (per radio, 0 = automatic), **Set Transmit Power** (100/50/25/10%), **Set Wi-Fi Network Name**, **Set Wi-Fi Password** (networks already using WPA/WPA2), **Turn Guest Network On/Off** (once set up in AirPort Utility): edits to the Wi-Fi configuration with the same backup, read-back and restart steps as Wi-Fi on/off
 - **Set Wi-Fi Security** (None, WPA, WPA/WPA2 or WPA2 Personal, with password), **Set Radio Mode** (checked against the radio's band), **Set Wi-Fi Option** (wide channels, interference robustness, allow extending), **Set Guest Network Name**
 - **Set Guest Network Security**, **Add or Change Timed Access Entry** (every day between set hours, or unlimited), **Remove Timed Access Entry**
+- **Set Time Capsule File Sharing**: on/off, and secured with accounts, a disk password or the device password (Time Capsules only)
 - **Send System Log to Indigo**: with "Receive base station logs" on, log lines update the device and can fire a trigger
 - **Set Status Light** (always on / flash on activity)
 - **Change a Setting (Graphite)** and **Set WEP Key (Graphite)**: name, contact, location, network name, channel, hidden network, WEP, RTS/CTS, DNS, syslog and trap hosts, DHCP lease; each change rewrites the Graphite's configuration and is verified after its restart
