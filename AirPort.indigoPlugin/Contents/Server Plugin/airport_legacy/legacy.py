@@ -233,3 +233,109 @@ def read_states(station):
         s["clientCount"] = len(clients)
         s["clientList"] = ", ".join(sorted(clients))
     return s, raw
+
+
+# ------------------------------------------------------------------ writing
+# Facts from Sevy's configurator: blocks are written to .762.2.3.1.1.<k> (OCTET
+# STRING, 256 bytes each); the configuration checksum (16-bit byte sum, little
+# endian) sits at 17334; a second "transmission" checksum over the first 17336
+# bytes follows the data in the last block; then writing the byte count (17336)
+# as an INTEGER to .762.2.1.2.0 and .762.2.1.3.0 makes the unit burn the new
+# configuration to flash and restart. The read-back copy has its SNMP
+# communities blanked, so they are filled in again before writing (read/write
+# community = the base station password; the others "public", as Apple's
+# utility sets them).
+
+CONFIG_WRITE_OID = ENTERPRISE + ".2.3.1.1."
+WRITE_COUNT_OIDS = (ENTERPRISE + ".2.1.2.0", ENTERPRISE + ".2.1.3.0")
+CHECKSUM_OFFSET = CONFIG_SIGNIFICANT - 2   # 17334
+
+COMMUNITY_FIELDS = {"trap": (0x056, 16), "read": (0x076, 16), "readWrite": (0x096, 16),
+                    "remainingCount": (0x0B6, 1), "remaining": (0x0B7, 16)}
+WEP_KEYS = [(0x374, 0x376), (0x384, 0x386), (0x394, 0x396), (0x3A4, 0x3A6)]   # (size byte, key bytes)
+
+_FIELD_INDEX = {f[0]: f for f in FIELDS}
+WRITABLE = {"baseStationName", "contact", "location", "networkName", "channel", "closedNetwork",
+            "denyUnencrypted", "rtsCts", "rtsThreshold", "distanceRate", "configuredIP",
+            "configuredRouter", "configuredMask", "dhcpClient", "bridging", "dhcpServer", "nat",
+            "syslogHost", "dhcpRangeStart", "dhcpRangeEnd", "domainName", "encryption"}
+
+
+def put_window(buf, offset, rows, cols, data):
+    data = bytes(data).ljust(rows * cols, b"\x00")[:rows * cols]
+    for i, b in enumerate(data):
+        r, c = divmod(i, cols)
+        buf[offset + r * 16 + c] = b
+
+
+def encode_field(buf, key, value):
+    _, offset, rows, cols, kind, mask, secret = _FIELD_INDEX[key]
+    size = rows * cols
+    if kind == "str":
+        raw = str(value).encode("mac_roman", "replace")
+        if len(raw) >= size:
+            raise LegacyError("%s is too long (at most %d characters)" % (key, size - 1))
+        put_window(buf, offset, rows, cols, raw)
+    elif kind == "ip":
+        put_window(buf, offset, rows, cols, socket.inet_aton(str(value)))
+    elif kind in ("uint", "le"):
+        put_window(buf, offset, rows, cols, int(value).to_bytes(size, "big" if kind == "uint" else "little"))
+    elif kind == "flag":
+        current = buf[offset]
+        buf[offset] = (current | mask) if value else (current & ~mask & 0xFF)
+    elif kind == "byte":
+        buf[offset] = (buf[offset] & ~mask & 0xFF) | (int(value) & mask)
+    else:
+        raise LegacyError("%s cannot be written" % key)
+
+
+def set_wep_key(buf, index, key_hex):
+    """index 0-3; key as 10 (40-bit) or 26 (128-bit) hex digits; '' clears it."""
+    size_at, key_at = WEP_KEYS[index]
+    key = bytes.fromhex(key_hex) if key_hex else b""
+    if len(key) not in (0, 5, 13):
+        raise LegacyError("a WEP key is 10 or 26 hex digits")
+    buf[size_at] = len(key)
+    for i in range(13):
+        buf[key_at + i] = key[i] if i < len(key) else 0
+
+
+def build_write_block(read_copy, password, changes, wep_keys=None):
+    """Return the 68 x 256-byte block to send, with communities, edits and both checksums."""
+    if len(read_copy) < CONFIG_SIGNIFICANT:
+        raise LegacyError("configuration block too short")
+    for key in changes:
+        if key not in WRITABLE:
+            raise LegacyError("%s is not a writable setting" % key)
+    buf = bytearray(read_copy[:CONFIG_BLOCKS * BLOCK_SIZE].ljust(CONFIG_BLOCKS * BLOCK_SIZE, b"\x00"))
+    pw = (password or "").encode("mac_roman")
+    if not pw or len(pw) > 15:
+        raise LegacyError("the base station password must be 1 to 15 characters")
+    for name, value in (("readWrite", pw), ("read", b"public"), ("trap", b"public"), ("remaining", b"public")):
+        off, size = COMMUNITY_FIELDS[name]
+        put_window(buf, off, 1, size, value)
+    buf[COMMUNITY_FIELDS["remainingCount"][0]] = 6
+    for key, value in changes.items():
+        encode_field(buf, key, value)
+    for index, key_hex in (wep_keys or {}).items():
+        set_wep_key(buf, int(index), key_hex)
+    cs = checksum(buf, CHECKSUM_OFFSET)
+    buf[CHECKSUM_OFFSET], buf[CHECKSUM_OFFSET + 1] = cs & 0xFF, cs >> 8
+    # Sevy's transmission: data up to 17336, transmission checksum, zeros after
+    for i in range(CONFIG_SIGNIFICANT, len(buf)):
+        buf[i] = 0
+    tx = checksum(buf, CONFIG_SIGNIFICANT)
+    buf[CONFIG_SIGNIFICANT], buf[CONFIG_SIGNIFICANT + 1] = tx & 0xFF, tx >> 8
+    return bytes(buf)
+
+
+def write_config(station, block):
+    """Send a block built by build_write_block(); the unit then burns it and restarts."""
+    snmp = station._snmp
+    for k in range(1, CONFIG_BLOCKS + 1):
+        snmp.set(CONFIG_WRITE_OID + str(k), block[(k - 1) * BLOCK_SIZE:k * BLOCK_SIZE])
+    for oid in WRITE_COUNT_OIDS:
+        try:
+            snmp.set(oid, CONFIG_SIGNIFICANT)
+        except SNMPTimeout:
+            pass   # the unit may already be restarting

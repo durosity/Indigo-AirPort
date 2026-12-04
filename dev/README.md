@@ -19,6 +19,7 @@ protocol libraries, never printed or logged.
 | `tools/identify.py HOST` | Works out which protocol and login a unit needs (SRP, legacy header password, ACP v1, SNMP) and saves a redacted survey. Start here with a new model |
 | `tools/v1_wifi.py HOST status\|on\|off` | Experimental Wi-Fi on/off for ACP v1 units via raSt |
 | `tools/capture.py HOST NAME` / `diff A B` | Find where a setting lives: capture all properties, change the setting in AirPort Utility, capture again and diff. Text values are never printed |
+| `tools/graphite_write.py UNIT --set key=value [--wep N=HEX] [--restore FILE] [--dry-run]` | Graphite settings: rewrites the configuration block (communities refilled, both checksums), waits for the restart and verifies |
 | `tools/compare_live.py HOST` | Reads properties with both this library and node-acp and compares them (needs node-acp installed in `~/acp-test`) |
 
 Set `AIRPORT_DEBUG=1` to see the protocol trace.
