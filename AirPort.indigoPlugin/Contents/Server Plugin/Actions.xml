@@ -579,6 +579,37 @@
             </Field>
         </ConfigUI>
     </Action>
+    <Action id="setFileSharing">
+        <Name>Set Time Capsule File Sharing</Name>
+        <CallbackMethod>action_set_file_sharing</CallbackMethod>
+        <ConfigUI>
+            <Field id="deviceId" type="menu">
+                <Label>Base station:</Label>
+                <List class="self" method="disk_device_list" dynamicReload="true"/>
+            </Field>
+            <Field id="sharing" type="menu" defaultValue="on">
+                <Label>File sharing:</Label>
+                <List>
+                    <Option value="on">On</Option>
+                    <Option value="off">Off</Option>
+                </List>
+            </Field>
+            <Field id="security" type="menu" defaultValue="accounts" visibleBindingId="sharing" visibleBindingValue="on">
+                <Label>Secure shared disks:</Label>
+                <List>
+                    <Option value="accounts">With accounts</Option>
+                    <Option value="disk">With a disk password</Option>
+                    <Option value="device">With device password</Option>
+                </List>
+            </Field>
+            <Field id="password" type="textfield" secure="true" defaultValue="" visibleBindingId="security" visibleBindingValue="disk">
+                <Label>Disk password:</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
     <Action id="setAirPlayName">
         <Name>Set AirPlay Name</Name>
         <CallbackMethod>action_set_airplay_name</CallbackMethod>

@@ -72,13 +72,19 @@ def write_verified(client, values, state_dir, host_id, label, reboot=False, opti
         json.dump({n: before[n].hex() for n in names}, fh)
     result["backup"] = path
 
-    try:
-        client.set_raw(values)
-    except PropertyError as err:
-        raise SettingChangeError("the base station refused %s (%s)" % (err.name, err.code)) from None
-    except (ACPError, OSError) as err:
-        log.debug("connection lost during write (%s); reconnecting to verify", err)
-        client.reconnect()
+    # One property per message: writing two or more in a single message has twice
+    # left a 7.8.1 unit's admin service dead until power-cycled (AirPort5,105 with
+    # five properties, TimeCapsule6,113 with two). Single writes have never failed.
+    for n, name in enumerate(names):
+        if n:
+            time.sleep(1)
+        try:
+            client.set_raw({name: values[name]})
+        except PropertyError as err:
+            raise SettingChangeError("the base station refused %s (%s)" % (err.name, err.code)) from None
+        except (ACPError, OSError) as err:
+            log.debug("connection lost during write (%s); reconnecting", err)
+            client.reconnect()
     after = _read(client, names)
     for n in optional:
         if n in names and not isinstance(after.get(n), bytes):
@@ -86,7 +92,8 @@ def write_verified(client, values, state_dir, host_id, label, reboot=False, opti
     wrong = [n for n in names if after.get(n) != values[n]]
     if wrong:
         try:
-            client.set_raw({n: before[n] for n in names})
+            for n in names:
+                client.set_raw({n: before[n]})
         finally:
             raise SettingChangeError("read-back did not match for %s; previous values written back"
                                      % ", ".join(wrong))

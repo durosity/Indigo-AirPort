@@ -1549,12 +1549,61 @@ class Plugin(indigo.PluginBase):
             self.next_poll[dev.id] = time.time() + 5
         return True
 
+    def disk_device_list(self, filter="", values_dict=None, type_id="", target_id=0):
+        """802.11n/ac devices that report a disk (Time Capsules)."""
+        devices = [d for d in indigo.devices.iter("self.airportBaseStation") if d.states.get("diskCount")]
+        return [(str(d.id), d.name) for d in sorted(devices, key=lambda d: d.name.lower())]
+
+    def action_set_file_sharing(self, plugin_action, dev=None):
+        dev = self._action_device(plugin_action, dev)
+        if dev is None:
+            return
+        props = plugin_action.props
+        sharing_on = props.get("sharing", "on") == "on"
+        security = props.get("security", "accounts")
+        password = props.get("password") or ""
+        if sharing_on and security == "disk" and not password:
+            self.logger.error('"%s": enter a disk password' % dev.name)
+            return
+        from airport_acp.device import FILE_SHARING_OFF, FILE_SHARING_PASSWORD
+        with self.locks.setdefault(dev.id, threading.Lock()):
+            try:
+                with self._client(dev) as client:
+                    current = client.get_raw(["usbF"]).get("usbF")
+            except (ACPError, OSError) as err:
+                self.logger.error('"%s": could not read file sharing settings: %s' % (dev.name, err))
+                return
+        if not isinstance(current, bytes):
+            self.logger.error('"%s": this base station has no file sharing settings' % dev.name)
+            return
+        flags = int.from_bytes(current, "big")
+        flags = (flags & ~FILE_SHARING_OFF) if sharing_on else (flags | FILE_SHARING_OFF)
+        values = {}
+        if sharing_on:
+            flags = (flags | FILE_SHARING_PASSWORD) if security in ("disk", "device") else (flags & ~FILE_SHARING_PASSWORD)
+            if security in ("disk", "device"):
+                values["fssp"] = password.encode("utf-8") if security == "disk" else b""
+        values["usbF"] = flags.to_bytes(len(current), "big")
+        what = "file sharing (%s)" % ("off" if not sharing_on else
+                                      {"accounts": "on, with accounts", "disk": "on, with a disk password",
+                                       "device": "on, with the device password"}[security])
+        self._write_setting(dev, values, "file-sharing", what, bool(props.get("restart", True)),
+                            optional=("fssp",), needs_restart=True)
+
     def airplay_device_list(self, filter="", values_dict=None, type_id="", target_id=0):
         """Only 802.11n/ac devices that have reported an AirPlay name."""
         devices = [d for d in indigo.devices.iter("self.airportBaseStation") if "airplayName" in d.states]
         return [(str(d.id), d.name) for d in sorted(devices, key=lambda d: d.name.lower())]
 
     def validateActionConfigUi(self, values_dict, type_id, device_id):
+        if type_id == "setFileSharing":
+            errors = indigo.Dict()
+            if not values_dict.get("deviceId"):
+                errors["deviceId"] = "Choose a Time Capsule."
+            if values_dict.get("sharing") == "on" and values_dict.get("security") == "disk" and not values_dict.get("password"):
+                errors["password"] = "Enter a disk password."
+            if errors:
+                return False, values_dict, errors
         if type_id in ("setAirPlayName", "setAirPlayPassword", "setAirPlayEnabled"):
             errors = indigo.Dict()
             if not values_dict.get("deviceId"):

@@ -13,7 +13,10 @@ from .values import decode
 
 COMMON = ["leAc", "syNm", "syAM", "syAP", "syVs", "sySN", "syUT", "tmpC", "sySt", "WiFi", "raSL", "raSt", "raCh", "raNm",
           "waIP", "waMA", "waRA", "waSM", "raNA", "raDS", "LEDc", "timz", "ntSV"]
-EXTRAS = ["sySI", "MaSt", "auNN", "auRR", "tACL"]
+EXTRAS = ["sySI", "MaSt", "auNN", "auRR", "tACL", "usbF"]
+
+FILE_SHARING_OFF = 0x04
+FILE_SHARING_PASSWORD = 0x40
 
 RADIO_MODES = {0: "on", 1: "joined to another network", 3: "off"}
 
@@ -238,6 +241,15 @@ def read_states(client):
     raw = client.get_raw(wanted)
     values = {n: decode(n, v) for n, v in raw.items() if not isinstance(v, PropertyError)}
     states = states_from(values)
+    if states.get("diskCount") and "usbF" in raw and isinstance(raw["usbF"], bytes):
+        flags = int.from_bytes(raw["usbF"], "big")
+        states["fileSharing"] = "off" if flags & FILE_SHARING_OFF else "on"
+        if not flags & FILE_SHARING_PASSWORD:
+            states["diskSecurity"] = "accounts"
+        else:
+            # the disk password itself never leaves here
+            secret = client.get_raw(["fssp"], include_secret=True).get("fssp")
+            states["diskSecurity"] = "disk password" if isinstance(secret, bytes) and secret.strip(b"\x00") else "device password"
     if "airplayName" in states:
         # Only whether a password is set; the password itself never leaves here.
         secret = client.get_raw(["auNP"], include_secret=True).get("auNP")

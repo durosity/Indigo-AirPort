@@ -6,6 +6,8 @@ Descriptions marked unclear in node-acp were replaced with the label AirPort Uti
 """
 
 PROPERTIES = {
+    'usbF': ('u32', 'File sharing flags (0x04 off, 0x40 password protected)', 'survey'),
+    'fssp': ('str', 'Disk password', 'survey'),
     'IDNm': ('str', 'Time Capsule disk name', 'survey'),
     'wdLs': ('hex', 'WDS nodes', 'survey'),
     'slCl': ('ip4', 'Syslog Destination', 'survey'),
@@ -317,7 +319,6 @@ LABEL_ONLY = {
     'dhMg': 'Message',
     'fsck': 'Disk needs repair',
     'fslo': 'Disk space is low',
-    'fssp': 'Disk Password',
     'gErA': 'A value for “%@” is required.',
     'gErB': 'The value for “%@” is too short.',
     'gErC': 'The value for “%@” is too long.',

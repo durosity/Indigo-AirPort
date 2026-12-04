@@ -241,6 +241,16 @@
                 <TriggerLabel>Timed Access Entries</TriggerLabel>
                 <ControlPageLabel>Timed Access Entries</ControlPageLabel>
             </State>
+            <State id="fileSharing">
+                <ValueType>String</ValueType>
+                <TriggerLabel>File Sharing</TriggerLabel>
+                <ControlPageLabel>File Sharing</ControlPageLabel>
+            </State>
+            <State id="diskSecurity">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Disk Security</TriggerLabel>
+                <ControlPageLabel>Disk Security</ControlPageLabel>
+            </State>
         </States>
     </Device>
     <Device type="custom" id="legacyBaseStation">

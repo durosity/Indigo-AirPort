@@ -42,9 +42,11 @@ sharing passwords), `auNP` (AirPlay password, only present while one is set).
   read back to confirm.
 - Exceptions that apply at once without a restart: the AirPlay password (`auNP`) and the
   status light (`leAc`). The AirPlay name (`auNN`) needs a restart.
-- Write settings one at a time after a restart: a five-property write straight after a
-  restart once left an AirPort5,105's admin service dead until power-cycled. Writing an
-  empty value on its own is fine.
+- **Write one property per message.** A set request carrying several properties has
+  twice left a 7.8.1 unit's admin service dead (TCP 5009 refused, everything else working)
+  until it was power-cycled: AirPort5,105 with five properties, TimeCapsule6,113 with two
+  (`usbF` + `fssp`). Single-property writes have never failed. Writing an empty value on
+  its own is fine.
 
 ### Useful properties
 
