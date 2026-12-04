@@ -30,14 +30,14 @@ The long-term aim is a replacement for AirPort Utility that covers every model A
 | ✅ | AirPort Base Station "Graphite" | M5757 | 1999-2001 | SNMP | Tested (3.84): monitoring and settings. No software Wi-Fi off |
 | ✅ | AirPort Base Station "Snow" (Dual Ethernet) | M8440 | 2001-2003 | ACP v1 | Tested (4.0.9): monitoring and settings. Stores but ignores Wi-Fi off |
 | ⏳ | AirPort Extreme 802.11g ("flying saucer") | A1034 | 2003-2007 | ACP v1 or legacy login? | On order. Protocol to be confirmed |
-| 🔍 | AirPort Express 802.11g | A1084 | 2004-2008 | ACP v1 or legacy login? | Not yet tested; probably like the Extreme 802.11g |
+| 🔍 | AirPort Express 1st gen (802.11g) | A1084 / A1088 | 2004-2008 | ACP v1 or legacy login? | Not yet tested; probably like the Extreme 802.11g |
 | ✅ | AirPort Extreme 802.11n (1st/2nd gen) | A1143 | 2007-2009 | ACP | Tested (AirPort5,105, 7.8.1): everything, one radio |
 | 🟢 | AirPort Extreme 802.11n (3rd gen) | A1301 | 2009 | ACP | Expected to work: same firmware family |
 | 🟢 | AirPort Extreme 802.11n (4th gen) | A1354 | 2009-2011 | ACP | Expected to work |
 | 🟢 | AirPort Extreme 802.11n (5th gen) | A1408 | 2011-2013 | ACP | Expected to work |
 | 🟡 | AirPort Extreme 802.11ac | A1521 | 2013-2018 | ACP | Should work (7.9.x), untested |
-| 🟢 | AirPort Express 802.11n (1st gen) | A1264 | 2008-2012 | ACP | Expected to work; older firmware may use the legacy login (automatic) |
-| ✅ | AirPort Express 802.11n (2nd gen) | A1392 | 2012-2018 | ACP | Tested (AirPort10,115, 7.8.1): everything including AirPlay |
+| ⏳ | AirPort Express 2nd gen (Apple: "802.11n 1st Generation") | A1264 | 2008-2012 | ACP | On order. Expected to work; older firmware may use the legacy login (automatic) |
+| ✅ | AirPort Express 3rd gen (Apple: "802.11n 2nd Generation") | A1392 | 2012-2018 | ACP | Tested (AirPort10,115, 7.8.1): everything including AirPlay |
 | 🟢 | Time Capsule 802.11n (1st gen) | A1254 | 2008-2009 | ACP | Expected to work |
 | 🟢 | Time Capsule 802.11n (2nd gen) | A1302 | 2009 | ACP | Expected to work |
 | 🟢 | Time Capsule 802.11n (3rd gen) | A1355 | 2009-2011 | ACP | Expected to work |
