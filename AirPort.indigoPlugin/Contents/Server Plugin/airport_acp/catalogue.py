@@ -6,6 +6,8 @@ Descriptions marked unclear in node-acp were replaced with the label AirPort Uti
 """
 
 PROPERTIES = {
+    'IDNm': ('str', 'Time Capsule disk name', 'survey'),
+    'wdLs': ('hex', 'WDS nodes', 'survey'),
     'slCl': ('ip4', 'Syslog Destination', 'survey'),
     '6!at': ('ui8', '??', 'node-acp'),
     '6CLa': ('ip6', 'LAN IPv6 address', 'node-acp'),
@@ -230,7 +232,6 @@ LABEL_ONLY = {
     'DubN': 'Double NAT',
     'EraD': 'Erasing the AirPort disk',
     'EraI': 'Erasing the AirPort Time Capsule disk',
-    'IDNm': 'Name',
     'IPv4': 'IPv4',
     'IPv6': 'IPv6',
     'Ifsc': 'Internal disk needs repair',
@@ -388,6 +389,5 @@ LABEL_ONLY = {
     'wbRD': 'Domain',
     'wbRP': 'Password',
     'wbRU': 'User',
-    'wdLs': 'WDS Nodes',
     'wdsP': 'WDS Error',
 }
