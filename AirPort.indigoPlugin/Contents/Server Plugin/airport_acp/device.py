@@ -13,7 +13,7 @@ from .values import decode
 
 COMMON = ["leAc", "syNm", "syAM", "syAP", "syVs", "sySN", "syUT", "tmpC", "sySt", "WiFi", "raSL", "raSt", "raCh", "raNm",
           "waIP", "waMA", "waRA", "waSM", "raNA", "raDS", "LEDc", "timz", "ntSV"]
-EXTRAS = ["sySI", "MaSt", "auNN", "auRR"]
+EXTRAS = ["sySI", "MaSt", "auNN", "auRR", "tACL"]
 
 RADIO_MODES = {0: "on", 1: "joined to another network", 3: "off"}
 
@@ -217,6 +217,15 @@ def states_from(values):
             s["disk%d_usedMB" % i] = used
             s["disk%d_freeMB" % i] = sum(int(p.get("sizeFree", 0)) for p in parts)
             s["disk%d_usedPercent" % i] = round(100.0 * used / size, 1) if size else 0.0
+    if radios:
+        s["accessControl"] = "on" if any(r.get("acEn") for r in radios) else "off"
+    tacl = g("tACL")
+    if isinstance(tacl, dict):
+        entries = [e for e in tacl.get("entries", []) if isinstance(e, dict)
+                   and e.get("macAddress") != "00:00:00:00:00:00"]
+        s["timedAccessCount"] = len(entries)
+        s["timedAccess"] = "; ".join("%s %s (%s)" % (e.get("macAddress", "?"), e.get("description", ""),
+                                     ", ".join(e.get("wirelessAccessTimes", []))) for e in entries) or "none"
     if g("auNN") is not None:
         s["airplayName"] = g("auNN") or ""
     if g("auRR") is not None:

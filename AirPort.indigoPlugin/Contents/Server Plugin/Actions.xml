@@ -435,6 +435,26 @@
             </Field>
         </ConfigUI>
     </Action>
+    <Action id="setGuestSecurity" deviceFilter="self.airportBaseStation">
+        <Name>Set Guest Network Security</Name>
+        <CallbackMethod>action_set_guest_security</CallbackMethod>
+        <ConfigUI>
+            <Field id="mode" type="menu" defaultValue="5">
+                <Label>Security:</Label>
+                <List>
+                    <Option value="5">WPA2 Personal</Option>
+                    <Option value="4">WPA/WPA2 Personal</Option>
+                    <Option value="0">None (open)</Option>
+                </List>
+            </Field>
+            <Field id="password" type="textfield" secure="true" defaultValue="" visibleBindingId="mode" visibleBindingValue="4,5">
+                <Label>Guest password:</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
     <Action id="setAirPlayName">
         <Name>Set AirPlay Name</Name>
         <CallbackMethod>action_set_airplay_name</CallbackMethod>

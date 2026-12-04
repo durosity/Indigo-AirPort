@@ -66,6 +66,14 @@ sharing passwords), `auNP` (AirPlay password, only present while one is set).
 | `logm` | system log | |
 | `WiFi` | the whole wireless configuration (CFB0 plist) | see below |
 
+### Timed Access Control (`tACL`)
+
+A CFB0 dictionary: `entries` is a list of `{macAddress, description, wirelessAccessTimes, expiryTime}`.
+AirPort Utility always includes a catch-all entry for `00:00:00:00:00:00` ("Unlimited",
+`t=0-0`, expiry 2^64-1) and sets `acEn` on each radio. Access times are strings such as
+`t=9-17`. AirPort Utility also writes a `cloD` record of its changes (per-device UUIDs,
+nanosecond timestamps). Applied without a restart in testing.
+
 ### SNMP on 802.11n units
 
 All three 802.11n units tested answer SNMP with the community `public` (no password),
@@ -95,12 +103,14 @@ re-encoded or the unit sees a different blob. `radios` is a list, one dict per r
 | `raPo` | transmit power % | 100, 50, 25, 10 |
 | `raCl` | hidden network | |
 | `raWM` | security | 0 none, 1/2 WEP, 3 WPA Personal, 4 WPA/WPA2 Personal, 5 WPA2 Personal (6, 7 seen as WPA/WPA2: unconfirmed) |
-| `raCr` | Wi-Fi password | |
+| `raCr` | Wi-Fi password | stored as data (bytes) once set; an empty string on open networks |
+| `raWE` | WPA pre-shared key | **verified**: PBKDF2-HMAC-SHA1(password, network name, 4096, 32), on main and guest networks. Must be recomputed whenever a secured network's name or password changes |
+| `acEn` | access control on | AirPort Utility turns it on with the first Timed Access entry |
 | `raMd` | radio mode | 1 802.11b, 2 802.11b/g, 4 802.11a, 6 802.11n (b/g), 8 802.11n only (5 GHz) seen as a/n; 3 (g only) and 7 (n only, 2.4) accepted but a Wi-Fi scan can't tell them from 2 and 6; 5 is 802.11n (a) |
 | `raWC` | wide channels (5 GHz) | |
 | `raRo` | interference robustness | |
 | `dWDS` | allow this network to be extended | AirPort Utility clears it when Wi-Fi is turned off |
-| `vaps[0]` | guest network: `Enabled`, `raNm`, `raWM` | |
+| `vaps[0]` | guest network | `Enabled`, `raNm`, `raWM` (same values as the main network); securing it adds `raCr`, `raWE`, `raSk` (true), `raKT` (3600), `raEA`, `rTSN` |
 
 Every field in this table except `raWM`/`raMd` values beyond those listed, `raWC`, `raRo` and
 `dWDS` was written, survived a restart and read back correctly on AirPort5,105 (one radio),

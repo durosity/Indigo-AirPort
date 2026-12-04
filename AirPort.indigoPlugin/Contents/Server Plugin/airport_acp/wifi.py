@@ -13,6 +13,7 @@ Every change follows the same safety sequence:
 """
 
 import copy
+import hashlib
 import json
 import os
 import logging
@@ -252,12 +253,51 @@ def _get_path(obj, path):
 def _set_path(obj, path, value):
     for key in path[:-1]:
         obj = obj[key]
-    old = obj[path[-1]]
+    old = obj.get(path[-1]) if isinstance(obj, dict) else obj[path[-1]]
     if isinstance(value, bool) or isinstance(old, bool):
         value = bool(value)
     elif isinstance(old, int) and isinstance(value, int):
         value = SizedInt(value, getattr(old, "width", None))
     obj[path[-1]] = value
+
+
+# Passwords are stored as data (bytes) once set; raWE then holds the WPA pre-shared
+# key derived from the password and network name: PBKDF2-HMAC-SHA1(password, SSID,
+# 4096, 32). Verified against TimeCapsule6,113 main and guest networks.
+WPA_MODES = (3, 4, 5)
+CREATABLE = {"raCr", "raWE", "raSk", "raKT", "raEA", "rTSN"}   # keys AirPort Utility adds to a guest network
+
+
+def wpa_psk(password, ssid):
+    pw = password if isinstance(password, bytes) else str(password).encode("utf-8")
+    name = ssid if isinstance(ssid, bytes) else str(ssid).encode("utf-8")
+    return hashlib.pbkdf2_hmac("sha1", pw, name, 4096, 32)
+
+
+def _networks(obj):
+    """(path, dict) for every main and guest network in a WiFi configuration."""
+    for i, radio in enumerate(obj.get("radios", [])):
+        yield ("radios", i), radio
+        for j, vap in enumerate(radio.get("vaps") or []):
+            yield ("radios", i, "vaps", j), vap
+
+
+def _refresh_psk(obj, before, touched):
+    """Recompute raWE for any secured network whose name or password changed; returns paths set."""
+    derived = []
+    old_nets = dict(_networks(before))
+    for base, net in _networks(obj):
+        if not any(p[:len(base)] == base and len(p) == len(base) + 1 and p[-1] in ("raNm", "raCr", "raWM")
+                   for p in touched):
+            continue
+        if net.get("raWM") in WPA_MODES and net.get("raCr"):
+            if isinstance(net["raCr"], str):
+                net["raCr"] = net["raCr"].encode("utf-8")
+            psk = wpa_psk(net["raCr"], net.get("raNm", ""))
+            if old_nets.get(base, {}).get("raWE") != psk:
+                net["raWE"] = psk
+                derived += [base + ("raWE",), base + ("raCr",)]
+    return derived
 
 
 def _path_text(path):
@@ -280,12 +320,22 @@ def change_wifi(client, changes, state_dir, host_id, label, reboot=True, secret_
         try:
             current = _get_path(new, path)
         except (KeyError, IndexError, TypeError):
-            raise WiFiChangeError("this base station has no %s setting" % _path_text(path)) from None
+            parent = None
+            try:
+                parent = _get_path(new, path[:-1])
+            except (KeyError, IndexError, TypeError):
+                pass
+            if not (isinstance(parent, dict) and path[-1] in CREATABLE):
+                raise WiFiChangeError("this base station has no %s setting" % _path_text(path)) from None
+            current = None
         if isinstance(current, (dict, list)):
             raise WiFiChangeError("%s is not a single setting" % _path_text(path))
+        if path[-1] == "raCr" and isinstance(value, str) and value:
+            value = value.encode("utf-8")
         _set_path(new, path, value)
+    derived = _refresh_psk(new, obj, [tuple(p) for p, _ in changes])
     changed = sorted(_changed_paths(obj, new))
-    allowed = {_path_text(p) for p, _ in changes}
+    allowed = {_path_text(p) for p, _ in changes} | {_path_text(p) for p in derived}
     unexpected = [p for p in changed if p not in allowed]
     if unexpected:
         raise WiFiChangeError("plan would change unexpected fields: %s" % unexpected)

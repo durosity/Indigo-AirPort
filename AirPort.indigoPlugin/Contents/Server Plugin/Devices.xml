@@ -231,6 +231,16 @@
                 <TriggerLabel>Wireless Client Details</TriggerLabel>
                 <ControlPageLabel>Wireless Client Details</ControlPageLabel>
             </State>
+            <State id="accessControl">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Access Control</TriggerLabel>
+                <ControlPageLabel>Access Control</ControlPageLabel>
+            </State>
+            <State id="timedAccess">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Timed Access Entries</TriggerLabel>
+                <ControlPageLabel>Timed Access Entries</ControlPageLabel>
+            </State>
         </States>
     </Device>
     <Device type="custom" id="legacyBaseStation">

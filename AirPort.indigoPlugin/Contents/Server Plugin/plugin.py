@@ -1128,6 +1128,31 @@ class Plugin(indigo.PluginBase):
         self._wifi_fields(dev, build, "guest-name", 'guest network name (to "%s")' % name,
                           bool(plugin_action.props.get("restart", True)))
 
+    def action_set_guest_security(self, plugin_action, dev):
+        mode = int(plugin_action.props.get("mode", 5))
+        password = plugin_action.props.get("password") or ""
+        if mode and not 8 <= len(password) <= 63:
+            self.logger.error('"%s": the guest password must be 8 to 63 characters' % dev.name)
+            return
+
+        def build(info):
+            indexes = [i for i, r in enumerate(info) if r["guest_count"]]
+            if not indexes:
+                raise ValueError("this base station has no guest network")
+            if not any(info[i]["guest_configured"] for i in indexes):
+                raise ValueError("give the guest network a name first")
+            changes = []
+            for i in indexes:
+                base = ("radios", i, "vaps", 0)
+                changes.append((base + ("raWM",), mode))
+                if mode:
+                    # as AirPort Utility writes it: password, derived key, secured flag, key rotation
+                    changes += [(base + ("raCr",), password), (base + ("raSk",), True), (base + ("raKT",), 3600)]
+            return changes
+        from airport_acp.device import SECURITY
+        self._wifi_fields(dev, build, "guest-security", "guest network security (to %s)" % SECURITY.get(mode, mode),
+                          bool(plugin_action.props.get("restart", True)), secret=True)
+
     # ------------------------------------------------------------------ Graphite settings
     def _graphite_write(self, dev, changes, wep=None, what="settings"):
         """Rewrite the Graphite's configuration block in a background thread and verify it."""
