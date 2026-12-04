@@ -11,6 +11,8 @@ backups contain the unit's Wi-Fi password).
 """
 import argparse, getpass, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "AirPort.indigoPlugin", "Contents", "Server Plugin"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import creds
 from airport_acp import ACPClient, AuthenticationError, ACPError, wifi
 
 STATE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "state")
@@ -24,7 +26,8 @@ if os.environ.get("AIRPORT_DEBUG"):
     import logging
     logging.basicConfig(level=logging.DEBUG, format="      %(message)s")
 
-password = getpass.getpass("Admin password for %s: " % args.host)
+password = creds.password_for(args.host, "Admin password for %s: " % args.host)
+args.host = creds.host(args.host)
 names = {0: "on", 3: "off"}
 try:
     with ACPClient(args.host, password) as client:

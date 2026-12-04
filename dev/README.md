@@ -4,7 +4,10 @@ Command-line tools and tests for the `airport_acp` library that ships inside the
 (`AirPort.indigoPlugin/Contents/Server Plugin/airport_acp`). They use the library in place,
 so run them from this folder with `python3 tools/...`. Requires `cryptography`.
 
-All tools prompt for the admin password (never echoed, logged or saved).
+All tools prompt for the admin password (never echoed, logged or saved), unless the unit is listed in
+`~/.config/airport-lab/units.json` (see `units.example.json`; the file must be mode 0600). Then any tool
+accepts the unit's name or address and logs in by itself. Passwords from that file are only passed to the
+protocol libraries, never printed or logged.
 
 | Tool | What it does |
 |---|---|

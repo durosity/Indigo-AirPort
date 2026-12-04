@@ -7,6 +7,8 @@ survey/<host>.json (raw hex + decoded value; syPW is never requested).
 """
 import getpass, json, os, re, sys, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "AirPort.indigoPlugin", "Contents", "Server Plugin"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import creds
 from airport_acp.redact import redact, REDACTED
 from airport_acp import ACPClient, AuthenticationError, ACPError, PropertyError, SECRET_PROPERTIES, decode, PROPERTIES
 
@@ -57,16 +59,18 @@ def radios(wifi):
 
 
 def main():
-    hosts = sys.argv[1:]
-    if not hosts:
+    targets = sys.argv[1:]
+    if not targets:
         sys.exit(__doc__)
-    password = getpass.getpass("Admin password (used for all hosts): ")
+    passwords = {t: creds.password_for(t, "Admin password for %s: " % t) for t in targets}
+    hosts = [creds.host(t) for t in targets]
+    password_of = {creds.host(t): passwords[t] for t in targets}
     codes = all_codes()
     os.makedirs(OUT_DIR, exist_ok=True)
     print("Trying %d property codes on each host\n" % len(codes))
     for host in hosts:
         try:
-            found, errors, credential, secs = survey(host, password, codes)
+            found, errors, credential, secs = survey(host, password_of[host], codes)
         except AuthenticationError as err:
             print("%-12s login failed: %s" % (host, err))
             continue

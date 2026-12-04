@@ -11,6 +11,8 @@ to survey/HOST.json for whichever method worked.
 """
 import getpass, json, os, sys, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "AirPort.indigoPlugin", "Contents", "Server Plugin"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import creds
 from airport_acp import (ACPClient, ACPError, AuthenticationError, AuthenticationUnsupported, PropertyError,
                          PROPERTIES, AUTH_SRP, AUTH_HEADER, decode)
 from airport_acp.redact import redact, REDACTED, SECRET_TOP_LEVEL
@@ -20,7 +22,8 @@ from airport_legacy import LegacyBaseStation, SNMPError
 
 if len(sys.argv) < 2:
     sys.exit(__doc__)
-host = sys.argv[1]
+host = creds.host(sys.argv[1])
+target = sys.argv[1]
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 print("== without a password")
@@ -34,7 +37,7 @@ for k in ("name", "description"):
 if found["macs"]:
     print("   MACs:", ", ".join("%s %s" % kv for kv in found["macs"].items()))
 
-password = getpass.getpass("Admin password: ")
+password = creds.password_for(target)
 codes = set(PROPERTIES)
 extra = os.path.expanduser("~/acp-test/props.txt")
 if os.path.exists(extra):

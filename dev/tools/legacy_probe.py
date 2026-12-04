@@ -8,12 +8,15 @@ With --login the raw configuration block is saved to state/legacy-HOST.bin
 """
 import getpass, os, socket, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "AirPort.indigoPlugin", "Contents", "Server Plugin"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import creds
 from airport_legacy import discover, LegacyBaseStation, SNMPError, SNMPTimeout, decode_config
 from airport_legacy.legacy import checksum
 
 if len(sys.argv) < 2:
     sys.exit(__doc__)
-host = sys.argv[1]
+target = sys.argv[1]
+host = creds.host(target)
 
 print("== discovery (UDP 192)")
 found = discover(host, timeout=3)
@@ -32,7 +35,7 @@ for port, label in [(5009, "ACP (TCP 5009)")]:
 if "--login" not in sys.argv:
     sys.exit(0)
 
-station = LegacyBaseStation(host, getpass.getpass("Base station password: "))
+station = LegacyBaseStation(host, creds.password_for(target, "Base station password: "))
 try:
     print("== SNMP system")
     for k, v in station.system().items():

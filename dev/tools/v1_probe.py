@@ -7,13 +7,15 @@ Secrets (admin password, read community, WEP key, phone numbers) are never reque
 """
 import getpass, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "AirPort.indigoPlugin", "Contents", "Server Plugin"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import creds
 from airport_acp import ACPError, AuthenticationError, PropertyError, PROPERTIES
 from airport_acp.v1 import ACPv1Client, TAGS, SECRET_TAGS, decode, read_states
 from airport_acp.redact import SECRET_TOP_LEVEL
 
 if len(sys.argv) < 2:
     sys.exit(__doc__)
-client = ACPv1Client(sys.argv[1], getpass.getpass("Admin password: "))
+client = ACPv1Client(creds.host(sys.argv[1]), creds.password_for(sys.argv[1]))
 try:
     states, values = read_states(client)
 except AuthenticationError as err:

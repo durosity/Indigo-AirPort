@@ -11,6 +11,8 @@ Use --show to print the decoded values of the changed, non-secret codes.
 """
 import getpass, json, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "AirPort.indigoPlugin", "Contents", "Server Plugin"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import creds
 from airport_acp import ACPClient, ACPError, AuthenticationError, PropertyError, PROPERTIES, AUTH_AUTO, decode
 from airport_acp.redact import SECRET_TOP_LEVEL, redact
 
@@ -31,7 +33,9 @@ def capture(host, name):
         codes.update(c for c in open(extra).read().split("\n") if len(c) == 4)
     codes = sorted(codes - {"syPW"})
     found = {}
-    with ACPClient(host, getpass.getpass("Admin password: "), auth=AUTH_AUTO) as client:
+    password = creds.password_for(host)
+    host = creds.host(host)
+    with ACPClient(host, password, auth=AUTH_AUTO) as client:
         for i in range(0, len(codes), 25):
             for code, value in client.get_raw(codes[i:i + 25], include_secret=True).items():
                 if isinstance(value, bytes):

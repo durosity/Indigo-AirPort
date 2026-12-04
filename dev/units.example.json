@@ -1,0 +1,4 @@
+{"units": [
+    {"name": "Garden",   "host": "10.0.1.151", "password": "your-test-password"},
+    {"name": "Graphite", "host": "10.0.9.7",   "password": "your-test-password"}
+]}

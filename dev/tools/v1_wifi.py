@@ -11,13 +11,15 @@ changed (else write back), then restart.
 """
 import getpass, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "AirPort.indigoPlugin", "Contents", "Server Plugin"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import creds
 from airport_acp import ACPError, AuthenticationError
 from airport_acp.v1 import ACPv1Client, set_wifi
 
 if len(sys.argv) < 3 or sys.argv[2] not in ("status", "on", "off"):
     sys.exit(__doc__)
 host, action = sys.argv[1], sys.argv[2]
-client = ACPv1Client(host, getpass.getpass("Admin password: "))
+client = ACPv1Client(creds.host(host), creds.password_for(host))
 state_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "state")
 try:
     if action == "status":
