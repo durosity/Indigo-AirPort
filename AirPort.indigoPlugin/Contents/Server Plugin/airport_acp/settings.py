@@ -85,11 +85,23 @@ def write_verified(client, values, state_dir, host_id, label, reboot=False, opti
         except (ACPError, OSError) as err:
             log.debug("connection lost during write (%s); reconnecting", err)
             client.reconnect()
-    after = _read(client, names)
-    for n in optional:
-        if n in names and not isinstance(after.get(n), bytes):
-            after[n] = b""
-    wrong = [n for n in names if after.get(n) != values[n]]
+    def check():
+        after = _read(client, names)
+        for n in optional:
+            if n in names and not isinstance(after.get(n), bytes):
+                after[n] = b""
+        return [n for n in names if after.get(n) != values[n]]
+    wrong = check()
+    if wrong:
+        # Some settings (seen with slvl) close the session and only read back the new
+        # value a moment later: give the unit a few seconds before deciding.
+        time.sleep(4)
+        try:
+            client.reconnect()
+        except (ACPError, OSError):
+            time.sleep(4)
+            client.reconnect()
+        wrong = check()
     if wrong:
         try:
             for n in names:
