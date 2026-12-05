@@ -170,6 +170,8 @@ The `dev` folder has the command-line tools and tests used to develop the protoc
 
 ## Protocol notes
 
+The protocol documentation and data are also published on their own at [AirPort-Protocol](https://github.com/durosity/AirPort-Protocol), for anyone building other tools.
+
 Everything learned about the three admin protocols (current ACP, ACP version 1 and the Graphite's SNMP configuration block), including which settings were verified on which models, is in [docs/PROTOCOL.md](docs/PROTOCOL.md), and which settings each tested model reports is in [docs/MODELS.md](docs/MODELS.md).
 
 ## Credits
