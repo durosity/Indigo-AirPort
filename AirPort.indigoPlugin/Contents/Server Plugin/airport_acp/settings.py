@@ -75,16 +75,23 @@ def write_verified(client, values, state_dir, host_id, label, reboot=False, opti
     # One property per message: writing two or more in a single message has twice
     # left a 7.8.1 unit's admin service dead until power-cycled (AirPort5,105 with
     # five properties, TimeCapsule6,113 with two). Single writes have never failed.
+    # Each in a fresh session: after one write a unit may close the session and
+    # silently drop the next request (seen on TimeCapsule6,113: fssp then usbF).
     for n, name in enumerate(names):
         if n:
             time.sleep(1)
-        try:
-            client.set_raw({name: values[name]})
-        except PropertyError as err:
-            raise SettingChangeError("the base station refused %s (%s)" % (err.name, err.code)) from None
-        except (ACPError, OSError) as err:
-            log.debug("connection lost during write (%s); reconnecting", err)
             client.reconnect()
+        for attempt in (1, 2):
+            try:
+                client.set_raw({name: values[name]})
+                break
+            except PropertyError as err:
+                raise SettingChangeError("the base station refused %s (%s)" % (err.name, err.code)) from None
+            except (ACPError, OSError) as err:
+                # The write may or may not have landed: log in again and send it once more
+                # (writing the same value twice is harmless); the read-back decides.
+                log.debug("connection lost during write of %s (%s); reconnecting", name, err)
+                client.reconnect()
     def check():
         after = _read(client, names)
         for n in optional:
@@ -105,12 +112,16 @@ def write_verified(client, values, state_dir, host_id, label, reboot=False, opti
     if wrong:
         try:
             for n in names:
+                client.reconnect()
                 client.set_raw({n: before[n]})
         finally:
             raise SettingChangeError("read-back did not match for %s; previous values written back"
                                      % ", ".join(wrong))
     result["written"] = True
     if reboot:
+        # A restart request on a session that has just carried a write can be dropped
+        # (seen on AirPort10,115: the unit never restarted), so use a fresh one.
+        client.reconnect()
         client.reboot()
         result["rebooted"] = True
     return result

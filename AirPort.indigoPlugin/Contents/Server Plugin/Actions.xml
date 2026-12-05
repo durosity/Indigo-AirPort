@@ -678,6 +678,9 @@
             <Field id="restart" type="checkbox" defaultValue="true">
                 <Label>Restart to apply:</Label>
             </Field>
+            <Field id="restartNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>Turning AirPlay back on only takes effect after a restart.</Label>
+            </Field>
         </ConfigUI>
     </Action>
     <Action id="backupConfig" deviceFilter="self.airportBaseStation">

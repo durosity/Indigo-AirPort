@@ -41,7 +41,12 @@ sharing passwords), `auNP` (AirPlay password, only present while one is set).
 - Units often close the session after a write, sometimes before replying. Log in again and
   read back to confirm.
 - Exceptions that apply at once without a restart: the AirPlay password (`auNP`) and the
-  status light (`leAc`). The AirPlay name (`auNN`) needs a restart.
+  status light (`leAc`). The AirPlay name (`auNN`) needs a restart, and so does turning
+  AirPlay (`auRR`) back on (verified: the speaker reappeared only after a restart).
+- Send the restart (`acRB`) on a fresh session: after a write, a restart request on the
+  same session can be silently dropped.
+- Write each property on its own session too: after one write a unit may close the
+  session and drop the next request (TimeCapsule6,113).
 - **Write one property per message.** A set request carrying several properties has
   twice left a 7.8.1 unit's admin service dead (TCP 5009 refused, everything else working)
   until it was power-cycled: AirPort5,105 with five properties, TimeCapsule6,113 with two
