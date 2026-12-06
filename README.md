@@ -13,6 +13,7 @@ The long-term aim is a replacement for AirPort Utility that covers every model A
 - Network details: IP, MAC, router, NAT and DHCP status, time zone, NTP server
 - Wireless client details (MAC, signal, speed, Wi-Fi type), timed access entries, access control and Time Capsule file sharing state
 - Base station logs received live into Indigo, with a "Log Message Received" trigger
+- Traffic per interface (byte counters and kbit/s) read over SNMP, and a read-only mode for 802.11n/ac units with no admin password stored: name, firmware, uptime, wireless clients with signal and speed, and traffic, all via SNMP "public"
 - Model extras where the unit has them: sensors (temperatures, voltage, fan speed), Time Capsule disk usage and SMART status, AirPlay name on the Express
 - Wi-Fi on/off: the device is a relay, so it works as a switch in HomeKit and Indigo
 - Turn individual radios on or off (for example just the 5 GHz radio)

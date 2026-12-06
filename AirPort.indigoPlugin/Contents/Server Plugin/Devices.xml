@@ -32,6 +32,16 @@
             <Field id="restartNote" type="label" fontSize="small" alignWithControl="true">
                 <Label>AirPorts apply configuration changes on restart (about 1-2 minutes offline). If unticked, changes show as pending until the next restart.</Label>
             </Field>
+            <Field id="sepSnmp" type="separator"/>
+            <Field id="readTraffic" type="checkbox" defaultValue="true">
+                <Label>Read traffic counters (SNMP):</Label>
+            </Field>
+            <Field id="snmpCommunity" type="textfield" defaultValue="public">
+                <Label>SNMP community:</Label>
+            </Field>
+            <Field id="snmpNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>802.11n/ac units answer SNMP with "public" by default. With no admin password set, the device still reports its name, firmware, uptime, wireless clients (with signal and speed) and traffic over SNMP, read-only.</Label>
+            </Field>
             <Field id="SupportsOnState" type="checkbox" defaultValue="true" hidden="true"/>
             <Field id="SupportsStatusRequest" type="checkbox" defaultValue="true" hidden="true"/>
         </ConfigUI>

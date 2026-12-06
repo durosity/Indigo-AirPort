@@ -24,6 +24,7 @@ from airport_acp.scan import scan as acp_scan, GEN_V1, GEN_CURRENT, GEN_SNMP
 from airport_acp.values import decode as acp_decode
 from airport_acp import settings as acp_settings
 from airport_acp.catalogue import PROPERTIES as ACP_PROPERTIES
+from airport_acp import snmp_status
 from airport_legacy import (LegacyBaseStation, LegacyError, SNMPError, SNMPTimeout,
                             discover as legacy_discover, read_states as legacy_read_states)
 
@@ -79,6 +80,7 @@ class Plugin(indigo.PluginBase):
         self.restart_started = {}   # dev.id -> time the restart was requested
         self.pending = {}           # dev.id -> True while a stored change awaits restart
         self.last_uptime = {}
+        self.traffic_prev = {}
         self.bonjour = {}           # service name -> {"txt": {...}, "addresses": [...]}
         self.bonjour_queue = queue.Queue()
         self.zeroconf = None
@@ -251,7 +253,7 @@ class Plugin(indigo.PluginBase):
             return
         now = time.time()
         if not dev.pluginProps.get("password"):
-            self._set_status(dev, "no password", "not set", error=True)
+            self._poll_snmp_only(dev)
             self.next_poll[dev.id] = now + self._interval(dev)
             return
         restarting = self.restarting.get(dev.id)
@@ -299,8 +301,42 @@ class Plugin(indigo.PluginBase):
         self.restart_started.pop(dev.id, None)
 
         credential = {True: "ok", False: "password changed on device", None: "ok"}[matches]
+        states.update(self._snmp_traffic(dev))
         self._update_states(dev, states, credential)
         self.next_poll[dev.id] = now + self._interval(dev)
+
+    # ------------------------------------------------------------------ SNMP (read-only)
+    def _snmp(self, dev):
+        return snmp_status.client(dev.pluginProps.get("address", ""),
+                                  (dev.pluginProps.get("snmpCommunity") or "public").strip() or "public")
+
+    def _snmp_traffic(self, dev):
+        """Interface byte counters and rates; empty if SNMP is off or doesn't answer."""
+        if str(dev.pluginProps.get("readTraffic", True)).lower() in ("false", "0"):
+            return {}
+        try:
+            counters = snmp_status.interfaces(self._snmp(dev))
+        except (snmp_status.SNMPError, OSError) as err:
+            self.logger.debug('"%s": no SNMP traffic counters (%s)' % (dev.name, err))
+            return {}
+        now = time.time()
+        previous, when = self.traffic_prev.get(dev.id, (None, None))
+        self.traffic_prev[dev.id] = (counters, now)
+        return snmp_status.traffic_states(counters, previous, (now - when) if when else None)
+
+    def _poll_snmp_only(self, dev):
+        """No admin password: report what SNMP shows, read-only."""
+        try:
+            states = snmp_status.apple_status(self._snmp(dev))
+        except (snmp_status.SNMPError, OSError):
+            states = None
+        if not states:
+            self._set_status(dev, "no password", "not set", error=True)
+            return
+        states["uptime"] = _uptime_text(states.get("uptimeSeconds", 0))
+        states.update(self._snmp_traffic(dev))
+        states["wifiEnabled"] = self._bonjour_live(dev, states) == "on"
+        self._update_states(dev, states, "not set (SNMP read-only)")
 
     def _update_states(self, dev, states, credential):
         extras = []
