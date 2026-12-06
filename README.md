@@ -60,6 +60,18 @@ The long-term aim is a replacement for AirPort Utility that covers every model A
 
 The model number is on the bottom of the unit (moulded into the rubber base on the square models). If you try the plugin on a model that isn't marked ✅, please open an issue with the result and your unit's `model` and `firmware` states.
 
+### Tested firmware
+
+| Model | Firmware tested |
+|---|---|
+| AirPort Base Station "Graphite" (M5757) | 3.84 |
+| AirPort Base Station "Snow" (M8440) | 4.0.9 |
+| AirPort Extreme 802.11n (A1143, AirPort5,105) | 7.8.1 |
+| AirPort Express 3rd gen (A1392, AirPort10,115) | 7.8.1 |
+| Time Capsule 4th gen (A1409, TimeCapsule6,113) | 7.8.1 |
+
+Everything was tested only on the firmware versions above. **Some functionality may not work correctly on other firmware versions**, even on the same model: settings can move, change format or behave differently between releases. If something misbehaves on your unit, please open an issue with its model number and firmware version.
+
 ## Installation
 
 1. Download `AirPort.indigoPlugin.zip` from the [latest release](https://github.com/durosity/Indigo-AirPort/releases/latest), unzip it and double-click the plugin to install it in Indigo.
