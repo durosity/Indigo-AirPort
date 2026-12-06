@@ -152,6 +152,13 @@ name, channel, hidden network and LAN DHCP (`laDS`), all applied after a restart
 network disappeared while hidden and reappeared on its original channel once restored);
 `raSt` is stored but the Snow's radio ignores it (no software Wi-Fi off).
 
+The Snow also answers SNMPv1, but only with its password as the community (not `public`),
+describing itself as "Base Station V3.81 Compatible". It offers MIB-II (interfaces and
+counters, routing, ARP) and a Lucent/Karlnet section (`1.3.6.1.4.1.731.100`) from its
+WaveLAN-based radio, but **not** the Graphite's configuration block (`.762.2.2.1.1` returns
+noSuchName), so ACP v1 is its only way to change settings. Setting its log destination
+(`slCl`, plus `slvl` 6) and restarting produced no syslog messages within two minutes.
+
 ## The Graphite (SNMPv1)
 
 The whole configuration is a 17,408-byte block read as 68 OCTET STRINGs from
@@ -167,7 +174,9 @@ C columns at offset O covers bytes O + r·16 + c). **Verified:**
 - Tested fields: name, contact, location, network name, channel, hidden network, WEP on,
   all four WEP keys and the key selector, deny unencrypted, RTS/CTS and threshold,
   distance/rate, microwave robustness, DNS servers, DHCP lease, default TTL, trap host (a
-  trap arrived at the new host), syslog host (stored).
+  trap arrived at the new host), syslog host (stored, but no messages arrived within two
+  minutes of a restart; its default destination is the broadcast address).
+- It does not answer SNMP with the community `public`.
 - Wireless clients: count at `.762.2.5.1.0`, MACs at `.762.2.5.2.1.11.<n>`.
 
 Field offsets come from Jon Sevy's published configurator; the write procedure and the
