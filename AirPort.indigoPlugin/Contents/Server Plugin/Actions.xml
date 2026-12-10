@@ -268,7 +268,7 @@
                     <Option value="0">None (open network)</Option>
                 </List>
             </Field>
-            <Field id="password" type="textfield" secure="true" defaultValue="" visibleBindingId="mode" visibleBindingValue="3,4,5">
+            <Field id="password" type="textfield" secure="true" defaultValue="">
                 <Label>Wi-Fi password:</Label>
             </Field>
             <Field id="note" type="label" fontSize="small" alignWithControl="true">
@@ -447,7 +447,7 @@
                     <Option value="0">None (open)</Option>
                 </List>
             </Field>
-            <Field id="password" type="textfield" secure="true" defaultValue="" visibleBindingId="mode" visibleBindingValue="4,5">
+            <Field id="password" type="textfield" secure="true" defaultValue="">
                 <Label>Guest password:</Label>
             </Field>
             <Field id="restart" type="checkbox" defaultValue="true">

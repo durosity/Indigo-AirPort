@@ -75,7 +75,7 @@
                     <Option value="0">None (open)</Option>
                 </List>
             </Field>
-            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="cfg_security" visibleBindingValue="3,4,5">
+            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="canSecure" visibleBindingValue="true">
                 <Label>New Wi-Fi password:</Label>
             </Field>
             <Field id="cfg_channel1" type="textfield" defaultValue="">
@@ -85,7 +85,7 @@
                 <Label>Channel (radio 2):</Label>
             </Field>
             <Field id="cfg_channelNote" type="label" fontSize="small" alignWithControl="true">
-                <Label>0 = automatic. Leave the password blank to keep it.</Label>
+                <Label>Channel 0 = automatic. Leave the Wi-Fi password blank to keep the current one (it is never stored in Indigo).</Label>
             </Field>
             <Field id="cfg_airplayName" type="textfield" defaultValue="" visibleBindingId="hasAirPlay" visibleBindingValue="true">
                 <Label>AirPlay speaker name:</Label>
@@ -459,7 +459,7 @@
                     <Option value="0">None (open)</Option>
                 </List>
             </Field>
-            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="cfg_security" visibleBindingValue="3,4,5">
+            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="canSecure" visibleBindingValue="true">
                 <Label>New Wi-Fi password:</Label>
             </Field>
             <Field id="cfg_channel1" type="textfield" defaultValue="">
@@ -469,7 +469,7 @@
                 <Label>Channel (radio 2):</Label>
             </Field>
             <Field id="cfg_channelNote" type="label" fontSize="small" alignWithControl="true">
-                <Label>0 = automatic. Leave the password blank to keep it.</Label>
+                <Label>Channel 0 = automatic. Leave the Wi-Fi password blank to keep the current one (it is never stored in Indigo).</Label>
             </Field>
             <Field id="cfg_airplayName" type="textfield" defaultValue="" visibleBindingId="hasAirPlay" visibleBindingValue="true">
                 <Label>AirPlay speaker name:</Label>
@@ -843,7 +843,7 @@
                     <Option value="0">None (open)</Option>
                 </List>
             </Field>
-            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="cfg_security" visibleBindingValue="3,4,5">
+            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="canSecure" visibleBindingValue="true">
                 <Label>New Wi-Fi password:</Label>
             </Field>
             <Field id="cfg_channel1" type="textfield" defaultValue="">
@@ -853,7 +853,7 @@
                 <Label>Channel (radio 2):</Label>
             </Field>
             <Field id="cfg_channelNote" type="label" fontSize="small" alignWithControl="true">
-                <Label>0 = automatic. Leave the password blank to keep it.</Label>
+                <Label>Channel 0 = automatic. Leave the Wi-Fi password blank to keep the current one (it is never stored in Indigo).</Label>
             </Field>
             <Field id="cfg_airplayName" type="textfield" defaultValue="" visibleBindingId="hasAirPlay" visibleBindingValue="true">
                 <Label>AirPlay speaker name:</Label>
@@ -1130,7 +1130,7 @@
                     <Option value="0">None (open)</Option>
                 </List>
             </Field>
-            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="cfg_security" visibleBindingValue="3,4,5">
+            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="canSecure" visibleBindingValue="true">
                 <Label>New Wi-Fi password:</Label>
             </Field>
             <Field id="cfg_channel1" type="textfield" defaultValue="">
@@ -1140,7 +1140,7 @@
                 <Label>Channel (radio 2):</Label>
             </Field>
             <Field id="cfg_channelNote" type="label" fontSize="small" alignWithControl="true">
-                <Label>0 = automatic. Leave the password blank to keep it.</Label>
+                <Label>Channel 0 = automatic. Leave the Wi-Fi password blank to keep the current one (it is never stored in Indigo).</Label>
             </Field>
             <Field id="cfg_airplayName" type="textfield" defaultValue="" visibleBindingId="hasAirPlay" visibleBindingValue="true">
                 <Label>AirPlay speaker name:</Label>
