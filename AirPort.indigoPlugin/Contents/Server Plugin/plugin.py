@@ -127,6 +127,7 @@ class Plugin(indigo.PluginBase):
         self.pending = {}           # dev.id -> True while a stored change awaits restart
         self.last_uptime = {}
         self.traffic_prev = {}
+        self.pending_settings = {}
         self.bonjour = {}           # service name -> {"txt": {...}, "addresses": [...]}
         self.bonjour_queue = queue.Queue()
         self.zeroconf = None
@@ -222,6 +223,13 @@ class Plugin(indigo.PluginBase):
         if errors:
             return False, values_dict, errors
         values_dict["address"] = values_dict["address"].strip()
+        if dev_id and "cfg_name" in values_dict:
+            changes, problem = self._pending_config(values_dict, dev_id)
+            if problem:
+                errors["cfg_name"] = problem
+                return False, values_dict, errors
+            self.pending_settings[dev_id] = changes
+        values_dict["cfg_wifiPassword"] = ""       # never stored in the device's properties
         return True, values_dict
 
     def getDeviceStateList(self, dev):
@@ -239,6 +247,175 @@ class Plugin(indigo.PluginBase):
             else:
                 state_list.append(self.getDeviceStateDictForStringType(key, label, label))
         return state_list
+
+    # ------------------------------------------------------------------ settings in the device window
+    CFG_FIELDS = ("cfg_name", "cfg_wifi", "cfg_network", "cfg_wifiPassword", "cfg_channel1", "cfg_channel2",
+                  "cfg_airplayName")
+
+    def getDeviceConfigUiValues(self, plugin_props, type_id, dev_id):
+        """Fill the 'Base station settings' section from what the unit last reported."""
+        values = indigo.Dict(plugin_props)
+        errors = indigo.Dict()
+        try:
+            dev = indigo.devices[dev_id]
+        except (KeyError, TypeError):
+            dev = None
+        st = dev.states if dev is not None else {}
+        protocol = plugin_props.get("protocol") or (protocol_of(dev) if dev is not None else "acp")
+        values["cfg_name"] = st.get("name", "") or ""
+        if protocol == "acp":
+            values["cfg_network"] = st.get("radio1_network", "") or ""
+            values["cfg_channel1"] = "0" if st.get("radio1_channelMode") == "automatic" else str(st.get("radio1_channel", "") or "")
+            values["cfg_channel2"] = "0" if st.get("radio2_channelMode") == "automatic" else str(st.get("radio2_channel", "") or "")
+            values["hasRadio2"] = bool(st.get("radio2_network") or st.get("radio2_channel"))
+            values["isSecured"] = str(st.get("radio1_security", "none")) not in ("none", "")
+        else:
+            values["cfg_network"] = st.get("networkName", "") or ""
+            values["cfg_channel1"] = str(st.get("channel", "") or "")
+            values["hasRadio2"] = False
+            values["isSecured"] = False
+        values["canWifiOff"] = "onOffState" in st
+        values["cfg_wifi"] = "on" if st.get("onOffState", True) else "off"
+        values["hasAirPlay"] = bool(st.get("airplayName"))
+        values["cfg_airplayName"] = st.get("airplayName", "") or ""
+        values["cfg_wifiPassword"] = ""
+        values["cfg_restart"] = True
+        return values, errors
+
+    def _pending_config(self, values_dict, dev_id):
+        """Collect the settings the user changed; never keep the Wi-Fi password in the props."""
+        try:
+            st = indigo.devices[dev_id].states
+        except (KeyError, TypeError):
+            return {}, "the device must be saved once before its settings can be changed"
+        protocol = values_dict.get("protocol") or OLD_TYPE_PROTOCOL.get(indigo.devices[dev_id].deviceTypeId, "acp")
+        changes = {}
+        name = (values_dict.get("cfg_name") or "").strip()
+        if name and name != st.get("name"):
+            changes["name"] = name
+        network = (values_dict.get("cfg_network") or "").strip()
+        current_net = st.get("radio1_network") if protocol == "acp" else st.get("networkName")
+        if network and network != current_net:
+            changes["network"] = network
+        for n in (1, 2):
+            text = (values_dict.get("cfg_channel%d" % n) or "").strip()
+            if not text:
+                continue
+            try:
+                channel = int(text)
+            except ValueError:
+                return {}, "channel %d must be a number (0 = automatic)" % n
+            if protocol == "acp":
+                auto = st.get("radio%d_channelMode" % n) == "automatic"
+                if (channel == 0 and not auto) or (channel and (auto or channel != st.get("radio%d_channel" % n))):
+                    changes["channel%d" % n] = channel
+            elif n == 1 and channel and channel != st.get("channel"):
+                changes["channel1"] = channel
+        password = values_dict.get("cfg_wifiPassword") or ""
+        if password:
+            if not 8 <= len(password) <= 63:
+                return {}, "the Wi-Fi password must be 8 to 63 characters"
+            changes["password"] = password
+        if "onOffState" in st:
+            want = values_dict.get("cfg_wifi", "on") == "on"
+            if want != bool(st.get("onOffState")):
+                changes["wifi"] = want
+        airplay = (values_dict.get("cfg_airplayName") or "").strip()
+        if airplay and st.get("airplayName") and airplay != st.get("airplayName"):
+            changes["airplayName"] = airplay
+        return changes, None
+
+    def closedDeviceConfigUi(self, values_dict, user_cancelled, type_id, dev_id):
+        changes = self.pending_settings.pop(dev_id, None)
+        if user_cancelled or not changes:
+            return
+        restart = bool(values_dict.get("cfg_restart", True))
+        threading.Thread(target=self._apply_device_settings, args=(dev_id, changes, restart), daemon=True).start()
+
+    def _apply_device_settings(self, dev_id, changes, restart):
+        dev = indigo.devices[dev_id]
+        protocol = protocol_of(dev)
+        what = ", ".join(k if k != "password" else "Wi-Fi password" for k in changes)
+        self.logger.info('"%s": applying settings from the device window (%s)' % (dev.name, what))
+        with self.locks.setdefault(dev.id, threading.Lock()):
+            try:
+                if protocol == "acp":
+                    self._apply_acp_settings(dev, changes, restart)
+                elif protocol == "v1":
+                    self._apply_v1_settings(dev, changes, restart)
+                else:
+                    self._apply_graphite_settings(dev, changes)
+                    return
+            except (ACPError, OSError, ValueError) as err:
+                self.logger.error('"%s": could not apply the settings: %s' % (dev.name, err))
+                return
+        if restart:
+            self._mark_restarting(dev)
+        else:
+            self.next_poll[dev.id] = time.time() + 5
+        self.logger.info('"%s": settings applied (verified)%s' % (
+            dev.name, "; restarting" if restart else "; some take effect at the next restart"))
+
+    def _apply_acp_settings(self, dev, changes, restart):
+        state_dir, host = self._backup_dir(), str(dev.id)
+        with self._client(dev) as client:
+            if "name" in changes:
+                acp_settings.write_verified(client, {"syNm": changes["name"].encode("utf-8")}, state_dir, host, "cfg-name")
+            if "airplayName" in changes:
+                acp_settings.write_verified(client, {"auNN": changes["airplayName"].encode("utf-8")}, state_dir, host, "cfg-airplay")
+            info = wifi_ops.wifi_info(client)
+            fields = []
+            for i in range(len(info)):
+                if "network" in changes:
+                    fields.append((("radios", i, "raNm"), changes["network"]))
+                if "password" in changes:
+                    if not info[i]["secured"]:
+                        raise ValueError("radio %d has no security set; choose WPA2 first" % (i + 1))
+                    fields.append((("radios", i, "raCr"), changes["password"]))
+            for n in (1, 2):
+                if "channel%d" % n in changes and n <= len(info):
+                    channel = changes["channel%d" % n]
+                    fields += ([(("radios", n - 1, "raCA"), True)] if channel == 0 else
+                               [(("radios", n - 1, "raCA"), False), (("radios", n - 1, "raCh"), channel)])
+            if fields:
+                wifi_ops.change_wifi(client, fields, state_dir, host, "cfg-wifi", reboot=False)
+            if "wifi" in changes:
+                client.reconnect()
+                wifi_ops.set_wifi(client, changes["wifi"], state_dir, host, reboot=False)
+            if restart:
+                client.reconnect()
+                client.reboot()
+
+    def _apply_v1_settings(self, dev, changes, restart):
+        from airport_acp.v1 import write_verified as v1_write, set_wifi as v1_set_wifi
+        client = ACPv1Client(dev.pluginProps.get("address", ""), dev.pluginProps.get("password"))
+        state_dir, host = self._backup_dir(), str(dev.id)
+        current = client.get_raw(["syNm", "raNm", "raCh"])
+
+        def text(code, value):
+            raw = value.encode("mac_roman", "replace")
+            return raw + (b"\x00" if isinstance(current.get(code), bytes) and current[code].endswith(b"\x00") else b"")
+        if "name" in changes:
+            v1_write(client, {"syNm": text("syNm", changes["name"])}, state_dir, host, "cfg-name")
+        if "network" in changes:
+            v1_write(client, {"raNm": text("raNm", changes["network"])}, state_dir, host, "cfg-network")
+        if "channel1" in changes and isinstance(current.get("raCh"), bytes):
+            v1_write(client, {"raCh": changes["channel1"].to_bytes(len(current["raCh"]), "big")}, state_dir, host, "cfg-channel")
+        if "wifi" in changes:
+            v1_set_wifi(client, changes["wifi"], state_dir, host, reboot=False)
+        if restart:
+            client.set_raw({}, reboot=True)
+
+    def _apply_graphite_settings(self, dev, changes):
+        values = {}
+        if "name" in changes:
+            values["baseStationName"] = changes["name"]
+        if "network" in changes:
+            values["networkName"] = changes["network"]
+        if "channel1" in changes:
+            values["channel"] = changes["channel1"]
+        if values:
+            self._graphite_write(dev, values, what="settings from the device window")
 
     # ------------------------------------------------------------------ main loop
     def runConcurrentThread(self):

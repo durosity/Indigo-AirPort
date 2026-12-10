@@ -42,6 +42,45 @@
             <Field id="snmpNote" type="label" fontSize="small" alignWithControl="true">
                 <Label>802.11n/ac units answer SNMP with "public" by default. With no admin password set, the device still reports its name, firmware, uptime, wireless clients (with signal and speed) and traffic over SNMP, read-only.</Label>
             </Field>
+            <Field id="cfgSep" type="separator"/>
+            <Field id="cfgTitle" type="label" fontColor="darkgray">
+                <Label>Base station settings: filled in from the unit when this window opens; anything you change is written to the base station when you save.</Label>
+            </Field>
+            <Field id="hasRadio2" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="hasAirPlay" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="canWifiOff" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="isSecured" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_name" type="textfield" defaultValue="">
+                <Label>Base station name:</Label>
+            </Field>
+            <Field id="cfg_wifi" type="menu" defaultValue="on" visibleBindingId="canWifiOff" visibleBindingValue="true">
+                <Label>Wi-Fi:</Label>
+                <List>
+                    <Option value="on">On</Option>
+                    <Option value="off">Off</Option>
+                </List>
+            </Field>
+            <Field id="cfg_network" type="textfield" defaultValue="">
+                <Label>Wi-Fi network name:</Label>
+            </Field>
+            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="isSecured" visibleBindingValue="true">
+                <Label>New Wi-Fi password:</Label>
+            </Field>
+            <Field id="cfg_channel1" type="textfield" defaultValue="">
+                <Label>Channel (radio 1):</Label>
+            </Field>
+            <Field id="cfg_channel2" type="textfield" defaultValue="" visibleBindingId="hasRadio2" visibleBindingValue="true">
+                <Label>Channel (radio 2):</Label>
+            </Field>
+            <Field id="cfg_channelNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>0 = automatic. Leave the password blank to keep it.</Label>
+            </Field>
+            <Field id="cfg_airplayName" type="textfield" defaultValue="" visibleBindingId="hasAirPlay" visibleBindingValue="true">
+                <Label>AirPlay speaker name:</Label>
+            </Field>
+            <Field id="cfg_restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply changes:</Label>
+            </Field>
             <Field id="SupportsOnState" type="checkbox" defaultValue="true" hidden="true"/>
             <Field id="SupportsStatusRequest" type="checkbox" defaultValue="true" hidden="true"/>
         </ConfigUI>
@@ -374,6 +413,45 @@
             </Field>
             <Field id="snmpNote" type="label" fontSize="small" alignWithControl="true">
                 <Label>802.11n/ac units answer SNMP with "public" by default. With no admin password set, the device still reports its name, firmware, uptime, wireless clients (with signal and speed) and traffic over SNMP, read-only.</Label>
+            </Field>
+            <Field id="cfgSep" type="separator"/>
+            <Field id="cfgTitle" type="label" fontColor="darkgray">
+                <Label>Base station settings: filled in from the unit when this window opens; anything you change is written to the base station when you save.</Label>
+            </Field>
+            <Field id="hasRadio2" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="hasAirPlay" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="canWifiOff" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="isSecured" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_name" type="textfield" defaultValue="">
+                <Label>Base station name:</Label>
+            </Field>
+            <Field id="cfg_wifi" type="menu" defaultValue="on" visibleBindingId="canWifiOff" visibleBindingValue="true">
+                <Label>Wi-Fi:</Label>
+                <List>
+                    <Option value="on">On</Option>
+                    <Option value="off">Off</Option>
+                </List>
+            </Field>
+            <Field id="cfg_network" type="textfield" defaultValue="">
+                <Label>Wi-Fi network name:</Label>
+            </Field>
+            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="isSecured" visibleBindingValue="true">
+                <Label>New Wi-Fi password:</Label>
+            </Field>
+            <Field id="cfg_channel1" type="textfield" defaultValue="">
+                <Label>Channel (radio 1):</Label>
+            </Field>
+            <Field id="cfg_channel2" type="textfield" defaultValue="" visibleBindingId="hasRadio2" visibleBindingValue="true">
+                <Label>Channel (radio 2):</Label>
+            </Field>
+            <Field id="cfg_channelNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>0 = automatic. Leave the password blank to keep it.</Label>
+            </Field>
+            <Field id="cfg_airplayName" type="textfield" defaultValue="" visibleBindingId="hasAirPlay" visibleBindingValue="true">
+                <Label>AirPlay speaker name:</Label>
+            </Field>
+            <Field id="cfg_restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply changes:</Label>
             </Field>
             <Field id="SupportsOnState" type="checkbox" defaultValue="true" hidden="true"/>
             <Field id="SupportsStatusRequest" type="checkbox" defaultValue="true" hidden="true"/>
@@ -708,6 +786,45 @@
             <Field id="snmpNote" type="label" fontSize="small" alignWithControl="true">
                 <Label>802.11n/ac units answer SNMP with "public" by default. With no admin password set, the device still reports its name, firmware, uptime, wireless clients (with signal and speed) and traffic over SNMP, read-only.</Label>
             </Field>
+            <Field id="cfgSep" type="separator"/>
+            <Field id="cfgTitle" type="label" fontColor="darkgray">
+                <Label>Base station settings: filled in from the unit when this window opens; anything you change is written to the base station when you save.</Label>
+            </Field>
+            <Field id="hasRadio2" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="hasAirPlay" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="canWifiOff" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="isSecured" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_name" type="textfield" defaultValue="">
+                <Label>Base station name:</Label>
+            </Field>
+            <Field id="cfg_wifi" type="menu" defaultValue="on" visibleBindingId="canWifiOff" visibleBindingValue="true">
+                <Label>Wi-Fi:</Label>
+                <List>
+                    <Option value="on">On</Option>
+                    <Option value="off">Off</Option>
+                </List>
+            </Field>
+            <Field id="cfg_network" type="textfield" defaultValue="">
+                <Label>Wi-Fi network name:</Label>
+            </Field>
+            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="isSecured" visibleBindingValue="true">
+                <Label>New Wi-Fi password:</Label>
+            </Field>
+            <Field id="cfg_channel1" type="textfield" defaultValue="">
+                <Label>Channel (radio 1):</Label>
+            </Field>
+            <Field id="cfg_channel2" type="textfield" defaultValue="" visibleBindingId="hasRadio2" visibleBindingValue="true">
+                <Label>Channel (radio 2):</Label>
+            </Field>
+            <Field id="cfg_channelNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>0 = automatic. Leave the password blank to keep it.</Label>
+            </Field>
+            <Field id="cfg_airplayName" type="textfield" defaultValue="" visibleBindingId="hasAirPlay" visibleBindingValue="true">
+                <Label>AirPlay speaker name:</Label>
+            </Field>
+            <Field id="cfg_restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply changes:</Label>
+            </Field>
             <Field id="SupportsOnState" type="checkbox" defaultValue="true" hidden="true"/>
             <Field id="SupportsStatusRequest" type="checkbox" defaultValue="true" hidden="true"/>
         </ConfigUI>
@@ -943,6 +1060,45 @@
             </Field>
             <Field id="pollInterval" type="textfield" defaultValue="300">
                 <Label>Poll Interval (seconds):</Label>
+            </Field>
+            <Field id="cfgSep" type="separator"/>
+            <Field id="cfgTitle" type="label" fontColor="darkgray">
+                <Label>Base station settings: filled in from the unit when this window opens; anything you change is written to the base station when you save.</Label>
+            </Field>
+            <Field id="hasRadio2" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="hasAirPlay" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="canWifiOff" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="isSecured" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_name" type="textfield" defaultValue="">
+                <Label>Base station name:</Label>
+            </Field>
+            <Field id="cfg_wifi" type="menu" defaultValue="on" visibleBindingId="canWifiOff" visibleBindingValue="true">
+                <Label>Wi-Fi:</Label>
+                <List>
+                    <Option value="on">On</Option>
+                    <Option value="off">Off</Option>
+                </List>
+            </Field>
+            <Field id="cfg_network" type="textfield" defaultValue="">
+                <Label>Wi-Fi network name:</Label>
+            </Field>
+            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="isSecured" visibleBindingValue="true">
+                <Label>New Wi-Fi password:</Label>
+            </Field>
+            <Field id="cfg_channel1" type="textfield" defaultValue="">
+                <Label>Channel (radio 1):</Label>
+            </Field>
+            <Field id="cfg_channel2" type="textfield" defaultValue="" visibleBindingId="hasRadio2" visibleBindingValue="true">
+                <Label>Channel (radio 2):</Label>
+            </Field>
+            <Field id="cfg_channelNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>0 = automatic. Leave the password blank to keep it.</Label>
+            </Field>
+            <Field id="cfg_airplayName" type="textfield" defaultValue="" visibleBindingId="hasAirPlay" visibleBindingValue="true">
+                <Label>AirPlay speaker name:</Label>
+            </Field>
+            <Field id="cfg_restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply changes:</Label>
             </Field>
         </ConfigUI>
         <UiDisplayStateId>status</UiDisplayStateId>

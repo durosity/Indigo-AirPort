@@ -118,6 +118,10 @@ A relay device: on/off is the Wi-Fi setting.
 
 Extra states are added automatically for whatever the unit reports: `sensor_…` readings, `disk1_…` (name, SMART status, size, used, free, percent used) and, on the Express, `airplayName`, `airplayEnabled` and `airplayPasswordSet` (whether one is set; the password itself is never shown).
 
+## Settings in the device window
+
+Each device's settings window has a **Base station settings** section, filled in from the unit when it opens: base station name, Wi-Fi on/off, network name, a new Wi-Fi password, channels (0 = automatic) and, on an AirPort Express, the AirPlay speaker name. Anything you change is written to the base station when you save (verified, with a restart if ticked). Everything here is also available as actions.
+
 ## Actions
 
 - **Turn On / Turn Off / Toggle**: Wi-Fi on all radios
