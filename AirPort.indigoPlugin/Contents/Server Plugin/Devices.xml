@@ -525,6 +525,46 @@
                 <TriggerLabel>Wi-Fi MAC Address</TriggerLabel>
                 <ControlPageLabel>Wi-Fi MAC Address</ControlPageLabel>
             </State>
+            <State id="wifiEnabled">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>Wi-Fi On</TriggerLabel>
+                <ControlPageLabel>Wi-Fi On</ControlPageLabel>
+            </State>
+            <State id="uptime">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Uptime</TriggerLabel>
+                <ControlPageLabel>Uptime</ControlPageLabel>
+            </State>
+            <State id="statusLight">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Status Light</TriggerLabel>
+                <ControlPageLabel>Status Light</ControlPageLabel>
+            </State>
+            <State id="phyMode">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Radio Mode</TriggerLabel>
+                <ControlPageLabel>Radio Mode</ControlPageLabel>
+            </State>
+            <State id="txPower">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>Transmit Power (%)</TriggerLabel>
+                <ControlPageLabel>Transmit Power (%)</ControlPageLabel>
+            </State>
+            <State id="airplayName">
+                <ValueType>String</ValueType>
+                <TriggerLabel>AirTunes Speaker Name</TriggerLabel>
+                <ControlPageLabel>AirTunes Speaker Name</ControlPageLabel>
+            </State>
+            <State id="airplayEnabled">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>AirTunes On</TriggerLabel>
+                <ControlPageLabel>AirTunes On</ControlPageLabel>
+            </State>
+            <State id="uptimeSeconds">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>Uptime (seconds)</TriggerLabel>
+                <ControlPageLabel>Uptime (seconds)</ControlPageLabel>
+            </State>
         </States>
         <UiDisplayStateId>status</UiDisplayStateId>
     </Device>

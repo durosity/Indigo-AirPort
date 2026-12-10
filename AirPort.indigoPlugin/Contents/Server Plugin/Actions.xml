@@ -22,7 +22,7 @@
         </ConfigUI>
     </Action>
     <Action id="setWifiEarly" deviceFilter="self.acpV1BaseStation">
-        <Name>Set Wi-Fi On/Off (experimental, early models)</Name>
+        <Name>Set Wi-Fi On/Off (early models)</Name>
         <CallbackMethod>action_set_wifi_early</CallbackMethod>
         <ConfigUI>
             <Field id="state" type="menu" defaultValue="off">
@@ -33,7 +33,7 @@
                 </List>
             </Field>
             <Field id="note" type="label" fontSize="small" alignWithControl="true">
-                <Label>Writes the radio-mode setting and restarts the base station, with the same backup and read-back checks as the newer models. The AirPort Snow stores the setting but its radio ignores it; this is here for the 802.11g generation.</Label>
+                <Label>Writes the Wi-Fi setting and restarts the base station, with the same backup and read-back checks as the newer models. Works on the AirPort Express 802.11g (tested, firmware 6.3). The AirPort Snow stores the setting but its radio ignores it.</Label>
             </Field>
         </ConfigUI>
     </Action>

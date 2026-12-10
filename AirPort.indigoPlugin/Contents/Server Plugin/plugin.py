@@ -454,6 +454,8 @@ class Plugin(indigo.PluginBase):
             return
         if self.restarting.pop(dev.id, None) is not None:
             self.logger.info('"%s": back online after restart' % dev.name)
+        if "uptimeSeconds" in states:
+            states["uptime"] = _uptime_text(states["uptimeSeconds"])
         updates = [{"key": k, "value": v} for k, v in states.items() if k in dev.states]
         updates += [{"key": "status", "value": "online"},
                     {"key": "credentialStatus", "value": "password changed on device" if matches is False else "ok"},

@@ -73,6 +73,17 @@ TAGS = {
     "waMA": ("mac", False, "WAN (Ethernet) MAC address"),
     "laMA": ("mac", False, "LAN MAC address"),
     "raMA": ("mac", False, "Wi-Fi MAC address"),
+    # Present on the AirPort Express 802.11g (product ID 102, firmware 6.3), not the Snow
+    "raSt": ("uint", False, "Wi-Fi (0 on, 3 off)"),
+    "syUT": ("uint", False, "Uptime (seconds)"),
+    "leAc": ("uint", False, "Status light (1 always on, 2 flash on activity)"),
+    "raMd": ("uint", False, "Radio mode"),
+    "raPo": ("uint", False, "Transmit power (%)"),
+    "raCA": ("uint", False, "Automatic channel"),
+    "auNN": ("str", False, "AirTunes speaker name"),
+    "auRR": ("uint", False, "AirTunes on"),
+    "slCl": ("ip", False, "Syslog destination"),
+    "slvl": ("uint", False, "Syslog level"),
     "leAc": ("uint", False, "Status light mode"),
     "raSt": ("uint", False, "Radio mode (0 = on, 3 = off on newer models)"),
     "raVs": ("str", False, "Radio firmware version"),
@@ -228,6 +239,21 @@ def read_states(client):
     wm = v.get("raWM")
     if isinstance(wm, str):
         s["encryption"] = any(c not in "0" for c in wm)
+    # Later ACP v1 units (AirPort Express 802.11g) report these too
+    if isinstance(v.get("raSt"), int):
+        s["wifiEnabled"] = v["raSt"] == 0
+    if isinstance(v.get("syUT"), int):
+        s["uptimeSeconds"] = v["syUT"]
+    if isinstance(v.get("leAc"), int):
+        s["statusLight"] = {1: "always on", 2: "flash on activity"}.get(v["leAc"], "mode %d" % v["leAc"])
+    if isinstance(v.get("raMd"), int):
+        s["phyMode"] = {1: "802.11b only", 2: "802.11b/g", 3: "802.11g only"}.get(v["raMd"], "mode %d" % v["raMd"])
+    if isinstance(v.get("raPo"), int):
+        s["txPower"] = v["raPo"]
+    if v.get("auNN"):
+        s["airplayName"] = v["auNN"]
+    if isinstance(v.get("auRR"), int):
+        s["airplayEnabled"] = bool(v["auRR"])
     return s, v
 
 
