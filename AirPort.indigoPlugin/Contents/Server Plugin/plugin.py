@@ -39,6 +39,38 @@ LEGACY_TYPE = "legacyBaseStation"
 V1_TYPE = "acpV1BaseStation"
 V1_SNOW_TYPE = "acpV1Snow"
 V1_TYPES = (V1_TYPE, V1_SNOW_TYPE)
+
+# Model-family device types. Each runs one of three admin protocols, kept in the
+# device's "protocol" property: "acp" (802.11n/ac), "v1" (Snow, 802.11g) or
+# "snmp" (Graphite). Older devices of the types above convert themselves.
+EXTREME_TYPE = "airportExtreme"
+EXPRESS_TYPE = "airportExpress"
+TIME_CAPSULE_TYPE = "airportTimeCapsule"
+STATION_TYPE = "airportStation"
+FAMILY_TYPES = (EXTREME_TYPE, EXPRESS_TYPE, TIME_CAPSULE_TYPE, STATION_TYPE)
+OLD_TYPE_PROTOCOL = {DEVICE_TYPE: "acp", LEGACY_TYPE: "snmp", V1_TYPE: "v1", V1_SNOW_TYPE: "v1"}
+FAMILY_NAMES = {EXTREME_TYPE: "AirPort Extreme", EXPRESS_TYPE: "AirPort Express",
+                TIME_CAPSULE_TYPE: "Time Capsule", STATION_TYPE: "AirPort Base Station"}
+
+
+def protocol_of(dev):
+    return dev.pluginProps.get("protocol") or OLD_TYPE_PROTOCOL.get(dev.deviceTypeId, "acp")
+
+
+def family_for(protocol, states):
+    """Which family device type a unit belongs to, from what it reports."""
+    from airport_acp.v1 import RADIO_IGNORES_RASTATE
+    if protocol == "snmp":
+        return STATION_TYPE                      # Graphite
+    if protocol == "v1":
+        if states.get("productId") in RADIO_IGNORES_RASTATE:
+            return STATION_TYPE                  # Snow
+        return EXPRESS_TYPE if states.get("airplayName") else EXTREME_TYPE
+    if str(states.get("model", "")).startswith("TimeCapsule") or states.get("diskCount"):
+        return TIME_CAPSULE_TYPE
+    if "airplayName" in states:
+        return EXPRESS_TYPE
+    return EXTREME_TYPE
 BONJOUR_SERVICE = "_airport._tcp.local."
 RESTART_GRACE = 300     # seconds a unit may stay unreachable after we restart it
 RESTART_POLL = 15       # poll interval while waiting for a restart to finish
@@ -152,6 +184,11 @@ class Plugin(indigo.PluginBase):
 
     # ------------------------------------------------------------------ devices
     def deviceStartComm(self, dev):
+        if not dev.pluginProps.get("protocol"):
+            props = dev.pluginProps
+            props["protocol"] = protocol_of(dev)
+            dev.replacePluginPropsOnServer(props)
+            dev = indigo.devices[dev.id]
         self.locks.setdefault(dev.id, threading.Lock())
         self.next_poll[dev.id] = 0
         dev.stateListOrDisplayStateIdChanged()
@@ -215,6 +252,8 @@ class Plugin(indigo.PluginBase):
             return 300
 
     def _client(self, dev):
+        if protocol_of(dev) != "acp":
+            raise ACPError("not available on this model (it uses an older admin protocol)")
         props = dev.pluginProps
         return ACPClient(props.get("address", ""), props.get("password", ""),
                          auth=props.get("authMode", "auto") or "auto")
@@ -237,6 +276,25 @@ class Plugin(indigo.PluginBase):
             dev.updateStateOnServer("loginMethod", label)
 
     # ------------------------------------------------------------------ polling
+    def _ensure_family(self, dev, states):
+        """Switch a device to its model family's type once the unit has been read."""
+        family = family_for(protocol_of(dev), states)
+        if dev.deviceTypeId == family:
+            return dev
+        try:
+            props = dev.pluginProps
+            if not props.get("protocol"):
+                props["protocol"] = protocol_of(dev)
+                dev.replacePluginPropsOnServer(props)
+            indigo.device.changeDeviceTypeId(dev, family)
+            dev = indigo.devices[dev.id]
+            dev.stateListOrDisplayStateIdChanged()
+            dev = indigo.devices[dev.id]
+            self.logger.info('"%s": set up as %s' % (dev.name, indigo.devices[dev.id].model or FAMILY_NAMES[family]))
+        except Exception as err:
+            self.logger.debug('"%s": could not change device type: %s' % (dev.name, err))
+        return dev
+
     def _poll(self, dev):
         lock = self.locks.setdefault(dev.id, threading.Lock())
         if not lock.acquire(blocking=False):
@@ -247,10 +305,11 @@ class Plugin(indigo.PluginBase):
             lock.release()
 
     def _poll_locked(self, dev):
-        if dev.deviceTypeId == LEGACY_TYPE:
+        protocol = protocol_of(dev)
+        if protocol == "snmp":
             self._poll_legacy(dev)
             return
-        if dev.deviceTypeId in V1_TYPES:
+        if protocol == "v1":
             self._poll_v1(dev)
             return
         now = time.time()
@@ -304,6 +363,7 @@ class Plugin(indigo.PluginBase):
 
         credential = {True: "ok", False: "password changed on device", None: "ok"}[matches]
         states.update(self._snmp_traffic(dev))
+        dev = self._ensure_family(dev, states)
         self._update_states(dev, states, credential)
         self.next_poll[dev.id] = now + self._interval(dev)
 
@@ -384,7 +444,7 @@ class Plugin(indigo.PluginBase):
         updates = [{"key": "status", "value": status}]
         if credential is not None and "credentialStatus" in dev.states:
             updates.append({"key": "credentialStatus", "value": credential})
-        if status == "restarting" and dev.deviceTypeId == DEVICE_TYPE:
+        if status == "restarting" and "onOffState" in dev.states and protocol_of(dev) == "acp":
             # Keep the on/off value (HomeKit still sees the setting) but show
             # "restarting" in the State column.
             updates.append({"key": "onOffState", "value": dev.onState, "uiValue": "restarting"})
@@ -422,6 +482,7 @@ class Plugin(indigo.PluginBase):
             self._set_status(dev, "error", error=True)
             return
         states["uptime"] = _uptime_text(states.get("uptimeSeconds", 0))
+        dev = self._ensure_family(dev, states)
         updates = [{"key": k, "value": v} for k, v in states.items() if k in dev.states]
         updates += [{"key": "status", "value": "online"},
                     {"key": "lastUpdate", "value": time.strftime("%Y-%m-%d %H:%M:%S")}]
@@ -458,15 +519,7 @@ class Plugin(indigo.PluginBase):
             self.logger.info('"%s": back online after restart' % dev.name)
         if "uptimeSeconds" in states:
             states["uptime"] = _uptime_text(states["uptimeSeconds"])
-        from airport_acp.v1 import RADIO_IGNORES_RASTATE
-        if dev.deviceTypeId == V1_TYPE and states.get("productId") in RADIO_IGNORES_RASTATE:
-            # A Snow: no software Wi-Fi off, so no on/off control (like the Graphite)
-            try:
-                dev = indigo.device.changeDeviceTypeId(dev, V1_SNOW_TYPE)
-                self.logger.info('"%s": identified as an AirPort Snow; switched to the Snow device type '
-                                 '(no Wi-Fi on/off, which the Snow ignores)' % dev.name)
-            except Exception as err:
-                self.logger.debug('"%s": could not change device type: %s' % (dev.name, err))
+        dev = self._ensure_family(dev, states)
         updates = [{"key": k, "value": v} for k, v in states.items() if k in dev.states]
         if "wifiEnabled" in states and "onOffState" in dev.states and dev.id not in self.restarting:
             updates.append({"key": "onOffState", "value": bool(states["wifiEnabled"])})
@@ -541,7 +594,7 @@ class Plugin(indigo.PluginBase):
 
     # ------------------------------------------------------------------ actions
     def actionControlDevice(self, action, dev):
-        if dev.deviceTypeId == V1_TYPE:
+        if protocol_of(dev) == "v1":
             if action.deviceAction == indigo.kDeviceAction.TurnOn:
                 self._set_wifi_v1(dev, True)
             elif action.deviceAction == indigo.kDeviceAction.TurnOff:
@@ -574,6 +627,9 @@ class Plugin(indigo.PluginBase):
 
     def _set_wifi_v1(self, dev, enable):
         from airport_acp.v1 import set_wifi as v1_set_wifi, RADIO_IGNORES_RASTATE
+        if protocol_of(dev) != "v1":
+            self.logger.error('"%s": this action is for the AirPort Snow and 802.11g models' % dev.name)
+            return
         if dev.states.get("productId") in RADIO_IGNORES_RASTATE:
             self.logger.warning('"%s": this model (AirPort Snow) stores the Wi-Fi setting but its radio ignores it; '
                                 'use a smart plug to switch it off' % dev.name)
@@ -691,7 +747,7 @@ class Plugin(indigo.PluginBase):
         for dev in indigo.devices.iter("self"):
             if not dev.enabled or self._match_bonjour(dev) is not entry:
                 continue
-            if dev.deviceTypeId != DEVICE_TYPE:
+            if protocol_of(dev) != "acp":
                 # Early models (e.g. the AirPort Express 802.11g) advertise too, but
                 # their devices have no live Wi-Fi states.
                 if dev.id in self.restarting:
@@ -755,11 +811,12 @@ class Plugin(indigo.PluginBase):
             "macAddress": mac,
             "SupportsOnState": True,
             "SupportsStatusRequest": True,
+            "protocol": "acp",
         }
         try:
             dev = indigo.device.create(protocol=indigo.kProtocol.Plugin, address=address,
                                        name=self._unique_name(base), pluginId=self.pluginId,
-                                       deviceTypeId=DEVICE_TYPE, props=props, folder=self._folder_id())
+                                       deviceTypeId=EXTREME_TYPE, props=props, folder=self._folder_id())
         except Exception as err:
             self.logger.error('could not create a device for "%s": %s' % (base, err))
             return None
@@ -864,9 +921,11 @@ class Plugin(indigo.PluginBase):
                     name = acp_decode("syNm", raw) if isinstance(raw, bytes) else ""
             except Exception:
                 name = ""
-        type_id = {GEN_V1: V1_TYPE, GEN_SNMP: LEGACY_TYPE}.get(gen, DEVICE_TYPE)
+        # the exact family is settled on the first poll (it needs a login)
+        type_id = {GEN_V1: STATION_TYPE, GEN_SNMP: STATION_TYPE}.get(gen, EXTREME_TYPE)
         base = name or {GEN_V1: "AirPort (early model) %s", GEN_SNMP: "AirPort Graphite %s"}.get(gen, "AirPort %s") % host
-        props = {"address": host, "password": password, "pollInterval": "300"}
+        props = {"address": host, "password": password, "pollInterval": "300",
+                 "protocol": {GEN_V1: "v1", GEN_SNMP: "snmp"}.get(gen, "acp")}
         if gen == GEN_CURRENT:
             props.update({"restartAfterChange": True, "SupportsOnState": True, "SupportsStatusRequest": True,
                           "macAddress": _norm_mac(macs.get("waMA") or macs.get("laMA") or "")})
@@ -1014,6 +1073,9 @@ class Plugin(indigo.PluginBase):
                             bool(plugin_action.props.get("restart", False)), immediate=True)
 
     def action_set_lan_dhcp(self, plugin_action, dev):
+        if protocol_of(dev) != "v1":
+            self.logger.error('"%s": this action is for the AirPort Snow and 802.11g models' % dev.name)
+            return
         from airport_acp.v1 import write_verified as v1_write_verified
         on = plugin_action.props.get("state", "off") == "on"
         if not dev.pluginProps.get("password"):
@@ -1077,6 +1139,9 @@ class Plugin(indigo.PluginBase):
                       "raNm": "Wi-Fi network name", "raCh": "Wi-Fi channel", "raCl": "hidden network"}
 
     def action_set_early_setting(self, plugin_action, dev):
+        if protocol_of(dev) != "v1":
+            self.logger.error('"%s": this action is for the AirPort Snow and 802.11g models' % dev.name)
+            return
         from airport_acp.v1 import write_verified as v1_write_verified, TAGS as V1_TAGS
         code = plugin_action.props.get("setting", "raNm")
         label = self.EARLY_SETTINGS.get(code)
@@ -1300,6 +1365,9 @@ class Plugin(indigo.PluginBase):
     def _graphite_write(self, dev, changes, wep=None, what="settings"):
         """Rewrite the Graphite's configuration block in a background thread and verify it."""
         from airport_legacy.legacy import build_write_block, write_config, decode_config, LegacyError
+        if protocol_of(dev) != "snmp":
+            self.logger.error('"%s": this action is for the AirPort Graphite only' % dev.name)
+            return
         if not dev.pluginProps.get("password"):
             self.logger.error('"%s": no password set' % dev.name)
             return
@@ -1624,7 +1692,7 @@ class Plugin(indigo.PluginBase):
 
     def disk_device_list(self, filter="", values_dict=None, type_id="", target_id=0):
         """802.11n/ac devices that report a disk (Time Capsules)."""
-        devices = [d for d in indigo.devices.iter("self.airportBaseStation") if d.states.get("diskCount")]
+        devices = [d for d in indigo.devices.iter("self") if protocol_of(d) == "acp" and d.states.get("diskCount")]
         return [(str(d.id), d.name) for d in sorted(devices, key=lambda d: d.name.lower())]
 
     def action_set_file_sharing(self, plugin_action, dev=None):
@@ -1665,7 +1733,7 @@ class Plugin(indigo.PluginBase):
 
     def airplay_device_list(self, filter="", values_dict=None, type_id="", target_id=0):
         """Only 802.11n/ac devices that have reported an AirPlay name."""
-        devices = [d for d in indigo.devices.iter("self.airportBaseStation") if "airplayName" in d.states]
+        devices = [d for d in indigo.devices.iter("self") if protocol_of(d) == "acp" and d.states.get("airplayName")]
         return [(str(d.id), d.name) for d in sorted(devices, key=lambda d: d.name.lower())]
 
     def validateActionConfigUi(self, values_dict, type_id, device_id):

@@ -1,7 +1,1131 @@
 <?xml version="1.0"?>
 <Devices>
-    <Device type="relay" id="airportBaseStation">
+    <Device type="relay" id="airportExtreme">
+        <Name>AirPort Extreme Base Station</Name>
+        <ConfigUI>
+            <Field id="address" type="textfield">
+                <Label>IP Address or Hostname:</Label>
+            </Field>
+            <Field id="password" type="textfield" secure="true">
+                <Label>Admin Password:</Label>
+            </Field>
+            <Field id="passwordNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>Stored unencrypted in the Indigo database. Never written to the log.</Label>
+            </Field>
+            <Field id="authMode" type="menu" defaultValue="auto">
+                <Label>Login method:</Label>
+                <List>
+                    <Option value="auto">Automatic</Option>
+                    <Option value="srp">Encrypted only (firmware 7.x)</Option>
+                    <Option value="header">Legacy (older firmware, e.g. 802.11g)</Option>
+                </List>
+            </Field>
+            <Field id="authNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>Automatic uses the encrypted login, and only falls back to the legacy method (password sent in a reversible form, as AirPort Utility 5 did) if the base station refuses the encrypted one. Once a method works it is remembered.</Label>
+            </Field>
+            <Field id="pollInterval" type="textfield" defaultValue="300">
+                <Label>Poll Interval (seconds):</Label>
+            </Field>
+            <Field id="restartAfterChange" type="checkbox" defaultValue="true">
+                <Label>Restart after Wi-Fi changes:</Label>
+            </Field>
+            <Field id="restartNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>AirPorts apply configuration changes on restart (about 1-2 minutes offline). If unticked, changes show as pending until the next restart.</Label>
+            </Field>
+            <Field id="sepSnmp" type="separator"/>
+            <Field id="readTraffic" type="checkbox" defaultValue="true">
+                <Label>Read traffic counters (SNMP):</Label>
+            </Field>
+            <Field id="snmpCommunity" type="textfield" defaultValue="public">
+                <Label>SNMP community:</Label>
+            </Field>
+            <Field id="snmpNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>802.11n/ac units answer SNMP with "public" by default. With no admin password set, the device still reports its name, firmware, uptime, wireless clients (with signal and speed) and traffic over SNMP, read-only.</Label>
+            </Field>
+            <Field id="SupportsOnState" type="checkbox" defaultValue="true" hidden="true"/>
+            <Field id="SupportsStatusRequest" type="checkbox" defaultValue="true" hidden="true"/>
+        </ConfigUI>
+        <States>
+            <State id="status">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Status</TriggerLabel>
+                <ControlPageLabel>Status</ControlPageLabel>
+            </State>
+            <State id="credentialStatus">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Credential Status</TriggerLabel>
+                <ControlPageLabel>Credential Status</ControlPageLabel>
+            </State>
+            <State id="name">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Base Station Name</TriggerLabel>
+                <ControlPageLabel>Base Station Name</ControlPageLabel>
+            </State>
+            <State id="model">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Model</TriggerLabel>
+                <ControlPageLabel>Model</ControlPageLabel>
+            </State>
+            <State id="productId">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Product ID</TriggerLabel>
+                <ControlPageLabel>Product ID</ControlPageLabel>
+            </State>
+            <State id="firmware">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Firmware</TriggerLabel>
+                <ControlPageLabel>Firmware</ControlPageLabel>
+            </State>
+            <State id="serialNumber">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Serial Number</TriggerLabel>
+                <ControlPageLabel>Serial Number</ControlPageLabel>
+            </State>
+            <State id="uptimeSeconds">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Uptime (seconds)</TriggerLabel>
+                <ControlPageLabel>Uptime (seconds)</ControlPageLabel>
+            </State>
+            <State id="uptime">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Uptime</TriggerLabel>
+                <ControlPageLabel>Uptime</ControlPageLabel>
+            </State>
+            <State id="temperatureC">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>Temperature (°C)</TriggerLabel>
+                <ControlPageLabel>Temperature (°C)</ControlPageLabel>
+            </State>
+            <State id="problemCount">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Problem Count</TriggerLabel>
+                <ControlPageLabel>Problem Count</ControlPageLabel>
+            </State>
+            <State id="problems">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Problems</TriggerLabel>
+                <ControlPageLabel>Problems</ControlPageLabel>
+            </State>
+            <State id="wifiEnabled">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>Wi-Fi Enabled (setting)</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Enabled (setting)</ControlPageLabel>
+            </State>
+            <State id="wifiLive">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wi-Fi Live State</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Live State</ControlPageLabel>
+            </State>
+            <State id="wifiPending">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>Wi-Fi Change Pending Restart</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Change Pending Restart</ControlPageLabel>
+            </State>
+            <State id="radioCount">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Radio Count</TriggerLabel>
+                <ControlPageLabel>Radio Count</ControlPageLabel>
+            </State>
+            <State id="radio1_state">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Radio 1 State</TriggerLabel>
+                <ControlPageLabel>Radio 1 State</ControlPageLabel>
+            </State>
+            <State id="radio1_channel">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Radio 1 Channel</TriggerLabel>
+                <ControlPageLabel>Radio 1 Channel</ControlPageLabel>
+            </State>
+            <State id="radio1_network">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Radio 1 Network</TriggerLabel>
+                <ControlPageLabel>Radio 1 Network</ControlPageLabel>
+            </State>
+            <State id="radio2_state">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Radio 2 State</TriggerLabel>
+                <ControlPageLabel>Radio 2 State</ControlPageLabel>
+            </State>
+            <State id="radio2_channel">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Radio 2 Channel</TriggerLabel>
+                <ControlPageLabel>Radio 2 Channel</ControlPageLabel>
+            </State>
+            <State id="radio2_network">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Radio 2 Network</TriggerLabel>
+                <ControlPageLabel>Radio 2 Network</ControlPageLabel>
+            </State>
+            <State id="clientCount">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Wireless Clients</TriggerLabel>
+                <ControlPageLabel>Wireless Clients</ControlPageLabel>
+            </State>
+            <State id="ipAddress">
+                <ValueType>String</ValueType>
+                <TriggerLabel>IP Address</TriggerLabel>
+                <ControlPageLabel>IP Address</ControlPageLabel>
+            </State>
+            <State id="macAddress">
+                <ValueType>String</ValueType>
+                <TriggerLabel>MAC Address</TriggerLabel>
+                <ControlPageLabel>MAC Address</ControlPageLabel>
+            </State>
+            <State id="router">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Router</TriggerLabel>
+                <ControlPageLabel>Router</ControlPageLabel>
+            </State>
+            <State id="subnetMask">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Subnet Mask</TriggerLabel>
+                <ControlPageLabel>Subnet Mask</ControlPageLabel>
+            </State>
+            <State id="natEnabled">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>NAT Enabled</TriggerLabel>
+                <ControlPageLabel>NAT Enabled</ControlPageLabel>
+            </State>
+            <State id="dhcpServerEnabled">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>DHCP Server Enabled</TriggerLabel>
+                <ControlPageLabel>DHCP Server Enabled</ControlPageLabel>
+            </State>
+            <State id="ledMode">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>LED Mode</TriggerLabel>
+                <ControlPageLabel>LED Mode</ControlPageLabel>
+            </State>
+            <State id="timeZone">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Time Zone</TriggerLabel>
+                <ControlPageLabel>Time Zone</ControlPageLabel>
+            </State>
+            <State id="ntpServer">
+                <ValueType>String</ValueType>
+                <TriggerLabel>NTP Server</TriggerLabel>
+                <ControlPageLabel>NTP Server</ControlPageLabel>
+            </State>
+            <State id="lastUpdate">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Last Update</TriggerLabel>
+                <ControlPageLabel>Last Update</ControlPageLabel>
+            </State>
+            <State id="loginMethod">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Login Method</TriggerLabel>
+                <ControlPageLabel>Login Method</ControlPageLabel>
+            </State>
+            <State id="clientList">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wireless Clients (MACs)</TriggerLabel>
+                <ControlPageLabel>Wireless Clients (MACs)</ControlPageLabel>
+            </State>
+            <State id="statusLight">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Status Light</TriggerLabel>
+                <ControlPageLabel>Status Light</ControlPageLabel>
+            </State>
+            <State id="lastLogMessage">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Last Log Message</TriggerLabel>
+                <ControlPageLabel>Last Log Message</ControlPageLabel>
+            </State>
+            <State id="lastLogTime">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Last Log Time</TriggerLabel>
+                <ControlPageLabel>Last Log Time</ControlPageLabel>
+            </State>
+            <State id="clientDetails">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wireless Client Details</TriggerLabel>
+                <ControlPageLabel>Wireless Client Details</ControlPageLabel>
+            </State>
+            <State id="accessControl">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Access Control</TriggerLabel>
+                <ControlPageLabel>Access Control</ControlPageLabel>
+            </State>
+            <State id="timedAccess">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Timed Access Entries</TriggerLabel>
+                <ControlPageLabel>Timed Access Entries</ControlPageLabel>
+            </State>
+            <State id="fileSharing">
+                <ValueType>String</ValueType>
+                <TriggerLabel>File Sharing</TriggerLabel>
+                <ControlPageLabel>File Sharing</ControlPageLabel>
+            </State>
+            <State id="diskSecurity">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Disk Security</TriggerLabel>
+                <ControlPageLabel>Disk Security</ControlPageLabel>
+            </State>
+            <State id="networkName">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Network Name</TriggerLabel>
+                <ControlPageLabel>Network Name</ControlPageLabel>
+            </State>
+            <State id="channel">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Channel</TriggerLabel>
+                <ControlPageLabel>Channel</ControlPageLabel>
+            </State>
+            <State id="closedNetwork">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>Closed Network</TriggerLabel>
+                <ControlPageLabel>Closed Network</ControlPageLabel>
+            </State>
+            <State id="encryption">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>Encryption (WEP)</TriggerLabel>
+                <ControlPageLabel>Encryption (WEP)</ControlPageLabel>
+            </State>
+            <State id="bridging">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>Bridging</TriggerLabel>
+                <ControlPageLabel>Bridging</ControlPageLabel>
+            </State>
+            <State id="domainName">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Domain Name</TriggerLabel>
+                <ControlPageLabel>Domain Name</ControlPageLabel>
+            </State>
+            <State id="contact">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Contact</TriggerLabel>
+                <ControlPageLabel>Contact</ControlPageLabel>
+            </State>
+            <State id="location">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Location</TriggerLabel>
+                <ControlPageLabel>Location</ControlPageLabel>
+            </State>
+            <State id="description">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Firmware Description</TriggerLabel>
+                <ControlPageLabel>Firmware Description</ControlPageLabel>
+            </State>
+            <State id="wifiMacAddress">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wi-Fi MAC Address</TriggerLabel>
+                <ControlPageLabel>Wi-Fi MAC Address</ControlPageLabel>
+            </State>
+            <State id="phyMode">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Radio Mode</TriggerLabel>
+                <ControlPageLabel>Radio Mode</ControlPageLabel>
+            </State>
+            <State id="txPower">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>Transmit Power (%)</TriggerLabel>
+                <ControlPageLabel>Transmit Power (%)</ControlPageLabel>
+            </State>
+            <State id="airplayName">
+                <ValueType>String</ValueType>
+                <TriggerLabel>AirTunes Speaker Name</TriggerLabel>
+                <ControlPageLabel>AirTunes Speaker Name</ControlPageLabel>
+            </State>
+            <State id="airplayEnabled">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>AirTunes On</TriggerLabel>
+                <ControlPageLabel>AirTunes On</ControlPageLabel>
+            </State>
+        </States>
+    </Device>
+    <Device type="relay" id="airportExpress">
+        <Name>AirPort Express Base Station</Name>
+        <ConfigUI>
+            <Field id="address" type="textfield">
+                <Label>IP Address or Hostname:</Label>
+            </Field>
+            <Field id="password" type="textfield" secure="true">
+                <Label>Admin Password:</Label>
+            </Field>
+            <Field id="passwordNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>Stored unencrypted in the Indigo database. Never written to the log.</Label>
+            </Field>
+            <Field id="authMode" type="menu" defaultValue="auto">
+                <Label>Login method:</Label>
+                <List>
+                    <Option value="auto">Automatic</Option>
+                    <Option value="srp">Encrypted only (firmware 7.x)</Option>
+                    <Option value="header">Legacy (older firmware, e.g. 802.11g)</Option>
+                </List>
+            </Field>
+            <Field id="authNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>Automatic uses the encrypted login, and only falls back to the legacy method (password sent in a reversible form, as AirPort Utility 5 did) if the base station refuses the encrypted one. Once a method works it is remembered.</Label>
+            </Field>
+            <Field id="pollInterval" type="textfield" defaultValue="300">
+                <Label>Poll Interval (seconds):</Label>
+            </Field>
+            <Field id="restartAfterChange" type="checkbox" defaultValue="true">
+                <Label>Restart after Wi-Fi changes:</Label>
+            </Field>
+            <Field id="restartNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>AirPorts apply configuration changes on restart (about 1-2 minutes offline). If unticked, changes show as pending until the next restart.</Label>
+            </Field>
+            <Field id="sepSnmp" type="separator"/>
+            <Field id="readTraffic" type="checkbox" defaultValue="true">
+                <Label>Read traffic counters (SNMP):</Label>
+            </Field>
+            <Field id="snmpCommunity" type="textfield" defaultValue="public">
+                <Label>SNMP community:</Label>
+            </Field>
+            <Field id="snmpNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>802.11n/ac units answer SNMP with "public" by default. With no admin password set, the device still reports its name, firmware, uptime, wireless clients (with signal and speed) and traffic over SNMP, read-only.</Label>
+            </Field>
+            <Field id="SupportsOnState" type="checkbox" defaultValue="true" hidden="true"/>
+            <Field id="SupportsStatusRequest" type="checkbox" defaultValue="true" hidden="true"/>
+        </ConfigUI>
+        <States>
+            <State id="status">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Status</TriggerLabel>
+                <ControlPageLabel>Status</ControlPageLabel>
+            </State>
+            <State id="credentialStatus">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Credential Status</TriggerLabel>
+                <ControlPageLabel>Credential Status</ControlPageLabel>
+            </State>
+            <State id="name">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Base Station Name</TriggerLabel>
+                <ControlPageLabel>Base Station Name</ControlPageLabel>
+            </State>
+            <State id="model">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Model</TriggerLabel>
+                <ControlPageLabel>Model</ControlPageLabel>
+            </State>
+            <State id="productId">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Product ID</TriggerLabel>
+                <ControlPageLabel>Product ID</ControlPageLabel>
+            </State>
+            <State id="firmware">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Firmware</TriggerLabel>
+                <ControlPageLabel>Firmware</ControlPageLabel>
+            </State>
+            <State id="serialNumber">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Serial Number</TriggerLabel>
+                <ControlPageLabel>Serial Number</ControlPageLabel>
+            </State>
+            <State id="uptimeSeconds">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Uptime (seconds)</TriggerLabel>
+                <ControlPageLabel>Uptime (seconds)</ControlPageLabel>
+            </State>
+            <State id="uptime">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Uptime</TriggerLabel>
+                <ControlPageLabel>Uptime</ControlPageLabel>
+            </State>
+            <State id="temperatureC">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>Temperature (°C)</TriggerLabel>
+                <ControlPageLabel>Temperature (°C)</ControlPageLabel>
+            </State>
+            <State id="problemCount">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Problem Count</TriggerLabel>
+                <ControlPageLabel>Problem Count</ControlPageLabel>
+            </State>
+            <State id="problems">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Problems</TriggerLabel>
+                <ControlPageLabel>Problems</ControlPageLabel>
+            </State>
+            <State id="wifiEnabled">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>Wi-Fi Enabled (setting)</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Enabled (setting)</ControlPageLabel>
+            </State>
+            <State id="wifiLive">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wi-Fi Live State</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Live State</ControlPageLabel>
+            </State>
+            <State id="wifiPending">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>Wi-Fi Change Pending Restart</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Change Pending Restart</ControlPageLabel>
+            </State>
+            <State id="radioCount">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Radio Count</TriggerLabel>
+                <ControlPageLabel>Radio Count</ControlPageLabel>
+            </State>
+            <State id="radio1_state">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Radio 1 State</TriggerLabel>
+                <ControlPageLabel>Radio 1 State</ControlPageLabel>
+            </State>
+            <State id="radio1_channel">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Radio 1 Channel</TriggerLabel>
+                <ControlPageLabel>Radio 1 Channel</ControlPageLabel>
+            </State>
+            <State id="radio1_network">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Radio 1 Network</TriggerLabel>
+                <ControlPageLabel>Radio 1 Network</ControlPageLabel>
+            </State>
+            <State id="radio2_state">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Radio 2 State</TriggerLabel>
+                <ControlPageLabel>Radio 2 State</ControlPageLabel>
+            </State>
+            <State id="radio2_channel">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Radio 2 Channel</TriggerLabel>
+                <ControlPageLabel>Radio 2 Channel</ControlPageLabel>
+            </State>
+            <State id="radio2_network">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Radio 2 Network</TriggerLabel>
+                <ControlPageLabel>Radio 2 Network</ControlPageLabel>
+            </State>
+            <State id="clientCount">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Wireless Clients</TriggerLabel>
+                <ControlPageLabel>Wireless Clients</ControlPageLabel>
+            </State>
+            <State id="ipAddress">
+                <ValueType>String</ValueType>
+                <TriggerLabel>IP Address</TriggerLabel>
+                <ControlPageLabel>IP Address</ControlPageLabel>
+            </State>
+            <State id="macAddress">
+                <ValueType>String</ValueType>
+                <TriggerLabel>MAC Address</TriggerLabel>
+                <ControlPageLabel>MAC Address</ControlPageLabel>
+            </State>
+            <State id="router">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Router</TriggerLabel>
+                <ControlPageLabel>Router</ControlPageLabel>
+            </State>
+            <State id="subnetMask">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Subnet Mask</TriggerLabel>
+                <ControlPageLabel>Subnet Mask</ControlPageLabel>
+            </State>
+            <State id="natEnabled">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>NAT Enabled</TriggerLabel>
+                <ControlPageLabel>NAT Enabled</ControlPageLabel>
+            </State>
+            <State id="dhcpServerEnabled">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>DHCP Server Enabled</TriggerLabel>
+                <ControlPageLabel>DHCP Server Enabled</ControlPageLabel>
+            </State>
+            <State id="ledMode">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>LED Mode</TriggerLabel>
+                <ControlPageLabel>LED Mode</ControlPageLabel>
+            </State>
+            <State id="timeZone">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Time Zone</TriggerLabel>
+                <ControlPageLabel>Time Zone</ControlPageLabel>
+            </State>
+            <State id="ntpServer">
+                <ValueType>String</ValueType>
+                <TriggerLabel>NTP Server</TriggerLabel>
+                <ControlPageLabel>NTP Server</ControlPageLabel>
+            </State>
+            <State id="lastUpdate">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Last Update</TriggerLabel>
+                <ControlPageLabel>Last Update</ControlPageLabel>
+            </State>
+            <State id="loginMethod">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Login Method</TriggerLabel>
+                <ControlPageLabel>Login Method</ControlPageLabel>
+            </State>
+            <State id="clientList">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wireless Clients (MACs)</TriggerLabel>
+                <ControlPageLabel>Wireless Clients (MACs)</ControlPageLabel>
+            </State>
+            <State id="statusLight">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Status Light</TriggerLabel>
+                <ControlPageLabel>Status Light</ControlPageLabel>
+            </State>
+            <State id="lastLogMessage">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Last Log Message</TriggerLabel>
+                <ControlPageLabel>Last Log Message</ControlPageLabel>
+            </State>
+            <State id="lastLogTime">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Last Log Time</TriggerLabel>
+                <ControlPageLabel>Last Log Time</ControlPageLabel>
+            </State>
+            <State id="clientDetails">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wireless Client Details</TriggerLabel>
+                <ControlPageLabel>Wireless Client Details</ControlPageLabel>
+            </State>
+            <State id="accessControl">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Access Control</TriggerLabel>
+                <ControlPageLabel>Access Control</ControlPageLabel>
+            </State>
+            <State id="timedAccess">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Timed Access Entries</TriggerLabel>
+                <ControlPageLabel>Timed Access Entries</ControlPageLabel>
+            </State>
+            <State id="fileSharing">
+                <ValueType>String</ValueType>
+                <TriggerLabel>File Sharing</TriggerLabel>
+                <ControlPageLabel>File Sharing</ControlPageLabel>
+            </State>
+            <State id="diskSecurity">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Disk Security</TriggerLabel>
+                <ControlPageLabel>Disk Security</ControlPageLabel>
+            </State>
+            <State id="networkName">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Network Name</TriggerLabel>
+                <ControlPageLabel>Network Name</ControlPageLabel>
+            </State>
+            <State id="channel">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Channel</TriggerLabel>
+                <ControlPageLabel>Channel</ControlPageLabel>
+            </State>
+            <State id="closedNetwork">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>Closed Network</TriggerLabel>
+                <ControlPageLabel>Closed Network</ControlPageLabel>
+            </State>
+            <State id="encryption">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>Encryption (WEP)</TriggerLabel>
+                <ControlPageLabel>Encryption (WEP)</ControlPageLabel>
+            </State>
+            <State id="bridging">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>Bridging</TriggerLabel>
+                <ControlPageLabel>Bridging</ControlPageLabel>
+            </State>
+            <State id="domainName">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Domain Name</TriggerLabel>
+                <ControlPageLabel>Domain Name</ControlPageLabel>
+            </State>
+            <State id="contact">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Contact</TriggerLabel>
+                <ControlPageLabel>Contact</ControlPageLabel>
+            </State>
+            <State id="location">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Location</TriggerLabel>
+                <ControlPageLabel>Location</ControlPageLabel>
+            </State>
+            <State id="description">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Firmware Description</TriggerLabel>
+                <ControlPageLabel>Firmware Description</ControlPageLabel>
+            </State>
+            <State id="wifiMacAddress">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wi-Fi MAC Address</TriggerLabel>
+                <ControlPageLabel>Wi-Fi MAC Address</ControlPageLabel>
+            </State>
+            <State id="phyMode">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Radio Mode</TriggerLabel>
+                <ControlPageLabel>Radio Mode</ControlPageLabel>
+            </State>
+            <State id="txPower">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>Transmit Power (%)</TriggerLabel>
+                <ControlPageLabel>Transmit Power (%)</ControlPageLabel>
+            </State>
+            <State id="airplayName">
+                <ValueType>String</ValueType>
+                <TriggerLabel>AirTunes Speaker Name</TriggerLabel>
+                <ControlPageLabel>AirTunes Speaker Name</ControlPageLabel>
+            </State>
+            <State id="airplayEnabled">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>AirTunes On</TriggerLabel>
+                <ControlPageLabel>AirTunes On</ControlPageLabel>
+            </State>
+        </States>
+    </Device>
+    <Device type="relay" id="airportTimeCapsule">
+        <Name>AirPort Time Capsule Base Station</Name>
+        <ConfigUI>
+            <Field id="address" type="textfield">
+                <Label>IP Address or Hostname:</Label>
+            </Field>
+            <Field id="password" type="textfield" secure="true">
+                <Label>Admin Password:</Label>
+            </Field>
+            <Field id="passwordNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>Stored unencrypted in the Indigo database. Never written to the log.</Label>
+            </Field>
+            <Field id="authMode" type="menu" defaultValue="auto">
+                <Label>Login method:</Label>
+                <List>
+                    <Option value="auto">Automatic</Option>
+                    <Option value="srp">Encrypted only (firmware 7.x)</Option>
+                    <Option value="header">Legacy (older firmware, e.g. 802.11g)</Option>
+                </List>
+            </Field>
+            <Field id="authNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>Automatic uses the encrypted login, and only falls back to the legacy method (password sent in a reversible form, as AirPort Utility 5 did) if the base station refuses the encrypted one. Once a method works it is remembered.</Label>
+            </Field>
+            <Field id="pollInterval" type="textfield" defaultValue="300">
+                <Label>Poll Interval (seconds):</Label>
+            </Field>
+            <Field id="restartAfterChange" type="checkbox" defaultValue="true">
+                <Label>Restart after Wi-Fi changes:</Label>
+            </Field>
+            <Field id="restartNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>AirPorts apply configuration changes on restart (about 1-2 minutes offline). If unticked, changes show as pending until the next restart.</Label>
+            </Field>
+            <Field id="sepSnmp" type="separator"/>
+            <Field id="readTraffic" type="checkbox" defaultValue="true">
+                <Label>Read traffic counters (SNMP):</Label>
+            </Field>
+            <Field id="snmpCommunity" type="textfield" defaultValue="public">
+                <Label>SNMP community:</Label>
+            </Field>
+            <Field id="snmpNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>802.11n/ac units answer SNMP with "public" by default. With no admin password set, the device still reports its name, firmware, uptime, wireless clients (with signal and speed) and traffic over SNMP, read-only.</Label>
+            </Field>
+            <Field id="SupportsOnState" type="checkbox" defaultValue="true" hidden="true"/>
+            <Field id="SupportsStatusRequest" type="checkbox" defaultValue="true" hidden="true"/>
+        </ConfigUI>
+        <States>
+            <State id="status">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Status</TriggerLabel>
+                <ControlPageLabel>Status</ControlPageLabel>
+            </State>
+            <State id="credentialStatus">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Credential Status</TriggerLabel>
+                <ControlPageLabel>Credential Status</ControlPageLabel>
+            </State>
+            <State id="name">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Base Station Name</TriggerLabel>
+                <ControlPageLabel>Base Station Name</ControlPageLabel>
+            </State>
+            <State id="model">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Model</TriggerLabel>
+                <ControlPageLabel>Model</ControlPageLabel>
+            </State>
+            <State id="productId">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Product ID</TriggerLabel>
+                <ControlPageLabel>Product ID</ControlPageLabel>
+            </State>
+            <State id="firmware">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Firmware</TriggerLabel>
+                <ControlPageLabel>Firmware</ControlPageLabel>
+            </State>
+            <State id="serialNumber">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Serial Number</TriggerLabel>
+                <ControlPageLabel>Serial Number</ControlPageLabel>
+            </State>
+            <State id="uptimeSeconds">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Uptime (seconds)</TriggerLabel>
+                <ControlPageLabel>Uptime (seconds)</ControlPageLabel>
+            </State>
+            <State id="uptime">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Uptime</TriggerLabel>
+                <ControlPageLabel>Uptime</ControlPageLabel>
+            </State>
+            <State id="temperatureC">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>Temperature (°C)</TriggerLabel>
+                <ControlPageLabel>Temperature (°C)</ControlPageLabel>
+            </State>
+            <State id="problemCount">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Problem Count</TriggerLabel>
+                <ControlPageLabel>Problem Count</ControlPageLabel>
+            </State>
+            <State id="problems">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Problems</TriggerLabel>
+                <ControlPageLabel>Problems</ControlPageLabel>
+            </State>
+            <State id="wifiEnabled">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>Wi-Fi Enabled (setting)</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Enabled (setting)</ControlPageLabel>
+            </State>
+            <State id="wifiLive">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wi-Fi Live State</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Live State</ControlPageLabel>
+            </State>
+            <State id="wifiPending">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>Wi-Fi Change Pending Restart</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Change Pending Restart</ControlPageLabel>
+            </State>
+            <State id="radioCount">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Radio Count</TriggerLabel>
+                <ControlPageLabel>Radio Count</ControlPageLabel>
+            </State>
+            <State id="radio1_state">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Radio 1 State</TriggerLabel>
+                <ControlPageLabel>Radio 1 State</ControlPageLabel>
+            </State>
+            <State id="radio1_channel">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Radio 1 Channel</TriggerLabel>
+                <ControlPageLabel>Radio 1 Channel</ControlPageLabel>
+            </State>
+            <State id="radio1_network">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Radio 1 Network</TriggerLabel>
+                <ControlPageLabel>Radio 1 Network</ControlPageLabel>
+            </State>
+            <State id="radio2_state">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Radio 2 State</TriggerLabel>
+                <ControlPageLabel>Radio 2 State</ControlPageLabel>
+            </State>
+            <State id="radio2_channel">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Radio 2 Channel</TriggerLabel>
+                <ControlPageLabel>Radio 2 Channel</ControlPageLabel>
+            </State>
+            <State id="radio2_network">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Radio 2 Network</TriggerLabel>
+                <ControlPageLabel>Radio 2 Network</ControlPageLabel>
+            </State>
+            <State id="clientCount">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Wireless Clients</TriggerLabel>
+                <ControlPageLabel>Wireless Clients</ControlPageLabel>
+            </State>
+            <State id="ipAddress">
+                <ValueType>String</ValueType>
+                <TriggerLabel>IP Address</TriggerLabel>
+                <ControlPageLabel>IP Address</ControlPageLabel>
+            </State>
+            <State id="macAddress">
+                <ValueType>String</ValueType>
+                <TriggerLabel>MAC Address</TriggerLabel>
+                <ControlPageLabel>MAC Address</ControlPageLabel>
+            </State>
+            <State id="router">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Router</TriggerLabel>
+                <ControlPageLabel>Router</ControlPageLabel>
+            </State>
+            <State id="subnetMask">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Subnet Mask</TriggerLabel>
+                <ControlPageLabel>Subnet Mask</ControlPageLabel>
+            </State>
+            <State id="natEnabled">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>NAT Enabled</TriggerLabel>
+                <ControlPageLabel>NAT Enabled</ControlPageLabel>
+            </State>
+            <State id="dhcpServerEnabled">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>DHCP Server Enabled</TriggerLabel>
+                <ControlPageLabel>DHCP Server Enabled</ControlPageLabel>
+            </State>
+            <State id="ledMode">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>LED Mode</TriggerLabel>
+                <ControlPageLabel>LED Mode</ControlPageLabel>
+            </State>
+            <State id="timeZone">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Time Zone</TriggerLabel>
+                <ControlPageLabel>Time Zone</ControlPageLabel>
+            </State>
+            <State id="ntpServer">
+                <ValueType>String</ValueType>
+                <TriggerLabel>NTP Server</TriggerLabel>
+                <ControlPageLabel>NTP Server</ControlPageLabel>
+            </State>
+            <State id="lastUpdate">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Last Update</TriggerLabel>
+                <ControlPageLabel>Last Update</ControlPageLabel>
+            </State>
+            <State id="loginMethod">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Login Method</TriggerLabel>
+                <ControlPageLabel>Login Method</ControlPageLabel>
+            </State>
+            <State id="clientList">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wireless Clients (MACs)</TriggerLabel>
+                <ControlPageLabel>Wireless Clients (MACs)</ControlPageLabel>
+            </State>
+            <State id="statusLight">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Status Light</TriggerLabel>
+                <ControlPageLabel>Status Light</ControlPageLabel>
+            </State>
+            <State id="lastLogMessage">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Last Log Message</TriggerLabel>
+                <ControlPageLabel>Last Log Message</ControlPageLabel>
+            </State>
+            <State id="lastLogTime">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Last Log Time</TriggerLabel>
+                <ControlPageLabel>Last Log Time</ControlPageLabel>
+            </State>
+            <State id="clientDetails">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wireless Client Details</TriggerLabel>
+                <ControlPageLabel>Wireless Client Details</ControlPageLabel>
+            </State>
+            <State id="accessControl">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Access Control</TriggerLabel>
+                <ControlPageLabel>Access Control</ControlPageLabel>
+            </State>
+            <State id="timedAccess">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Timed Access Entries</TriggerLabel>
+                <ControlPageLabel>Timed Access Entries</ControlPageLabel>
+            </State>
+            <State id="fileSharing">
+                <ValueType>String</ValueType>
+                <TriggerLabel>File Sharing</TriggerLabel>
+                <ControlPageLabel>File Sharing</ControlPageLabel>
+            </State>
+            <State id="diskSecurity">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Disk Security</TriggerLabel>
+                <ControlPageLabel>Disk Security</ControlPageLabel>
+            </State>
+        </States>
+    </Device>
+    <Device type="custom" id="airportStation">
         <Name>AirPort Base Station</Name>
+        <ConfigUI>
+            <Field id="address" type="textfield">
+                <Label>IP Address or Hostname:</Label>
+            </Field>
+            <Field id="password" type="textfield" secure="true">
+                <Label>Admin Password:</Label>
+            </Field>
+            <Field id="passwordNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>This model uses the original AirPort admin protocol, which sends the password with every request using reversible obfuscation (as Apple's AirPort Admin Utility did). Stored unencrypted in the Indigo database; never logged.</Label>
+            </Field>
+            <Field id="pollInterval" type="textfield" defaultValue="300">
+                <Label>Poll Interval (seconds):</Label>
+            </Field>
+        </ConfigUI>
+        <UiDisplayStateId>status</UiDisplayStateId>
+        <States>
+            <State id="status">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Status</TriggerLabel>
+                <ControlPageLabel>Status</ControlPageLabel>
+            </State>
+            <State id="name">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Base Station Name</TriggerLabel>
+                <ControlPageLabel>Base Station Name</ControlPageLabel>
+            </State>
+            <State id="description">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Firmware Description</TriggerLabel>
+                <ControlPageLabel>Firmware Description</ControlPageLabel>
+            </State>
+            <State id="uptimeSeconds">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Uptime (seconds)</TriggerLabel>
+                <ControlPageLabel>Uptime (seconds)</ControlPageLabel>
+            </State>
+            <State id="uptime">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Uptime</TriggerLabel>
+                <ControlPageLabel>Uptime</ControlPageLabel>
+            </State>
+            <State id="networkName">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Network Name</TriggerLabel>
+                <ControlPageLabel>Network Name</ControlPageLabel>
+            </State>
+            <State id="channel">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Channel</TriggerLabel>
+                <ControlPageLabel>Channel</ControlPageLabel>
+            </State>
+            <State id="closedNetwork">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>Closed Network</TriggerLabel>
+                <ControlPageLabel>Closed Network</ControlPageLabel>
+            </State>
+            <State id="encryption">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>Encryption (WEP)</TriggerLabel>
+                <ControlPageLabel>Encryption (WEP)</ControlPageLabel>
+            </State>
+            <State id="clientCount">
+                <ValueType>Integer</ValueType>
+                <TriggerLabel>Wireless Clients</TriggerLabel>
+                <ControlPageLabel>Wireless Clients</ControlPageLabel>
+            </State>
+            <State id="ipAddress">
+                <ValueType>String</ValueType>
+                <TriggerLabel>IP Address</TriggerLabel>
+                <ControlPageLabel>IP Address</ControlPageLabel>
+            </State>
+            <State id="router">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Router</TriggerLabel>
+                <ControlPageLabel>Router</ControlPageLabel>
+            </State>
+            <State id="subnetMask">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Subnet Mask</TriggerLabel>
+                <ControlPageLabel>Subnet Mask</ControlPageLabel>
+            </State>
+            <State id="wanInterface">
+                <ValueType>String</ValueType>
+                <TriggerLabel>WAN Interface</TriggerLabel>
+                <ControlPageLabel>WAN Interface</ControlPageLabel>
+            </State>
+            <State id="natEnabled">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>NAT Enabled</TriggerLabel>
+                <ControlPageLabel>NAT Enabled</ControlPageLabel>
+            </State>
+            <State id="dhcpServerEnabled">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>DHCP Server Enabled</TriggerLabel>
+                <ControlPageLabel>DHCP Server Enabled</ControlPageLabel>
+            </State>
+            <State id="bridging">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>Bridging</TriggerLabel>
+                <ControlPageLabel>Bridging</ControlPageLabel>
+            </State>
+            <State id="contact">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Contact</TriggerLabel>
+                <ControlPageLabel>Contact</ControlPageLabel>
+            </State>
+            <State id="location">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Location</TriggerLabel>
+                <ControlPageLabel>Location</ControlPageLabel>
+            </State>
+            <State id="lastUpdate">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Last Update</TriggerLabel>
+                <ControlPageLabel>Last Update</ControlPageLabel>
+            </State>
+            <State id="firmware">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Firmware</TriggerLabel>
+                <ControlPageLabel>Firmware</ControlPageLabel>
+            </State>
+            <State id="clientList">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wireless Clients (MACs)</TriggerLabel>
+                <ControlPageLabel>Wireless Clients (MACs)</ControlPageLabel>
+            </State>
+            <State id="lastLogMessage">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Last Log Message</TriggerLabel>
+                <ControlPageLabel>Last Log Message</ControlPageLabel>
+            </State>
+            <State id="lastLogTime">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Last Log Time</TriggerLabel>
+                <ControlPageLabel>Last Log Time</ControlPageLabel>
+            </State>
+            <State id="credentialStatus">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Credential Status</TriggerLabel>
+                <ControlPageLabel>Credential Status</ControlPageLabel>
+            </State>
+            <State id="domainName">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Domain Name</TriggerLabel>
+                <ControlPageLabel>Domain Name</ControlPageLabel>
+            </State>
+            <State id="macAddress">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Ethernet MAC Address</TriggerLabel>
+                <ControlPageLabel>Ethernet MAC Address</ControlPageLabel>
+            </State>
+            <State id="wifiMacAddress">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wi-Fi MAC Address</TriggerLabel>
+                <ControlPageLabel>Wi-Fi MAC Address</ControlPageLabel>
+            </State>
+            <State id="wifiEnabled">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>Wi-Fi On</TriggerLabel>
+                <ControlPageLabel>Wi-Fi On</ControlPageLabel>
+            </State>
+            <State id="statusLight">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Status Light</TriggerLabel>
+                <ControlPageLabel>Status Light</ControlPageLabel>
+            </State>
+            <State id="phyMode">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Radio Mode</TriggerLabel>
+                <ControlPageLabel>Radio Mode</ControlPageLabel>
+            </State>
+            <State id="txPower">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>Transmit Power (%)</TriggerLabel>
+                <ControlPageLabel>Transmit Power (%)</ControlPageLabel>
+            </State>
+            <State id="airplayName">
+                <ValueType>String</ValueType>
+                <TriggerLabel>AirTunes Speaker Name</TriggerLabel>
+                <ControlPageLabel>AirTunes Speaker Name</ControlPageLabel>
+            </State>
+            <State id="airplayEnabled">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>AirTunes On</TriggerLabel>
+                <ControlPageLabel>AirTunes On</ControlPageLabel>
+            </State>
+            <State id="productId">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>Product ID</TriggerLabel>
+                <ControlPageLabel>Product ID</ControlPageLabel>
+            </State>
+        </States>
+    </Device>
+    <Device type="relay" id="airportBaseStation">
+        <Name>(old type, converts automatically) AirPort Base Station</Name>
         <ConfigUI>
             <Field id="address" type="textfield">
                 <Label>IP Address or Hostname:</Label>
@@ -264,7 +1388,7 @@
         </States>
     </Device>
     <Device type="custom" id="legacyBaseStation">
-        <Name>AirPort Base Station (Graphite)</Name>
+        <Name>(old type, converts automatically) AirPort Base Station (Graphite)</Name>
         <ConfigUI>
             <Field id="address" type="textfield">
                 <Label>IP Address or Hostname:</Label>
@@ -404,7 +1528,7 @@
         <UiDisplayStateId>status</UiDisplayStateId>
     </Device>
     <Device type="relay" id="acpV1BaseStation">
-        <Name>AirPort Base Station (early models: Express 802.11g)</Name>
+        <Name>(old type, converts automatically) AirPort Base Station (early models: Express 802.11g)</Name>
         <ConfigUI>
             <Field id="address" type="textfield">
                 <Label>IP Address or Hostname:</Label>
@@ -575,7 +1699,7 @@
         </States>
     </Device>
     <Device type="custom" id="acpV1Snow">
-        <Name>AirPort Base Station (Snow)</Name>
+        <Name>(old type, converts automatically) AirPort Base Station (Snow)</Name>
         <ConfigUI>
             <Field id="address" type="textfield">
                 <Label>IP Address or Hostname:</Label>
