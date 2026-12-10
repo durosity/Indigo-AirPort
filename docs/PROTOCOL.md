@@ -155,7 +155,9 @@ network disappeared while hidden and reappeared on its original channel once res
 **AirPort Express 802.11g** (A1088, product ID 102, firmware 6.3, **verified**) also speaks ACP
 version 1. It reports 137 of the 465 property codes tried, including some that appear on
 later models: `raSt`, `raCA`, `raMd`, `raPo`, `leAc`, `slCl`/`slvl`, `syUT` and the AirTunes
-speaker settings `auNN`/`auRR`. Unlike the Snow, writing `raSt` = 3 and restarting **turns
+speaker settings `auNN`/`auRR`. Its Wi-Fi security uses the same scheme as the 802.11n units:
+`raWM` (5 = WPA2 Personal, confirmed by a Wi-Fi scan), `raCr` the password and `raWE` the
+WPA key PBKDF2-HMAC-SHA1(password, network name, 4096, 32), both sent obfuscated. Unlike the Snow, writing `raSt` = 3 and restarting **turns
 the Wi-Fi off** (its network disappeared from a Wi-Fi scan), and 0 turns it back on.
 
 The Snow also answers SNMPv1, but only with its password as the community (not `public`),

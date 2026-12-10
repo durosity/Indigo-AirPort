@@ -63,7 +63,19 @@
             <Field id="cfg_network" type="textfield" defaultValue="">
                 <Label>Wi-Fi network name:</Label>
             </Field>
-            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="isSecured" visibleBindingValue="true">
+            <Field id="canSecure" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_securityCurrent" type="textfield" hidden="true" defaultValue=""/>
+            <Field id="cfg_security" type="menu" defaultValue="keep" visibleBindingId="canSecure" visibleBindingValue="true">
+                <Label>Wi-Fi security:</Label>
+                <List>
+                    <Option value="keep">(leave as it is)</Option>
+                    <Option value="5">WPA2 Personal</Option>
+                    <Option value="4">WPA/WPA2 Personal</Option>
+                    <Option value="3">WPA Personal</Option>
+                    <Option value="0">None (open)</Option>
+                </List>
+            </Field>
+            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="cfg_security" visibleBindingValue="3,4,5">
                 <Label>New Wi-Fi password:</Label>
             </Field>
             <Field id="cfg_channel1" type="textfield" defaultValue="">
@@ -435,7 +447,19 @@
             <Field id="cfg_network" type="textfield" defaultValue="">
                 <Label>Wi-Fi network name:</Label>
             </Field>
-            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="isSecured" visibleBindingValue="true">
+            <Field id="canSecure" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_securityCurrent" type="textfield" hidden="true" defaultValue=""/>
+            <Field id="cfg_security" type="menu" defaultValue="keep" visibleBindingId="canSecure" visibleBindingValue="true">
+                <Label>Wi-Fi security:</Label>
+                <List>
+                    <Option value="keep">(leave as it is)</Option>
+                    <Option value="5">WPA2 Personal</Option>
+                    <Option value="4">WPA/WPA2 Personal</Option>
+                    <Option value="3">WPA Personal</Option>
+                    <Option value="0">None (open)</Option>
+                </List>
+            </Field>
+            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="cfg_security" visibleBindingValue="3,4,5">
                 <Label>New Wi-Fi password:</Label>
             </Field>
             <Field id="cfg_channel1" type="textfield" defaultValue="">
@@ -807,7 +831,19 @@
             <Field id="cfg_network" type="textfield" defaultValue="">
                 <Label>Wi-Fi network name:</Label>
             </Field>
-            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="isSecured" visibleBindingValue="true">
+            <Field id="canSecure" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_securityCurrent" type="textfield" hidden="true" defaultValue=""/>
+            <Field id="cfg_security" type="menu" defaultValue="keep" visibleBindingId="canSecure" visibleBindingValue="true">
+                <Label>Wi-Fi security:</Label>
+                <List>
+                    <Option value="keep">(leave as it is)</Option>
+                    <Option value="5">WPA2 Personal</Option>
+                    <Option value="4">WPA/WPA2 Personal</Option>
+                    <Option value="3">WPA Personal</Option>
+                    <Option value="0">None (open)</Option>
+                </List>
+            </Field>
+            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="cfg_security" visibleBindingValue="3,4,5">
                 <Label>New Wi-Fi password:</Label>
             </Field>
             <Field id="cfg_channel1" type="textfield" defaultValue="">
@@ -1082,7 +1118,19 @@
             <Field id="cfg_network" type="textfield" defaultValue="">
                 <Label>Wi-Fi network name:</Label>
             </Field>
-            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="isSecured" visibleBindingValue="true">
+            <Field id="canSecure" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_securityCurrent" type="textfield" hidden="true" defaultValue=""/>
+            <Field id="cfg_security" type="menu" defaultValue="keep" visibleBindingId="canSecure" visibleBindingValue="true">
+                <Label>Wi-Fi security:</Label>
+                <List>
+                    <Option value="keep">(leave as it is)</Option>
+                    <Option value="5">WPA2 Personal</Option>
+                    <Option value="4">WPA/WPA2 Personal</Option>
+                    <Option value="3">WPA Personal</Option>
+                    <Option value="0">None (open)</Option>
+                </List>
+            </Field>
+            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="cfg_security" visibleBindingValue="3,4,5">
                 <Label>New Wi-Fi password:</Label>
             </Field>
             <Field id="cfg_channel1" type="textfield" defaultValue="">

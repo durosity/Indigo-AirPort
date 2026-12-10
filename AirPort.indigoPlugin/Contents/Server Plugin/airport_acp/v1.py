@@ -46,7 +46,8 @@ TAGS = {
     "raDe": ("hex", False, "Access point density"),
     "raMu": ("hex", False, "Multicast rate"),
     "raWM": ("hex", False, "Encryption switch"),
-    "raWE": ("hex", True, "WEP key"),
+    "raWE": ("hex", True, "Wi-Fi key (WPA: PBKDF2-SHA1 of password and network name)"),
+    "raCr": ("str", True, "Wi-Fi password"),
     "raWB": ("uint", False, "Wireless to Ethernet bridging"),
     "raDS": ("uint", True, "DHCP server"),
     "raNA": ("uint", False, "NAT"),
@@ -242,6 +243,14 @@ def read_states(client):
     # Later ACP v1 units (AirPort Express 802.11g) report these too
     if isinstance(v.get("syAP"), int):
         s["productId"] = v["syAP"]
+    if isinstance(v.get("raWM"), str) and v["raWM"]:
+        try:
+            mode = int(v["raWM"], 16)
+            s["securityMode"] = mode
+            s["security"] = {0: "none", 1: "WEP", 2: "WEP", 3: "WPA Personal", 4: "WPA/WPA2 Personal",
+                             5: "WPA2 Personal"}.get(mode, "mode %d" % mode)
+        except ValueError:
+            pass
     if isinstance(v.get("raSt"), int):
         # the Snow (product 1) stores raSt but its radio ignores it: always on
         s["wifiEnabled"] = True if v.get("syAP") in RADIO_IGNORES_RASTATE else v["raSt"] == 0

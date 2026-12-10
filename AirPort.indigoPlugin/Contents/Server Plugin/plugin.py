@@ -275,6 +275,11 @@ class Plugin(indigo.PluginBase):
             values["hasRadio2"] = False
             values["isSecured"] = False
         values["canWifiOff"] = "onOffState" in st
+        label = st.get("radio1_security") if protocol == "acp" else st.get("security")
+        current = {"none": 0, "WPA Personal": 3, "WPA/WPA2 Personal": 4, "WPA2 Personal": 5}.get(label) if label else None
+        values["cfg_security"] = str(current) if current is not None else "keep"
+        values["cfg_securityCurrent"] = str(current) if current is not None else ""
+        values["canSecure"] = protocol in ("acp", "v1") and label is not None
         values["cfg_wifi"] = "on" if st.get("onOffState", True) else "off"
         values["hasAirPlay"] = bool(st.get("airplayName"))
         values["cfg_airplayName"] = st.get("airplayName", "") or ""
@@ -312,9 +317,16 @@ class Plugin(indigo.PluginBase):
             elif n == 1 and channel and channel != st.get("channel"):
                 changes["channel1"] = channel
         password = values_dict.get("cfg_wifiPassword") or ""
+        security = values_dict.get("cfg_security", "keep")
+        if security not in ("keep", "") and security != values_dict.get("cfg_securityCurrent", ""):
+            changes["security"] = int(security)
+            if int(security) and not password:
+                return {}, "enter a Wi-Fi password for the new security setting"
         if password:
             if not 8 <= len(password) <= 63:
                 return {}, "the Wi-Fi password must be 8 to 63 characters"
+            if security == "0":
+                return {}, "a password needs WPA security, not None"
             changes["password"] = password
         if "onOffState" in st:
             want = values_dict.get("cfg_wifi", "on") == "on"
@@ -368,8 +380,10 @@ class Plugin(indigo.PluginBase):
             for i in range(len(info)):
                 if "network" in changes:
                     fields.append((("radios", i, "raNm"), changes["network"]))
+                if "security" in changes:
+                    fields.append((("radios", i, "raWM"), changes["security"]))
                 if "password" in changes:
-                    if not info[i]["secured"]:
+                    if not info[i]["secured"] and not changes.get("security"):
                         raise ValueError("radio %d has no security set; choose WPA2 first" % (i + 1))
                     fields.append((("radios", i, "raCr"), changes["password"]))
             for n in (1, 2):
@@ -387,7 +401,7 @@ class Plugin(indigo.PluginBase):
                 client.reboot()
 
     def _apply_v1_settings(self, dev, changes, restart):
-        from airport_acp.v1 import write_verified as v1_write, set_wifi as v1_set_wifi
+        from airport_acp.v1 import write_verified as v1_write, set_wifi as v1_set_wifi, decode as decode_v1
         client = ACPv1Client(dev.pluginProps.get("address", ""), dev.pluginProps.get("password"))
         state_dir, host = self._backup_dir(), str(dev.id)
         current = client.get_raw(["syNm", "raNm", "raCh"])
@@ -401,6 +415,21 @@ class Plugin(indigo.PluginBase):
             v1_write(client, {"raNm": text("raNm", changes["network"])}, state_dir, host, "cfg-network")
         if "channel1" in changes and isinstance(current.get("raCh"), bytes):
             v1_write(client, {"raCh": changes["channel1"].to_bytes(len(current["raCh"]), "big")}, state_dir, host, "cfg-channel")
+        if "security" in changes or "password" in changes or "network" in changes:
+            # Same scheme as the 802.11n units (verified on an AirPort Express 802.11g): raWM mode,
+            # raCr password, raWE = PBKDF2-HMAC-SHA1(password, network name, 4096, 32)
+            import hashlib
+            secret = client.get_raw(["raWM", "raCr"], include_secret=True)
+            mode = changes.get("security", int.from_bytes(secret.get("raWM", b"\0\0\0\0"), "big"))
+            password = changes.get("password", "").encode("utf-8") or (secret.get("raCr") or b"")
+            ssid = changes.get("network") or decode_v1("raNm", current.get("raNm", b""))
+            if "security" in changes:
+                v1_write(client, {"raWM": mode.to_bytes(len(secret.get("raWM") or b"\0\0\0\0"), "big")}, state_dir, host, "cfg-security")
+            if mode in (3, 4, 5) and password:
+                if "password" in changes:
+                    v1_write(client, {"raCr": password}, state_dir, host, "cfg-password")
+                v1_write(client, {"raWE": hashlib.pbkdf2_hmac("sha1", password, ssid.encode("utf-8"), 4096, 32)},
+                         state_dir, host, "cfg-key")
         if "wifi" in changes:
             v1_set_wifi(client, changes["wifi"], state_dir, host, reboot=False)
         if restart:
