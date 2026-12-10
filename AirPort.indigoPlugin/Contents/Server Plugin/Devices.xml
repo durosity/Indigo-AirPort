@@ -404,7 +404,7 @@
         <UiDisplayStateId>status</UiDisplayStateId>
     </Device>
     <Device type="custom" id="acpV1BaseStation">
-        <Name>AirPort Base Station (Snow / early ACP)</Name>
+        <Name>AirPort Base Station (early models: Snow, Express 802.11g)</Name>
         <ConfigUI>
             <Field id="address" type="textfield">
                 <Label>IP Address or Hostname:</Label>

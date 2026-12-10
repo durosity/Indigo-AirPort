@@ -662,6 +662,12 @@ class Plugin(indigo.PluginBase):
         for dev in indigo.devices.iter("self"):
             if not dev.enabled or self._match_bonjour(dev) is not entry:
                 continue
+            if dev.deviceTypeId != DEVICE_TYPE:
+                # Early models (e.g. the AirPort Express 802.11g) advertise too, but
+                # their devices have no live Wi-Fi states.
+                if dev.id in self.restarting:
+                    self.next_poll[dev.id] = 0
+                continue
             live = self._live_from(entry)
             setting_on = bool(dev.states.get("wifiEnabled"))
             pending = bool(self.pending.get(dev.id)) or (live in ("on", "off") and (live == "on") != setting_on)
@@ -830,7 +836,7 @@ class Plugin(indigo.PluginBase):
             except Exception:
                 name = ""
         type_id = {GEN_V1: V1_TYPE, GEN_SNMP: LEGACY_TYPE}.get(gen, DEVICE_TYPE)
-        base = name or {GEN_V1: "AirPort Snow %s", GEN_SNMP: "AirPort Graphite %s"}.get(gen, "AirPort %s") % host
+        base = name or {GEN_V1: "AirPort (early model) %s", GEN_SNMP: "AirPort Graphite %s"}.get(gen, "AirPort %s") % host
         props = {"address": host, "password": password, "pollInterval": "300"}
         if gen == GEN_CURRENT:
             props.update({"restartAfterChange": True, "SupportsOnState": True, "SupportsStatusRequest": True,
