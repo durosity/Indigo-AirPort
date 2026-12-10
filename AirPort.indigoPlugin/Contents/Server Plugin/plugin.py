@@ -198,6 +198,16 @@ class Plugin(indigo.PluginBase):
                     result.setdefault(protocol, set()).update(st.get("id") for st in device.iter("State"))
             if result:
                 break
+        # Also allow every state the protocol's reader can set (some, like airplayName or
+        # statusLight, are defined by another protocol's type but filled by this one too).
+        here = os.path.dirname(paths[-1])
+        for protocol, source in (("acp", "airport_acp/device.py"), ("v1", "airport_acp/v1.py"),
+                                 ("snmp", "airport_legacy/legacy.py")):
+            try:
+                text = open(os.path.join(here, source)).read()
+            except OSError:
+                continue
+            result.setdefault(protocol, set()).update(re.findall(r'(?:s|states)\["([A-Za-z0-9_]+)"\]\s*=', text))
         return result
 
     def _load_static_states(self):
