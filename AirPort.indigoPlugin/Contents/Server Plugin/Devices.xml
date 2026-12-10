@@ -382,6 +382,16 @@
                 <TriggerLabel>AirTunes On</TriggerLabel>
                 <ControlPageLabel>AirTunes On</ControlPageLabel>
             </State>
+            <State id="security">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wi-Fi Security</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Security</ControlPageLabel>
+            </State>
+            <State id="securityMode">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>Wi-Fi Security Mode</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Security Mode</ControlPageLabel>
+            </State>
         </States>
     </Device>
     <Device type="relay" id="airportExpress">
@@ -765,6 +775,16 @@
                 <ValueType>Boolean</ValueType>
                 <TriggerLabel>AirTunes On</TriggerLabel>
                 <ControlPageLabel>AirTunes On</ControlPageLabel>
+            </State>
+            <State id="security">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wi-Fi Security</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Security</ControlPageLabel>
+            </State>
+            <State id="securityMode">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>Wi-Fi Security Mode</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Security Mode</ControlPageLabel>
             </State>
         </States>
     </Device>
@@ -1325,6 +1345,16 @@
                 <ValueType>Number</ValueType>
                 <TriggerLabel>Product ID</TriggerLabel>
                 <ControlPageLabel>Product ID</ControlPageLabel>
+            </State>
+            <State id="security">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wi-Fi Security</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Security</ControlPageLabel>
+            </State>
+            <State id="securityMode">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>Wi-Fi Security Mode</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Security Mode</ControlPageLabel>
             </State>
         </States>
     </Device>
@@ -1900,6 +1930,16 @@
                 <TriggerLabel>Product ID</TriggerLabel>
                 <ControlPageLabel>Product ID</ControlPageLabel>
             </State>
+            <State id="security">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wi-Fi Security</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Security</ControlPageLabel>
+            </State>
+            <State id="securityMode">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>Wi-Fi Security Mode</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Security Mode</ControlPageLabel>
+            </State>
         </States>
     </Device>
     <Device type="custom" id="acpV1Snow">
@@ -2069,6 +2109,16 @@
                 <ValueType>Number</ValueType>
                 <TriggerLabel>Product ID</TriggerLabel>
                 <ControlPageLabel>Product ID</ControlPageLabel>
+            </State>
+            <State id="security">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wi-Fi Security</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Security</ControlPageLabel>
+            </State>
+            <State id="securityMode">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>Wi-Fi Security Mode</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Security Mode</ControlPageLabel>
             </State>
         </States>
     </Device>

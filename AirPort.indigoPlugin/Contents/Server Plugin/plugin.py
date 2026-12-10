@@ -279,7 +279,8 @@ class Plugin(indigo.PluginBase):
         current = {"none": 0, "WPA Personal": 3, "WPA/WPA2 Personal": 4, "WPA2 Personal": 5}.get(label) if label else None
         values["cfg_security"] = str(current) if current is not None else "keep"
         values["cfg_securityCurrent"] = str(current) if current is not None else ""
-        values["canSecure"] = protocol in ("acp", "v1") and label is not None
+        # Graphite/Snow use WEP only (their own actions); everything else can be secured here
+        values["canSecure"] = protocol == "acp" or (protocol == "v1" and st.get("productId") != 1)
         values["cfg_wifi"] = "on" if st.get("onOffState", True) else "off"
         values["hasAirPlay"] = bool(st.get("airplayName"))
         values["cfg_airplayName"] = st.get("airplayName", "") or ""
