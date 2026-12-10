@@ -37,6 +37,8 @@ PLUGIN_ID = "com.durosity.indigoplugin.airport"
 DEVICE_TYPE = "airportBaseStation"
 LEGACY_TYPE = "legacyBaseStation"
 V1_TYPE = "acpV1BaseStation"
+V1_SNOW_TYPE = "acpV1Snow"
+V1_TYPES = (V1_TYPE, V1_SNOW_TYPE)
 BONJOUR_SERVICE = "_airport._tcp.local."
 RESTART_GRACE = 300     # seconds a unit may stay unreachable after we restart it
 RESTART_POLL = 15       # poll interval while waiting for a restart to finish
@@ -248,7 +250,7 @@ class Plugin(indigo.PluginBase):
         if dev.deviceTypeId == LEGACY_TYPE:
             self._poll_legacy(dev)
             return
-        if dev.deviceTypeId == V1_TYPE:
+        if dev.deviceTypeId in V1_TYPES:
             self._poll_v1(dev)
             return
         now = time.time()
@@ -456,6 +458,15 @@ class Plugin(indigo.PluginBase):
             self.logger.info('"%s": back online after restart' % dev.name)
         if "uptimeSeconds" in states:
             states["uptime"] = _uptime_text(states["uptimeSeconds"])
+        from airport_acp.v1 import RADIO_IGNORES_RASTATE
+        if dev.deviceTypeId == V1_TYPE and states.get("productId") in RADIO_IGNORES_RASTATE:
+            # A Snow: no software Wi-Fi off, so no on/off control (like the Graphite)
+            try:
+                dev = indigo.device.changeDeviceTypeId(dev, V1_SNOW_TYPE)
+                self.logger.info('"%s": identified as an AirPort Snow; switched to the Snow device type '
+                                 '(no Wi-Fi on/off, which the Snow ignores)' % dev.name)
+            except Exception as err:
+                self.logger.debug('"%s": could not change device type: %s' % (dev.name, err))
         updates = [{"key": k, "value": v} for k, v in states.items() if k in dev.states]
         if "wifiEnabled" in states and "onOffState" in dev.states and dev.id not in self.restarting:
             updates.append({"key": "onOffState", "value": bool(states["wifiEnabled"])})

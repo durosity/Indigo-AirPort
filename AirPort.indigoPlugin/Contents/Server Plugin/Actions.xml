@@ -163,7 +163,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setLanDhcp" deviceFilter="self.acpV1BaseStation">
+    <Action id="setLanDhcp" deviceFilter="self.acpV1BaseStation,self.acpV1Snow">
         <Name>Turn LAN DHCP Server On/Off</Name>
         <CallbackMethod>action_set_lan_dhcp</CallbackMethod>
         <ConfigUI>
@@ -224,7 +224,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setEarlySetting" deviceFilter="self.acpV1BaseStation">
+    <Action id="setEarlySetting" deviceFilter="self.acpV1BaseStation,self.acpV1Snow">
         <Name>Change a Setting (Snow / early models)</Name>
         <CallbackMethod>action_set_early_setting</CallbackMethod>
         <ConfigUI>
