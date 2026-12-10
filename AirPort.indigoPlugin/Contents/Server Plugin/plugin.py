@@ -133,6 +133,7 @@ class Plugin(indigo.PluginBase):
         self.zeroconf = None
         self.browser = None
         self.static_states = self._load_static_states()
+        self.protocol_states = self._load_protocol_states()
         self.recheck_create = False
         self.triggers = {}
         self.syslog_thread = None
@@ -178,6 +179,26 @@ class Plugin(indigo.PluginBase):
         lib.propagate = False
         trace = self.debug and bool(self.pluginPrefs.get("traceProtocol", False))
         lib.setLevel(logging.DEBUG if trace else logging.INFO)
+
+    def _load_protocol_states(self):
+        """State ids each protocol can fill, taken from the original per-protocol device types.
+        The family types carry the union, so each device shows only its own protocol's states."""
+        result = {}
+        paths = [os.path.join(os.getcwd(), "Devices.xml")]
+        if getattr(self, "pluginFolderPath", None):
+            paths.insert(0, os.path.join(self.pluginFolderPath, "Contents", "Server Plugin", "Devices.xml"))
+        for path in paths:
+            try:
+                root = ET.parse(path).getroot()
+            except Exception:
+                continue
+            for device in root.iter("Device"):
+                protocol = OLD_TYPE_PROTOCOL.get(device.get("id"))
+                if protocol:
+                    result.setdefault(protocol, set()).update(st.get("id") for st in device.iter("State"))
+            if result:
+                break
+        return result
 
     def _load_static_states(self):
         # Indigo runs plugin.py without __file__; the working directory is
@@ -234,6 +255,10 @@ class Plugin(indigo.PluginBase):
 
     def getDeviceStateList(self, dev):
         state_list = indigo.PluginBase.getDeviceStateList(self, dev)
+        allowed = self.protocol_states.get(protocol_of(dev)) if dev.deviceTypeId in FAMILY_TYPES else None
+        if allowed:
+            # family types hold every protocol's states; show only the ones this unit can fill
+            state_list = [st for st in state_list if st.get("Key") in allowed or st.get("Key") == "onOffState"]
         try:
             extras = json.loads(dev.pluginProps.get("extraStates", "[]"))
         except ValueError:
