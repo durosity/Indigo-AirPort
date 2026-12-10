@@ -53,6 +53,18 @@ FAMILY_NAMES = {EXTREME_TYPE: "AirPort Extreme", EXPRESS_TYPE: "AirPort Express"
                 TIME_CAPSULE_TYPE: "Time Capsule", STATION_TYPE: "AirPort Base Station"}
 
 
+def model_label(protocol, family, states):
+    """A readable model name, e.g. "AirPort Express 802.11g", from what the unit reports."""
+    from airport_acp.v1 import RADIO_IGNORES_RASTATE
+    if protocol == "snmp":
+        return "AirPort Graphite"
+    if protocol == "v1":
+        if states.get("productId") in RADIO_IGNORES_RASTATE:
+            return "AirPort Snow"
+        return FAMILY_NAMES[family] + " 802.11g"
+    return FAMILY_NAMES[family]
+
+
 def protocol_of(dev):
     return dev.pluginProps.get("protocol") or OLD_TYPE_PROTOCOL.get(dev.deviceTypeId, "acp")
 
@@ -277,8 +289,10 @@ class Plugin(indigo.PluginBase):
 
     # ------------------------------------------------------------------ polling
     def _ensure_family(self, dev, states):
-        """Switch a device to its model family's type once the unit has been read."""
+        """Switch a device to its model family's type once the unit has been read, and
+        give a device still carrying its placeholder name the unit's own name."""
         family = family_for(protocol_of(dev), states)
+        dev = self._name_from_unit(dev, family, states)
         if dev.deviceTypeId == family:
             return dev
         try:
@@ -293,6 +307,27 @@ class Plugin(indigo.PluginBase):
             self.logger.info('"%s": set up as %s' % (dev.name, indigo.devices[dev.id].model or FAMILY_NAMES[family]))
         except Exception as err:
             self.logger.debug('"%s": could not change device type: %s' % (dev.name, err))
+        return dev
+
+    def _name_from_unit(self, dev, family, states):
+        props = dev.pluginProps
+        placeholder = props.get("autoName")
+        if not placeholder or dev.name != placeholder:
+            return dev                                   # named by the user: leave it alone
+        unit_name = str(states.get("name") or "").strip()
+        new = self._unique_name(unit_name or model_label(protocol_of(dev), family, states))
+        try:
+            props["autoName"] = ""                       # only ever rename once
+            dev.replacePluginPropsOnServer(props)
+            dev = indigo.devices[dev.id]
+            if new != dev.name:
+                old = dev.name
+                dev.name = new
+                dev.replaceOnServer()
+                dev = indigo.devices[dev.id]
+                self.logger.info('"%s" renamed to "%s" (the name set on the base station)' % (old, new))
+        except Exception as err:
+            self.logger.debug('"%s": could not rename: %s' % (dev.name, err))
         return dev
 
     def _poll(self, dev):
@@ -814,8 +849,9 @@ class Plugin(indigo.PluginBase):
             "protocol": "acp",
         }
         try:
+            props["autoName"] = self._unique_name(base)
             dev = indigo.device.create(protocol=indigo.kProtocol.Plugin, address=address,
-                                       name=self._unique_name(base), pluginId=self.pluginId,
+                                       name=props["autoName"], pluginId=self.pluginId,
                                        deviceTypeId=EXTREME_TYPE, props=props, folder=self._folder_id())
         except Exception as err:
             self.logger.error('could not create a device for "%s": %s' % (base, err))
@@ -923,15 +959,16 @@ class Plugin(indigo.PluginBase):
                 name = ""
         # the exact family is settled on the first poll (it needs a login)
         type_id = {GEN_V1: STATION_TYPE, GEN_SNMP: STATION_TYPE}.get(gen, EXTREME_TYPE)
-        base = name or {GEN_V1: "AirPort (early model) %s", GEN_SNMP: "AirPort Graphite %s"}.get(gen, "AirPort %s") % host
+        base = name or {GEN_V1: "AirPort base station %s", GEN_SNMP: "AirPort Graphite %s"}.get(gen, "AirPort base station %s") % host
         props = {"address": host, "password": password, "pollInterval": "300",
                  "protocol": {GEN_V1: "v1", GEN_SNMP: "snmp"}.get(gen, "acp")}
         if gen == GEN_CURRENT:
             props.update({"restartAfterChange": True, "SupportsOnState": True, "SupportsStatusRequest": True,
                           "macAddress": _norm_mac(macs.get("waMA") or macs.get("laMA") or "")})
         try:
+            props["autoName"] = self._unique_name(base)
             dev = indigo.device.create(protocol=indigo.kProtocol.Plugin, address=host,
-                                       name=self._unique_name(base), pluginId=self.pluginId,
+                                       name=props["autoName"], pluginId=self.pluginId,
                                        deviceTypeId=type_id, props=props, folder=self._folder_id())
         except Exception as err:
             self.logger.error('could not create a device for %s: %s' % (host, err))
