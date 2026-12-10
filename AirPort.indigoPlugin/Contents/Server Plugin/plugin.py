@@ -457,6 +457,8 @@ class Plugin(indigo.PluginBase):
         if "uptimeSeconds" in states:
             states["uptime"] = _uptime_text(states["uptimeSeconds"])
         updates = [{"key": k, "value": v} for k, v in states.items() if k in dev.states]
+        if "wifiEnabled" in states and "onOffState" in dev.states and dev.id not in self.restarting:
+            updates.append({"key": "onOffState", "value": bool(states["wifiEnabled"])})
         updates += [{"key": "status", "value": "online"},
                     {"key": "credentialStatus", "value": "password changed on device" if matches is False else "ok"},
                     {"key": "lastUpdate", "value": time.strftime("%Y-%m-%d %H:%M:%S")}]
@@ -528,6 +530,16 @@ class Plugin(indigo.PluginBase):
 
     # ------------------------------------------------------------------ actions
     def actionControlDevice(self, action, dev):
+        if dev.deviceTypeId == V1_TYPE:
+            if action.deviceAction == indigo.kDeviceAction.TurnOn:
+                self._set_wifi_v1(dev, True)
+            elif action.deviceAction == indigo.kDeviceAction.TurnOff:
+                self._set_wifi_v1(dev, False)
+            elif action.deviceAction == indigo.kDeviceAction.Toggle:
+                self._set_wifi_v1(dev, not dev.onState)
+            elif action.deviceAction == indigo.kDeviceAction.RequestStatus:
+                self.next_poll[dev.id] = 0
+            return
         if action.deviceAction == indigo.kDeviceAction.TurnOn:
             self._change_wifi(dev, True)
         elif action.deviceAction == indigo.kDeviceAction.TurnOff:
@@ -547,8 +559,14 @@ class Plugin(indigo.PluginBase):
         self._change_wifi(dev, plugin_action.props.get("state", "on") == "on", radios)
 
     def action_set_wifi_early(self, plugin_action, dev):
-        from airport_acp.v1 import set_wifi as v1_set_wifi
-        enable = plugin_action.props.get("state", "off") == "on"
+        self._set_wifi_v1(dev, plugin_action.props.get("state", "off") == "on")
+
+    def _set_wifi_v1(self, dev, enable):
+        from airport_acp.v1 import set_wifi as v1_set_wifi, RADIO_IGNORES_RASTATE
+        if dev.states.get("productId") in RADIO_IGNORES_RASTATE:
+            self.logger.warning('"%s": this model (AirPort Snow) stores the Wi-Fi setting but its radio ignores it; '
+                                'use a smart plug to switch it off' % dev.name)
+            return
         if not dev.pluginProps.get("password"):
             self.logger.error('"%s": no admin password set' % dev.name)
             return

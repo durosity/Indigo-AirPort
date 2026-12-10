@@ -403,7 +403,7 @@
         </States>
         <UiDisplayStateId>status</UiDisplayStateId>
     </Device>
-    <Device type="custom" id="acpV1BaseStation">
+    <Device type="relay" id="acpV1BaseStation">
         <Name>AirPort Base Station (early models: Snow, Express 802.11g)</Name>
         <ConfigUI>
             <Field id="address" type="textfield">
@@ -418,6 +418,8 @@
             <Field id="pollInterval" type="textfield" defaultValue="300">
                 <Label>Poll Interval (seconds):</Label>
             </Field>
+            <Field id="SupportsOnState" type="checkbox" defaultValue="true" hidden="true"/>
+            <Field id="SupportsStatusRequest" type="checkbox" defaultValue="true" hidden="true"/>
         </ConfigUI>
         <States>
             <State id="status">
@@ -565,7 +567,11 @@
                 <TriggerLabel>Uptime (seconds)</TriggerLabel>
                 <ControlPageLabel>Uptime (seconds)</ControlPageLabel>
             </State>
+            <State id="productId">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>Product ID</TriggerLabel>
+                <ControlPageLabel>Product ID</ControlPageLabel>
+            </State>
         </States>
-        <UiDisplayStateId>status</UiDisplayStateId>
     </Device>
 </Devices>

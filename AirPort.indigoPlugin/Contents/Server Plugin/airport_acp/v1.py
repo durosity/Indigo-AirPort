@@ -240,8 +240,11 @@ def read_states(client):
     if isinstance(wm, str):
         s["encryption"] = any(c not in "0" for c in wm)
     # Later ACP v1 units (AirPort Express 802.11g) report these too
+    if isinstance(v.get("syAP"), int):
+        s["productId"] = v["syAP"]
     if isinstance(v.get("raSt"), int):
-        s["wifiEnabled"] = v["raSt"] == 0
+        # the Snow (product 1) stores raSt but its radio ignores it: always on
+        s["wifiEnabled"] = True if v.get("syAP") in RADIO_IGNORES_RASTATE else v["raSt"] == 0
     if isinstance(v.get("syUT"), int):
         s["uptimeSeconds"] = v["syUT"]
     if isinstance(v.get("leAc"), int):
@@ -257,6 +260,10 @@ def read_states(client):
     return s, v
 
 
+# Values that change by themselves; never part of a "nothing else changed" check
+VOLATILE_TAGS = {"syUT"}
+
+
 # Known not to switch the radio despite storing raSt (tested: Snow, firmware 4.0.9).
 RADIO_IGNORES_RASTATE = {1}
 
@@ -269,7 +276,7 @@ def set_wifi(client, enable, state_dir, host_id, reboot=True):
     settings back), then restart. Returns a result dict like wifi.set_wifi().
     """
     import json, os, time
-    watch = [t for t in TAGS if t not in SECRET_TAGS]
+    watch = [t for t in TAGS if t not in SECRET_TAGS and t not in VOLATILE_TAGS]
 
     def snapshot():
         return {k: v for k, v in client.get_raw(watch).items() if isinstance(v, bytes)}
