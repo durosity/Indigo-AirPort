@@ -152,7 +152,7 @@ name, channel, hidden network and LAN DHCP (`laDS`), all applied after a restart
 network disappeared while hidden and reappeared on its original channel once restored);
 `raSt` is stored but the Snow's radio ignores it (no software Wi-Fi off).
 
-**AirPort Express 802.11g** (product ID 102, firmware 6.3, **verified**) also speaks ACP
+**AirPort Express 802.11g** (A1088, product ID 102, firmware 6.3, **verified**) also speaks ACP
 version 1. It reports 137 of the 465 property codes tried, including some that appear on
 later models: `raSt`, `raCA`, `raMd`, `raPo`, `leAc`, `slCl`/`slvl`, `syUT` and the AirTunes
 speaker settings `auNN`/`auRR`. Unlike the Snow, writing `raSt` = 3 and restarting **turns
