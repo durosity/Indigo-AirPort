@@ -43,7 +43,7 @@ The long-term aim is a replacement for AirPort Utility that covers every model A
 
 | | Model | Model no. | Years | Admin protocol | Notes |
 |---|---|---|---|---|---|
-| 🔍 | AirPort Express 1st gen (802.11g) | A1084 / A1088 | 2004-2008 | ACP v1 or legacy login? | Not yet tested; probably like the Extreme 802.11g |
+| ✅ | AirPort Express 1st gen (802.11g) | A1084 / A1088 | 2004-2008 | ACP v1 | Tested (product ID 102, firmware 6.3): monitoring, settings and **software Wi-Fi off/on works** (unlike the Snow) |
 | ⏳ | AirPort Express 2nd gen (Apple: "802.11n 1st Generation") | A1264 | 2008-2012 | ACP | On order. Expected to work; older firmware may use the legacy login (automatic) |
 | ✅ | AirPort Express 3rd gen (Apple: "802.11n 2nd Generation") | A1392 | 2012-2018 | ACP | Tested (AirPort10,115, 7.8.1): everything including AirPlay |
 
@@ -67,6 +67,7 @@ The model number is on the bottom of the unit (moulded into the rubber base on t
 |---|---|
 | AirPort Base Station "Graphite" (M5757) | 3.84 |
 | AirPort Base Station "Snow" (M8440) | 4.0.9 |
+| AirPort Express 1st gen (802.11g) | 6.3 |
 | AirPort Extreme 802.11n (A1143, AirPort5,105) | 7.8.1 |
 | AirPort Express 3rd gen (A1392, AirPort10,115) | 7.8.1 |
 | Time Capsule 4th gen (A1409, TimeCapsule6,113) | 7.8.1 |

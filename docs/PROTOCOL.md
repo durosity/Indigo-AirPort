@@ -152,6 +152,12 @@ name, channel, hidden network and LAN DHCP (`laDS`), all applied after a restart
 network disappeared while hidden and reappeared on its original channel once restored);
 `raSt` is stored but the Snow's radio ignores it (no software Wi-Fi off).
 
+**AirPort Express 802.11g** (product ID 102, firmware 6.3, **verified**) also speaks ACP
+version 1. It reports 137 of the 465 property codes tried, including some that appear on
+later models: `raSt`, `raCA`, `raMd`, `raPo`, `leAc`, `slCl`/`slvl`, `syUT` and the AirTunes
+speaker settings `auNN`/`auRR`. Unlike the Snow, writing `raSt` = 3 and restarting **turns
+the Wi-Fi off** (its network disappeared from a Wi-Fi scan), and 0 turns it back on.
+
 The Snow also answers SNMPv1, but only with its password as the community (not `public`),
 describing itself as "Base Station V3.81 Compatible". It offers MIB-II (interfaces and
 counters, routing, ARP) and a Lucent/Karlnet section (`1.3.6.1.4.1.731.100`) from its
