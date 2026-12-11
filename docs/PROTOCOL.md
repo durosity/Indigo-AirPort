@@ -77,6 +77,7 @@ sharing passwords), `auNP` (AirPlay password, only present while one is set).
 | `sySt` | problem list (the amber-light reasons) | e.g. `opNW` = open network |
 | `tmpC`, `sySI` | temperature (tenths of °C), sensor list | sensor values are signed 64-bit; −255 = no sensor |
 | `leAc` | status light: 1 always on, 2 flash on activity | **verified** (persists) |
+| `syRe` | Wi-Fi region / country code (u32; e.g. 8 Austria, 36 United Kingdom, 0 United States) | **verified**: written and restarted, the unit sets its radios' `country`/`iso_cc` itself. Editing those in `WiFi` directly is undone at the next restart. `ssSK` is the regulatory group (e.g. ETSI) |
 | `LEDc` | not the status light (reverts on restart) | |
 | `ntSV` | NTP server | |
 | `raSL` | wireless clients, per interface | each entry: `macAddress` (text), `rssi`/`noise` (signed 64-bit dBm), `txrate` (Mb/s), `phy_mode`, `rates`, rx/tx packets and bytes, `timeAssoc` (s), `inact` |

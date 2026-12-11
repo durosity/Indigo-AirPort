@@ -13,7 +13,7 @@ from .values import decode
 
 COMMON = ["leAc", "syNm", "syAM", "syAP", "syVs", "sySN", "syUT", "tmpC", "sySt", "WiFi", "raSL", "raSt", "raCh", "raNm",
           "waIP", "waMA", "waRA", "waSM", "raNA", "raDS", "LEDc", "timz", "ntSV"]
-EXTRAS = ["sySI", "MaSt", "auNN", "auRR", "tACL", "usbF"]
+EXTRAS = ["sySI", "MaSt", "auNN", "auRR", "tACL", "usbF", "syRe"]
 
 FILE_SHARING_OFF = 0x04
 FILE_SHARING_PASSWORD = 0x40
@@ -199,6 +199,10 @@ def states_from(values):
     s["dhcpServerEnabled"] = bool(g("raDS"))
     if g("LEDc") is not None:
         s["ledMode"] = int(g("LEDc"))
+    if isinstance(g("syRe"), int):
+        from .regions import name as region_name
+        s["region"] = region_name(g("syRe"))
+        s["regionCode"] = g("syRe")
     if g("leAc") is not None:
         s["statusLight"] = STATUS_LIGHT.get(int(g("leAc")), "mode %s" % g("leAc"))
     s["timeZone"] = (g("timz") or {}).get("zoneName", "") if isinstance(g("timz"), dict) else ""

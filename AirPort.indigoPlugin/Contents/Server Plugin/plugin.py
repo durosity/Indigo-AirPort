@@ -284,6 +284,21 @@ class Plugin(indigo.PluginBase):
         return state_list
 
     # ------------------------------------------------------------------ settings in the device window
+    def region_list(self, filter="", values_dict=None, type_id="", target_id=0):
+        from airport_acp.regions import choices
+        return [("keep", "(leave as it is)")] + [(str(code), label) for code, label in choices()]
+
+    def action_set_region(self, plugin_action, dev):
+        from airport_acp.regions import name as region_name
+        try:
+            code = int(plugin_action.props.get("region", ""))
+        except ValueError:
+            self.logger.error('"%s": choose a region' % dev.name)
+            return
+        self._write_setting(dev, {"syRe": code.to_bytes(4, "big")}, "region",
+                            "Wi-Fi region (to %s)" % region_name(code), bool(plugin_action.props.get("restart", True)),
+                            needs_restart=True)
+
     CFG_FIELDS = ("cfg_name", "cfg_wifi", "cfg_network", "cfg_wifiPassword", "cfg_channel1", "cfg_channel2",
                   "cfg_airplayName")
 
@@ -320,6 +335,9 @@ class Plugin(indigo.PluginBase):
         values["hasAirPlay"] = dev is not None and dev.deviceTypeId == EXPRESS_TYPE
         values["cfg_airplayName"] = st.get("airplayName", "") or ""
         values["cfg_wifiPassword"] = ""
+        values["cfg_region"] = str(st.get("regionCode")) if st.get("regionCode") is not None else "keep"
+        values["cfg_regionCurrent"] = values["cfg_region"]
+        values["hasRegion"] = protocol == "acp" and st.get("regionCode") is not None
         values["cfg_restart"] = True
         return values, errors
 
@@ -370,6 +388,9 @@ class Plugin(indigo.PluginBase):
             want = values_dict.get("cfg_wifi", "on") == "on"
             if want != bool(st.get("onOffState")):
                 changes["wifi"] = want
+        region = values_dict.get("cfg_region", "keep")
+        if region not in ("keep", "", values_dict.get("cfg_regionCurrent", "")):
+            changes["region"] = int(region)
         airplay = (values_dict.get("cfg_airplayName") or "").strip()
         if airplay and airplay != (st.get("airplayName") or ""):
             changes["airplayName"] = airplay
@@ -412,7 +433,10 @@ class Plugin(indigo.PluginBase):
             if "name" in changes:
                 acp_settings.write_verified(client, {"syNm": changes["name"].encode("utf-8")}, state_dir, host, "cfg-name")
             if "airplayName" in changes:
-                acp_settings.write_verified(client, {"auNN": changes["airplayName"].encode("utf-8")}, state_dir, host, "cfg-airplay")
+                acp_settings.write_verified(client, {"auNN": changes["airplayName"].encode("utf-8")}, state_dir, host,
+                                            "cfg-airplay", optional=("auNN",))
+            if "region" in changes:
+                acp_settings.write_verified(client, {"syRe": changes["region"].to_bytes(4, "big")}, state_dir, host, "cfg-region")
             info = wifi_ops.wifi_info(client)
             fields = []
             for i in range(len(info)):

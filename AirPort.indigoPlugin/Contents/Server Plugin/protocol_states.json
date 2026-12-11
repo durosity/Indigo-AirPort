@@ -30,6 +30,8 @@
   "radio2_network",
   "radio2_state",
   "radioCount",
+  "region",
+  "regionCode",
   "router",
   "serialNumber",
   "status",

@@ -622,6 +622,22 @@
             </Field>
         </ConfigUI>
     </Action>
+    <Action id="setRegion" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
+        <Name>Set Wi-Fi Region</Name>
+        <CallbackMethod>action_set_region</CallbackMethod>
+        <ConfigUI>
+            <Field id="region" type="menu" defaultValue="">
+                <Label>Region:</Label>
+                <List class="self" method="region_list" dynamicReload="true"/>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+            <Field id="note" type="label" fontSize="small" alignWithControl="true">
+                <Label>Sets which Wi-Fi channels and power levels are allowed. Takes effect after a restart. A base station may refuse regions outside its own regulatory group.</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
     <Action id="setAirPlayName">
         <Name>Set AirPlay Name</Name>
         <CallbackMethod>action_set_airplay_name</CallbackMethod>

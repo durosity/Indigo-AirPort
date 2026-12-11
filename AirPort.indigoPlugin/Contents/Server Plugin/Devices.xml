@@ -90,6 +90,12 @@
             <Field id="cfg_airplayName" type="textfield" defaultValue="" visibleBindingId="hasAirPlay" visibleBindingValue="true">
                 <Label>AirPlay speaker name:</Label>
             </Field>
+            <Field id="hasRegion" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_regionCurrent" type="textfield" hidden="true" defaultValue=""/>
+            <Field id="cfg_region" type="menu" defaultValue="keep" visibleBindingId="hasRegion" visibleBindingValue="true">
+                <Label>Wi-Fi region:</Label>
+                <List class="self" method="region_list" dynamicReload="true"/>
+            </Field>
             <Field id="cfg_restart" type="checkbox" defaultValue="true">
                 <Label>Restart to apply changes:</Label>
             </Field>
@@ -401,6 +407,16 @@
                 <ValueType>String</ValueType>
                 <TriggerLabel>USB Devices</TriggerLabel>
                 <ControlPageLabel>USB Devices</ControlPageLabel>
+            </State>
+            <State id="region">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wi-Fi Region</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Region</ControlPageLabel>
+            </State>
+            <State id="regionCode">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>Wi-Fi Region Code</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Region Code</ControlPageLabel>
             </State>
         </States>
     </Device>
@@ -494,6 +510,12 @@
             <Field id="cfg_airplayName" type="textfield" defaultValue="" visibleBindingId="hasAirPlay" visibleBindingValue="true">
                 <Label>AirPlay speaker name:</Label>
             </Field>
+            <Field id="hasRegion" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_regionCurrent" type="textfield" hidden="true" defaultValue=""/>
+            <Field id="cfg_region" type="menu" defaultValue="keep" visibleBindingId="hasRegion" visibleBindingValue="true">
+                <Label>Wi-Fi region:</Label>
+                <List class="self" method="region_list" dynamicReload="true"/>
+            </Field>
             <Field id="cfg_restart" type="checkbox" defaultValue="true">
                 <Label>Restart to apply changes:</Label>
             </Field>
@@ -806,6 +828,16 @@
                 <TriggerLabel>USB Devices</TriggerLabel>
                 <ControlPageLabel>USB Devices</ControlPageLabel>
             </State>
+            <State id="region">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wi-Fi Region</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Region</ControlPageLabel>
+            </State>
+            <State id="regionCode">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>Wi-Fi Region Code</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Region Code</ControlPageLabel>
+            </State>
         </States>
     </Device>
     <Device type="relay" id="airportTimeCapsule">
@@ -897,6 +929,12 @@
             </Field>
             <Field id="cfg_airplayName" type="textfield" defaultValue="" visibleBindingId="hasAirPlay" visibleBindingValue="true">
                 <Label>AirPlay speaker name:</Label>
+            </Field>
+            <Field id="hasRegion" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_regionCurrent" type="textfield" hidden="true" defaultValue=""/>
+            <Field id="cfg_region" type="menu" defaultValue="keep" visibleBindingId="hasRegion" visibleBindingValue="true">
+                <Label>Wi-Fi region:</Label>
+                <List class="self" method="region_list" dynamicReload="true"/>
             </Field>
             <Field id="cfg_restart" type="checkbox" defaultValue="true">
                 <Label>Restart to apply changes:</Label>
@@ -1120,6 +1158,16 @@
                 <TriggerLabel>Disk Security</TriggerLabel>
                 <ControlPageLabel>Disk Security</ControlPageLabel>
             </State>
+            <State id="region">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Wi-Fi Region</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Region</ControlPageLabel>
+            </State>
+            <State id="regionCode">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>Wi-Fi Region Code</TriggerLabel>
+                <ControlPageLabel>Wi-Fi Region Code</ControlPageLabel>
+            </State>
         </States>
     </Device>
     <Device type="custom" id="airportStation">
@@ -1184,6 +1232,12 @@
             </Field>
             <Field id="cfg_airplayName" type="textfield" defaultValue="" visibleBindingId="hasAirPlay" visibleBindingValue="true">
                 <Label>AirPlay speaker name:</Label>
+            </Field>
+            <Field id="hasRegion" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_regionCurrent" type="textfield" hidden="true" defaultValue=""/>
+            <Field id="cfg_region" type="menu" defaultValue="keep" visibleBindingId="hasRegion" visibleBindingValue="true">
+                <Label>Wi-Fi region:</Label>
+                <List class="self" method="region_list" dynamicReload="true"/>
             </Field>
             <Field id="cfg_restart" type="checkbox" defaultValue="true">
                 <Label>Restart to apply changes:</Label>
