@@ -50,22 +50,26 @@
             <Field id="hasAirPlay" type="checkbox" hidden="true" defaultValue="false"/>
             <Field id="canWifiOff" type="checkbox" hidden="true" defaultValue="false"/>
             <Field id="isSecured" type="checkbox" hidden="true" defaultValue="false"/>
-            <Field id="cfg_name" type="textfield" defaultValue="">
+            <Field id="cfgReady" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfgNotReady" type="label" fontColor="red" visibleBindingId="cfgReady" visibleBindingValue="false">
+                <Label>Save the admin password first. These settings become available once the plugin has logged in and read the base station (reopen this window after the next poll).</Label>
+            </Field>
+            <Field id="cfg_name" type="textfield" defaultValue="" enabledBindingId="cfgReady">
                 <Label>Base station name:</Label>
             </Field>
-            <Field id="cfg_wifi" type="menu" defaultValue="on" visibleBindingId="canWifiOff" visibleBindingValue="true">
+            <Field id="cfg_wifi" type="menu" defaultValue="on" visibleBindingId="canWifiOff" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>Wi-Fi:</Label>
                 <List>
                     <Option value="on">On</Option>
                     <Option value="off">Off</Option>
                 </List>
             </Field>
-            <Field id="cfg_network" type="textfield" defaultValue="">
+            <Field id="cfg_network" type="textfield" defaultValue="" enabledBindingId="cfgReady">
                 <Label>Wi-Fi network name:</Label>
             </Field>
             <Field id="canSecure" type="checkbox" hidden="true" defaultValue="false"/>
             <Field id="cfg_securityCurrent" type="textfield" hidden="true" defaultValue=""/>
-            <Field id="cfg_security" type="menu" defaultValue="keep" visibleBindingId="canSecure" visibleBindingValue="true">
+            <Field id="cfg_security" type="menu" defaultValue="keep" visibleBindingId="canSecure" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>Wi-Fi security:</Label>
                 <List>
                     <Option value="keep">(leave as it is)</Option>
@@ -75,28 +79,28 @@
                     <Option value="0">None (open)</Option>
                 </List>
             </Field>
-            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="canSecure" visibleBindingValue="true">
+            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="canSecure" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>New Wi-Fi password:</Label>
             </Field>
-            <Field id="cfg_channel1" type="textfield" defaultValue="">
+            <Field id="cfg_channel1" type="textfield" defaultValue="" enabledBindingId="cfgReady">
                 <Label>Channel (radio 1):</Label>
             </Field>
-            <Field id="cfg_channel2" type="textfield" defaultValue="" visibleBindingId="hasRadio2" visibleBindingValue="true">
+            <Field id="cfg_channel2" type="textfield" defaultValue="" visibleBindingId="hasRadio2" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>Channel (radio 2):</Label>
             </Field>
             <Field id="cfg_channelNote" type="label" fontSize="small" alignWithControl="true">
                 <Label>Channel 0 = automatic. Leave the Wi-Fi password blank to keep the current one (it is never stored in Indigo).</Label>
             </Field>
-            <Field id="cfg_airplayName" type="textfield" defaultValue="" visibleBindingId="hasAirPlay" visibleBindingValue="true">
+            <Field id="cfg_airplayName" type="textfield" defaultValue="" visibleBindingId="hasAirPlay" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>AirPlay speaker name:</Label>
             </Field>
             <Field id="hasRegion" type="checkbox" hidden="true" defaultValue="false"/>
             <Field id="cfg_regionCurrent" type="textfield" hidden="true" defaultValue=""/>
-            <Field id="cfg_region" type="menu" defaultValue="keep" visibleBindingId="hasRegion" visibleBindingValue="true">
+            <Field id="cfg_region" type="menu" defaultValue="keep" visibleBindingId="hasRegion" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>Wi-Fi region:</Label>
                 <List class="self" method="region_list" dynamicReload="true"/>
             </Field>
-            <Field id="cfg_restart" type="checkbox" defaultValue="true">
+            <Field id="cfg_restart" type="checkbox" defaultValue="true" enabledBindingId="cfgReady">
                 <Label>Restart to apply changes:</Label>
             </Field>
             <Field id="SupportsOnState" type="checkbox" defaultValue="true" hidden="true"/>
@@ -470,22 +474,26 @@
             <Field id="hasAirPlay" type="checkbox" hidden="true" defaultValue="false"/>
             <Field id="canWifiOff" type="checkbox" hidden="true" defaultValue="false"/>
             <Field id="isSecured" type="checkbox" hidden="true" defaultValue="false"/>
-            <Field id="cfg_name" type="textfield" defaultValue="">
+            <Field id="cfgReady" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfgNotReady" type="label" fontColor="red" visibleBindingId="cfgReady" visibleBindingValue="false">
+                <Label>Save the admin password first. These settings become available once the plugin has logged in and read the base station (reopen this window after the next poll).</Label>
+            </Field>
+            <Field id="cfg_name" type="textfield" defaultValue="" enabledBindingId="cfgReady">
                 <Label>Base station name:</Label>
             </Field>
-            <Field id="cfg_wifi" type="menu" defaultValue="on" visibleBindingId="canWifiOff" visibleBindingValue="true">
+            <Field id="cfg_wifi" type="menu" defaultValue="on" visibleBindingId="canWifiOff" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>Wi-Fi:</Label>
                 <List>
                     <Option value="on">On</Option>
                     <Option value="off">Off</Option>
                 </List>
             </Field>
-            <Field id="cfg_network" type="textfield" defaultValue="">
+            <Field id="cfg_network" type="textfield" defaultValue="" enabledBindingId="cfgReady">
                 <Label>Wi-Fi network name:</Label>
             </Field>
             <Field id="canSecure" type="checkbox" hidden="true" defaultValue="false"/>
             <Field id="cfg_securityCurrent" type="textfield" hidden="true" defaultValue=""/>
-            <Field id="cfg_security" type="menu" defaultValue="keep" visibleBindingId="canSecure" visibleBindingValue="true">
+            <Field id="cfg_security" type="menu" defaultValue="keep" visibleBindingId="canSecure" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>Wi-Fi security:</Label>
                 <List>
                     <Option value="keep">(leave as it is)</Option>
@@ -495,28 +503,28 @@
                     <Option value="0">None (open)</Option>
                 </List>
             </Field>
-            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="canSecure" visibleBindingValue="true">
+            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="canSecure" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>New Wi-Fi password:</Label>
             </Field>
-            <Field id="cfg_channel1" type="textfield" defaultValue="">
+            <Field id="cfg_channel1" type="textfield" defaultValue="" enabledBindingId="cfgReady">
                 <Label>Channel (radio 1):</Label>
             </Field>
-            <Field id="cfg_channel2" type="textfield" defaultValue="" visibleBindingId="hasRadio2" visibleBindingValue="true">
+            <Field id="cfg_channel2" type="textfield" defaultValue="" visibleBindingId="hasRadio2" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>Channel (radio 2):</Label>
             </Field>
             <Field id="cfg_channelNote" type="label" fontSize="small" alignWithControl="true">
                 <Label>Channel 0 = automatic. Leave the Wi-Fi password blank to keep the current one (it is never stored in Indigo).</Label>
             </Field>
-            <Field id="cfg_airplayName" type="textfield" defaultValue="" visibleBindingId="hasAirPlay" visibleBindingValue="true">
+            <Field id="cfg_airplayName" type="textfield" defaultValue="" visibleBindingId="hasAirPlay" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>AirPlay speaker name:</Label>
             </Field>
             <Field id="hasRegion" type="checkbox" hidden="true" defaultValue="false"/>
             <Field id="cfg_regionCurrent" type="textfield" hidden="true" defaultValue=""/>
-            <Field id="cfg_region" type="menu" defaultValue="keep" visibleBindingId="hasRegion" visibleBindingValue="true">
+            <Field id="cfg_region" type="menu" defaultValue="keep" visibleBindingId="hasRegion" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>Wi-Fi region:</Label>
                 <List class="self" method="region_list" dynamicReload="true"/>
             </Field>
-            <Field id="cfg_restart" type="checkbox" defaultValue="true">
+            <Field id="cfg_restart" type="checkbox" defaultValue="true" enabledBindingId="cfgReady">
                 <Label>Restart to apply changes:</Label>
             </Field>
             <Field id="SupportsOnState" type="checkbox" defaultValue="true" hidden="true"/>
@@ -890,22 +898,26 @@
             <Field id="hasAirPlay" type="checkbox" hidden="true" defaultValue="false"/>
             <Field id="canWifiOff" type="checkbox" hidden="true" defaultValue="false"/>
             <Field id="isSecured" type="checkbox" hidden="true" defaultValue="false"/>
-            <Field id="cfg_name" type="textfield" defaultValue="">
+            <Field id="cfgReady" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfgNotReady" type="label" fontColor="red" visibleBindingId="cfgReady" visibleBindingValue="false">
+                <Label>Save the admin password first. These settings become available once the plugin has logged in and read the base station (reopen this window after the next poll).</Label>
+            </Field>
+            <Field id="cfg_name" type="textfield" defaultValue="" enabledBindingId="cfgReady">
                 <Label>Base station name:</Label>
             </Field>
-            <Field id="cfg_wifi" type="menu" defaultValue="on" visibleBindingId="canWifiOff" visibleBindingValue="true">
+            <Field id="cfg_wifi" type="menu" defaultValue="on" visibleBindingId="canWifiOff" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>Wi-Fi:</Label>
                 <List>
                     <Option value="on">On</Option>
                     <Option value="off">Off</Option>
                 </List>
             </Field>
-            <Field id="cfg_network" type="textfield" defaultValue="">
+            <Field id="cfg_network" type="textfield" defaultValue="" enabledBindingId="cfgReady">
                 <Label>Wi-Fi network name:</Label>
             </Field>
             <Field id="canSecure" type="checkbox" hidden="true" defaultValue="false"/>
             <Field id="cfg_securityCurrent" type="textfield" hidden="true" defaultValue=""/>
-            <Field id="cfg_security" type="menu" defaultValue="keep" visibleBindingId="canSecure" visibleBindingValue="true">
+            <Field id="cfg_security" type="menu" defaultValue="keep" visibleBindingId="canSecure" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>Wi-Fi security:</Label>
                 <List>
                     <Option value="keep">(leave as it is)</Option>
@@ -915,28 +927,28 @@
                     <Option value="0">None (open)</Option>
                 </List>
             </Field>
-            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="canSecure" visibleBindingValue="true">
+            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="canSecure" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>New Wi-Fi password:</Label>
             </Field>
-            <Field id="cfg_channel1" type="textfield" defaultValue="">
+            <Field id="cfg_channel1" type="textfield" defaultValue="" enabledBindingId="cfgReady">
                 <Label>Channel (radio 1):</Label>
             </Field>
-            <Field id="cfg_channel2" type="textfield" defaultValue="" visibleBindingId="hasRadio2" visibleBindingValue="true">
+            <Field id="cfg_channel2" type="textfield" defaultValue="" visibleBindingId="hasRadio2" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>Channel (radio 2):</Label>
             </Field>
             <Field id="cfg_channelNote" type="label" fontSize="small" alignWithControl="true">
                 <Label>Channel 0 = automatic. Leave the Wi-Fi password blank to keep the current one (it is never stored in Indigo).</Label>
             </Field>
-            <Field id="cfg_airplayName" type="textfield" defaultValue="" visibleBindingId="hasAirPlay" visibleBindingValue="true">
+            <Field id="cfg_airplayName" type="textfield" defaultValue="" visibleBindingId="hasAirPlay" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>AirPlay speaker name:</Label>
             </Field>
             <Field id="hasRegion" type="checkbox" hidden="true" defaultValue="false"/>
             <Field id="cfg_regionCurrent" type="textfield" hidden="true" defaultValue=""/>
-            <Field id="cfg_region" type="menu" defaultValue="keep" visibleBindingId="hasRegion" visibleBindingValue="true">
+            <Field id="cfg_region" type="menu" defaultValue="keep" visibleBindingId="hasRegion" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>Wi-Fi region:</Label>
                 <List class="self" method="region_list" dynamicReload="true"/>
             </Field>
-            <Field id="cfg_restart" type="checkbox" defaultValue="true">
+            <Field id="cfg_restart" type="checkbox" defaultValue="true" enabledBindingId="cfgReady">
                 <Label>Restart to apply changes:</Label>
             </Field>
             <Field id="SupportsOnState" type="checkbox" defaultValue="true" hidden="true"/>
@@ -1193,22 +1205,26 @@
             <Field id="hasAirPlay" type="checkbox" hidden="true" defaultValue="false"/>
             <Field id="canWifiOff" type="checkbox" hidden="true" defaultValue="false"/>
             <Field id="isSecured" type="checkbox" hidden="true" defaultValue="false"/>
-            <Field id="cfg_name" type="textfield" defaultValue="">
+            <Field id="cfgReady" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfgNotReady" type="label" fontColor="red" visibleBindingId="cfgReady" visibleBindingValue="false">
+                <Label>Save the admin password first. These settings become available once the plugin has logged in and read the base station (reopen this window after the next poll).</Label>
+            </Field>
+            <Field id="cfg_name" type="textfield" defaultValue="" enabledBindingId="cfgReady">
                 <Label>Base station name:</Label>
             </Field>
-            <Field id="cfg_wifi" type="menu" defaultValue="on" visibleBindingId="canWifiOff" visibleBindingValue="true">
+            <Field id="cfg_wifi" type="menu" defaultValue="on" visibleBindingId="canWifiOff" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>Wi-Fi:</Label>
                 <List>
                     <Option value="on">On</Option>
                     <Option value="off">Off</Option>
                 </List>
             </Field>
-            <Field id="cfg_network" type="textfield" defaultValue="">
+            <Field id="cfg_network" type="textfield" defaultValue="" enabledBindingId="cfgReady">
                 <Label>Wi-Fi network name:</Label>
             </Field>
             <Field id="canSecure" type="checkbox" hidden="true" defaultValue="false"/>
             <Field id="cfg_securityCurrent" type="textfield" hidden="true" defaultValue=""/>
-            <Field id="cfg_security" type="menu" defaultValue="keep" visibleBindingId="canSecure" visibleBindingValue="true">
+            <Field id="cfg_security" type="menu" defaultValue="keep" visibleBindingId="canSecure" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>Wi-Fi security:</Label>
                 <List>
                     <Option value="keep">(leave as it is)</Option>
@@ -1218,28 +1234,28 @@
                     <Option value="0">None (open)</Option>
                 </List>
             </Field>
-            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="canSecure" visibleBindingValue="true">
+            <Field id="cfg_wifiPassword" type="textfield" secure="true" defaultValue="" visibleBindingId="canSecure" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>New Wi-Fi password:</Label>
             </Field>
-            <Field id="cfg_channel1" type="textfield" defaultValue="">
+            <Field id="cfg_channel1" type="textfield" defaultValue="" enabledBindingId="cfgReady">
                 <Label>Channel (radio 1):</Label>
             </Field>
-            <Field id="cfg_channel2" type="textfield" defaultValue="" visibleBindingId="hasRadio2" visibleBindingValue="true">
+            <Field id="cfg_channel2" type="textfield" defaultValue="" visibleBindingId="hasRadio2" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>Channel (radio 2):</Label>
             </Field>
             <Field id="cfg_channelNote" type="label" fontSize="small" alignWithControl="true">
                 <Label>Channel 0 = automatic. Leave the Wi-Fi password blank to keep the current one (it is never stored in Indigo).</Label>
             </Field>
-            <Field id="cfg_airplayName" type="textfield" defaultValue="" visibleBindingId="hasAirPlay" visibleBindingValue="true">
+            <Field id="cfg_airplayName" type="textfield" defaultValue="" visibleBindingId="hasAirPlay" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>AirPlay speaker name:</Label>
             </Field>
             <Field id="hasRegion" type="checkbox" hidden="true" defaultValue="false"/>
             <Field id="cfg_regionCurrent" type="textfield" hidden="true" defaultValue=""/>
-            <Field id="cfg_region" type="menu" defaultValue="keep" visibleBindingId="hasRegion" visibleBindingValue="true">
+            <Field id="cfg_region" type="menu" defaultValue="keep" visibleBindingId="hasRegion" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>Wi-Fi region:</Label>
                 <List class="self" method="region_list" dynamicReload="true"/>
             </Field>
-            <Field id="cfg_restart" type="checkbox" defaultValue="true">
+            <Field id="cfg_restart" type="checkbox" defaultValue="true" enabledBindingId="cfgReady">
                 <Label>Restart to apply changes:</Label>
             </Field>
         </ConfigUI>

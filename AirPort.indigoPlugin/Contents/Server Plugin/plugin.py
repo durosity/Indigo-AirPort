@@ -258,7 +258,7 @@ class Plugin(indigo.PluginBase):
         if errors:
             return False, values_dict, errors
         values_dict["address"] = values_dict["address"].strip()
-        if dev_id and "cfg_name" in values_dict:
+        if dev_id and "cfg_name" in values_dict and values_dict.get("cfgReady"):
             changes, problem = self._pending_config(values_dict, dev_id)
             if problem:
                 errors["cfg_name"] = problem
@@ -319,6 +319,9 @@ class Plugin(indigo.PluginBase):
             dev = None
         st = dev.states if dev is not None else {}
         protocol = plugin_props.get("protocol") or (protocol_of(dev) if dev is not None else "acp")
+        # settings are only offered once a login has read the unit (not read-only SNMP, not a wrong password)
+        values["cfgReady"] = bool(plugin_props.get("password")) and st.get("status") == "online" and (
+            st.get("credentialStatus", "ok") == "ok")
         values["cfg_name"] = st.get("name", "") or ""
         if protocol == "acp":
             values["cfg_network"] = st.get("radio1_network", "") or ""
