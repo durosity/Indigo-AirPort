@@ -207,7 +207,7 @@ back), name/contact/location/network/channel writes applied after a restart (a f
 needs `raCA` = 0), and WPA2 via `raWM`/`raCr`/`raWE` (a phone joined with the password). It
 adds USB printer fields (`USBi` describes what is plugged in, `USBs`, `USBo`, `usbF`) and has
 no AirTunes settings. With automatic channel on it reports channel 1 while the radio is off;
-its status light setting (`leAc`) reads 0, a value the later models don't use.
+its status light setting (`leAc`) reads 0: this model has no status light option at all (AirPort Utility 5.6 offers none), so the value means nothing. On the 802.11g Express, as on the 802.11n models, 1 = always on and 2 = flash on activity (verified with AirPort Utility 5.6 and by writing it back).
 
 **MAC address access control on the 802.11g models** (verified on the AirPort Express 802.11g,
 A1088, firmware 6.3, against AirPort Utility 5.6's "Access Control → Local" and with a phone):

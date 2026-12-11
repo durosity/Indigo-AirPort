@@ -272,7 +272,10 @@ def read_states(client):
     if isinstance(v.get("syUT"), int):
         s["uptimeSeconds"] = v["syUT"]
     if isinstance(v.get("leAc"), int):
-        s["statusLight"] = {1: "always on", 2: "flash on activity"}.get(v["leAc"], "mode %d" % v["leAc"])
+        # the 802.11g Extreme (product 3) has no status light option at all (AirPort Utility 5.6 shows none);
+        # it reports 0, which means nothing there
+        if v.get("syAP") != 3:
+            s["statusLight"] = {1: "always on", 2: "flash on activity"}.get(v["leAc"], "mode %d" % v["leAc"])
     if isinstance(v.get("raMd"), int):
         s["phyMode"] = {1: "802.11b only", 2: "802.11b/g", 3: "802.11g only"}.get(v["raMd"], "mode %d" % v["raMd"])
     if isinstance(v.get("raPo"), int):
