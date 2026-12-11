@@ -160,6 +160,14 @@ speaker settings `auNN`/`auRR`. Its Wi-Fi security uses the same scheme as the 8
 WPA key PBKDF2-HMAC-SHA1(password, network name, 4096, 32), both sent obfuscated. Unlike the Snow, writing `raSt` = 3 and restarting **turns
 the Wi-Fi off** (its network disappeared from a Wi-Fi scan), and 0 turns it back on.
 
+**AirPort Extreme 802.11g** (A1034, product ID 3, firmware 5.7, **verified**) behaves the same
+way: 185 readable properties, Wi-Fi off/on via `raSt` (network gone from a Wi-Fi scan, then
+back), name/contact/location/network/channel writes applied after a restart (a fixed channel
+needs `raCA` = 0), and WPA2 via `raWM`/`raCr`/`raWE` (a phone joined with the password). It
+adds USB printer fields (`USBi` describes what is plugged in, `USBs`, `USBo`, `usbF`) and has
+no AirTunes settings. With automatic channel on it reports channel 1 while the radio is off;
+its status light setting (`leAc`) reads 0, a value the later models don't use.
+
 The Snow also answers SNMPv1, but only with its password as the community (not `public`),
 describing itself as "Base Station V3.81 Compatible". It offers MIB-II (interfaces and
 counters, routing, ARP) and a Lucent/Karlnet section (`1.3.6.1.4.1.731.100`) from its
