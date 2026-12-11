@@ -269,6 +269,9 @@ class Plugin(indigo.PluginBase):
         if allowed:
             # family types hold every protocol's states; show only the ones this unit can fill
             state_list = [st for st in state_list if st.get("Key") in allowed or st.get("Key") == "onOffState"]
+        if dev.deviceTypeId in FAMILY_TYPES and dev.deviceTypeId != EXPRESS_TYPE:
+            # only the AirPort Express plays audio (AirTunes / AirPlay)
+            state_list = [st for st in state_list if st.get("Key") not in ("airplayName", "airplayEnabled", "airplayPasswordSet")]
         try:
             extras = json.loads(dev.pluginProps.get("extraStates", "[]"))
         except ValueError:
