@@ -418,6 +418,59 @@ class Plugin(indigo.PluginBase):
                                "port-mapping", "port mappings (removed %s)" % p.get("description", ""),
                                bool(p.get("restart", True)))
 
+    def action_v1_access_control(self, plugin_action, dev):
+        """MAC address access control on the 802.11g models (ACP v1)."""
+        from airport_acp.v1 import ACPv1Client, acl_entries, acl_table, write_verified as v1_write
+        if protocol_of(dev) != "v1":
+            self.logger.error('"%s": this action is for the 802.11g AirPort Express and Extreme' % dev.name)
+            return
+        if not dev.pluginProps.get("password"):
+            self.logger.error('"%s": no admin password set' % dev.name)
+            return
+        p = plugin_action.props
+        op = p.get("operation", "add")
+        mac = (p.get("macRemove" if op == "remove" else "mac") or "").strip().lower().replace("-", ":")
+        if op in ("add", "remove") and not re.fullmatch(r"([0-9a-f]{2}:){5}[0-9a-f]{2}", mac):
+            self.logger.error('"%s": not a MAC address: %s' % (dev.name, p.get("mac")))
+            return
+        with self.locks.setdefault(dev.id, threading.Lock()):
+            try:
+                client = ACPv1Client(dev.pluginProps.get("address", ""), dev.pluginProps.get("password"))
+                current = client.get_raw(["acTa", "acEn"])
+                entries = acl_entries(current.get("acTa"))
+                writes = {}
+                if op == "add":
+                    entries = [e for e in entries if e[0] != mac] + [(mac, (p.get("description") or "").strip())]
+                    writes["acTa"] = acl_table(entries)
+                    if p.get("enable", True):
+                        writes["acEn"] = b"\x01"
+                elif op == "remove":
+                    entries = [e for e in entries if e[0] != mac]
+                    writes["acTa"] = acl_table(entries)
+                elif op == "on":
+                    if not entries:
+                        self.logger.error('"%s": add at least one device before turning access control on, '
+                                          'or nothing could join' % dev.name)
+                        return
+                    writes["acEn"] = b"\x01"
+                elif op == "off":
+                    writes["acEn"] = b"\x00"
+                for code, value in writes.items():          # one property per connection
+                    v1_write(client, {code: value}, self._backup_dir(), str(dev.id), "access-control")
+                if op == "add" and writes.get("acEn") == b"\x01" and len(entries) == 1:
+                    self.logger.warning('"%s": access control is on, so only %s can join now' % (dev.name, mac))
+                if p.get("restart", True):
+                    client.set_raw({}, reboot=True)
+            except (ACPError, OSError, ValueError) as err:
+                self.logger.error('"%s": could not change access control: %s' % (dev.name, err))
+                return
+        self.logger.info('"%s": access control %s (verified)%s' % (
+            dev.name, {"add": "entry for %s added" % mac, "remove": "entry for %s removed" % mac,
+                       "on": "turned on", "off": "turned off"}[op],
+            "; restarting to apply" if p.get("restart", True) else "; applies when the base station next restarts"))
+        if p.get("restart", True):
+            self._mark_restarting(dev)
+
     def action_set_setup_over_wan(self, plugin_action, dev):
         allow = plugin_action.props.get("allow", "on") == "on"
         if not allow:

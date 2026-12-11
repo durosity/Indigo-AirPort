@@ -97,6 +97,8 @@
   "ipAddress",
   "lastUpdate",
   "location",
+  "macAccessControl",
+  "macAccessList",
   "macAddress",
   "name",
   "natEnabled",

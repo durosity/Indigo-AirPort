@@ -472,6 +472,16 @@
                 <TriggerLabel>Setup over WAN Allowed</TriggerLabel>
                 <ControlPageLabel>Setup over WAN Allowed</ControlPageLabel>
             </State>
+            <State id="macAccessControl">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>MAC Access Control</TriggerLabel>
+                <ControlPageLabel>MAC Access Control</ControlPageLabel>
+            </State>
+            <State id="macAccessList">
+                <ValueType>String</ValueType>
+                <TriggerLabel>MAC Access List</TriggerLabel>
+                <ControlPageLabel>MAC Access List</ControlPageLabel>
+            </State>
         </States>
     </Device>
     <Device type="relay" id="airportExpress">
@@ -945,6 +955,16 @@
                 <ValueType>Boolean</ValueType>
                 <TriggerLabel>Setup over WAN Allowed</TriggerLabel>
                 <ControlPageLabel>Setup over WAN Allowed</ControlPageLabel>
+            </State>
+            <State id="macAccessControl">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>MAC Access Control</TriggerLabel>
+                <ControlPageLabel>MAC Access Control</ControlPageLabel>
+            </State>
+            <State id="macAccessList">
+                <ValueType>String</ValueType>
+                <TriggerLabel>MAC Access List</TriggerLabel>
+                <ControlPageLabel>MAC Access List</ControlPageLabel>
             </State>
         </States>
     </Device>

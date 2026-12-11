@@ -209,6 +209,14 @@ adds USB printer fields (`USBi` describes what is plugged in, `USBs`, `USBo`, `u
 no AirTunes settings. With automatic channel on it reports channel 1 while the radio is off;
 its status light setting (`leAc`) reads 0, a value the later models don't use.
 
+**MAC address access control on the 802.11g models** (verified on the AirPort Express 802.11g,
+A1088, firmware 6.3, against AirPort Utility 5.6's "Access Control → Local" and with a phone):
+`acEn` 1 turns it on; `acTa` is the list: a 16-byte header with the entry count (big-endian u32)
+at offset 4, then one 40-byte entry per device: the 6-byte MAC address followed by a
+zero-padded description. It is a plain allow-list (no times). After a restart, a device not on
+the list can't join and a listed one can. A write with the count missing is ignored (the unit
+keeps the old list), which is why guessing the layout failed. "RADIUS" is the alternative mode.
+
 The Snow also answers SNMPv1, but only with its password as the community (not `public`),
 describing itself as "Base Station V3.81 Compatible". It offers MIB-II (interfaces and
 counters, routing, ARP) and a Lucent/Karlnet section (`1.3.6.1.4.1.731.100`) from its

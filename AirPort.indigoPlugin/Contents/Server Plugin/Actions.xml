@@ -807,6 +807,39 @@
             </Field>
         </ConfigUI>
     </Action>
+    <Action id="v1AccessControl" deviceFilter="self.airportExpress,self.airportExtreme">
+        <Name>MAC Address Access Control (802.11g models)</Name>
+        <CallbackMethod>action_v1_access_control</CallbackMethod>
+        <ConfigUI>
+            <Field id="operation" type="menu" defaultValue="add">
+                <Label>Action:</Label>
+                <List>
+                    <Option value="add">Allow a device</Option>
+                    <Option value="remove">Remove a device</Option>
+                    <Option value="on">Turn access control on</Option>
+                    <Option value="off">Turn access control off</Option>
+                </List>
+            </Field>
+            <Field id="mac" type="textfield" defaultValue="" visibleBindingId="operation" visibleBindingValue="add">
+                <Label>MAC address:</Label>
+            </Field>
+            <Field id="macRemove" type="textfield" defaultValue="" visibleBindingId="operation" visibleBindingValue="remove">
+                <Label>MAC address:</Label>
+            </Field>
+            <Field id="description" type="textfield" defaultValue="" visibleBindingId="operation" visibleBindingValue="add">
+                <Label>Description:</Label>
+            </Field>
+            <Field id="enable" type="checkbox" defaultValue="true" visibleBindingId="operation" visibleBindingValue="add">
+                <Label>Turn access control on:</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+            <Field id="note" type="label" fontSize="small" alignWithControl="true">
+                <Label>The 802.11g models keep a simple allow-list (no times). With access control on, only listed devices can join, after a restart. For the 802.11n/ac models use Timed Access Control.</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
     <Action id="setSetupOverWan" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Set Setup over WAN</Name>
         <CallbackMethod>action_set_setup_over_wan</CallbackMethod>

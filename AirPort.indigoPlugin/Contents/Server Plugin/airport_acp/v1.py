@@ -82,6 +82,8 @@ TAGS = {
     "raPo": ("uint", False, "Transmit power (%)"),
     "raCA": ("uint", False, "Automatic channel"),
     "USBi": ("str", False, "USB devices"),
+    "acEn": ("uint", False, "MAC address access control"),
+    "acTa": ("hex", False, "MAC address access control list"),
     "auNN": ("str", False, "AirTunes speaker name"),
     "auRR": ("uint", False, "AirTunes on"),
     "slCl": ("ip", False, "Syslog destination"),
@@ -248,6 +250,14 @@ def read_states(client):
         s["channelMode"] = "automatic" if v["raCA"] else "fixed"
     if v.get("USBi"):
         s["usbDevices"] = v["USBi"]
+    if isinstance(v.get("acEn"), int):
+        s["macAccessControl"] = bool(v["acEn"])
+    if isinstance(v.get("acTa"), str):
+        try:
+            entries = acl_entries(bytes.fromhex(v["acTa"]))
+            s["macAccessList"] = "; ".join("%s %s" % (name, mac) for mac, name in entries) or "none"
+        except ValueError:
+            pass
     if isinstance(v.get("raWM"), str) and v["raWM"]:
         try:
             mode = int(v["raWM"], 16)
@@ -361,3 +371,33 @@ def write_verified(client, values, state_dir, host_id, label, reboot=False):
         client.set_raw({}, reboot=True)
         result["rebooted"] = True
     return result
+
+
+# ---------------------------------------------------------------- MAC address access control
+# acEn: access control on (1) / off (0); acTa: the list. Verified on an AirPort Express 802.11g
+# (A1088, 6.3) by comparing against AirPort Utility 5.6 and with a phone: a 16-byte header with
+# the entry count at offset 4, then one 40-byte entry per device (6-byte MAC, then a zero-padded
+# description). Enforced after a restart; a device not on the list can't join.
+
+def acl_entries(raw):
+    raw = raw or b""
+    count = int.from_bytes(raw[4:8], "big") if len(raw) >= 16 else 0
+    out = []
+    for i in range(count):
+        e = raw[16 + i * 40:16 + (i + 1) * 40]
+        if len(e) < 40:
+            break
+        out.append((":".join("%02x" % b for b in e[:6]), e[6:].split(b"\0", 1)[0].decode("mac_roman", "replace")))
+    return out
+
+
+def acl_table(entries):
+    out = bytearray(16)
+    out[4:8] = len(entries).to_bytes(4, "big")
+    for mac, name in entries:
+        e = bytearray(40)
+        e[0:6] = bytes.fromhex(mac.replace(":", "").replace("-", ""))
+        n = (name or "").encode("mac_roman", "replace")[:31]
+        e[6:6 + len(n)] = n
+        out += e
+    return bytes(out)
