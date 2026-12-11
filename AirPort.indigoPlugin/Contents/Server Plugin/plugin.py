@@ -342,9 +342,11 @@ class Plugin(indigo.PluginBase):
         values["hasAirPlay"] = dev is not None and dev.deviceTypeId == EXPRESS_TYPE
         values["cfg_airplayName"] = st.get("airplayName", "") or ""
         values["cfg_wifiPassword"] = ""
-        values["cfg_region"] = str(st.get("regionCode")) if st.get("regionCode") is not None else "keep"
+        # only trust the region once a login has read it (an unread state is 0, which is "United States")
+        known_region = bool(st.get("region"))
+        values["cfg_region"] = str(st.get("regionCode")) if known_region else "keep"
         values["cfg_regionCurrent"] = values["cfg_region"]
-        values["hasRegion"] = protocol == "acp" and st.get("regionCode") is not None
+        values["hasRegion"] = protocol == "acp"
         values["cfg_restart"] = True
         return values, errors
 
