@@ -265,6 +265,7 @@ class Plugin(indigo.PluginBase):
                 return False, values_dict, errors
             self.pending_settings[dev_id] = changes
         values_dict["cfg_wifiPassword"] = ""       # never stored in the device's properties
+        values_dict["cfg_wepKey"] = ""
         return True, values_dict
 
     def getDeviceStateList(self, dev):
@@ -484,6 +485,9 @@ class Plugin(indigo.PluginBase):
         values["hasAirPlay"] = dev is not None and dev.deviceTypeId == EXPRESS_TYPE
         values["cfg_airplayName"] = st.get("airplayName", "") or ""
         values["cfg_wifiPassword"] = ""
+        values["cfg_wepKey"] = ""
+        values["cfg_wepOff"] = False
+        values["isGraphite"] = protocol == "snmp"
         # only trust the region once a login has read it (an unread state is 0, which is "United States")
         known_region = bool(st.get("region"))
         values["cfg_region"] = str(st.get("regionCode")) if known_region else "keep"
@@ -528,6 +532,16 @@ class Plugin(indigo.PluginBase):
                 auto = st.get("channelMode") == "automatic"
                 if (channel == 0 and st.get("channelMode") == "fixed") or (channel and (auto or channel != st.get("channel"))):
                     changes["channel1"] = channel
+        if protocol == "snmp":
+            key = (values_dict.get("cfg_wepKey") or "").strip().replace(":", "").replace(" ", "")
+            if key:
+                if len(key) != 10 or any(c not in "0123456789abcdefABCDEF" for c in key):
+                    return {}, "the WEP key must be 10 hexadecimal digits (0-9, A-F)"
+                if values_dict.get("cfg_wepOff"):
+                    return {}, "enter a WEP key or turn WEP off, not both"
+                changes["wepKey"] = key
+            elif values_dict.get("cfg_wepOff") and st.get("encryption"):
+                changes["wepOff"] = True
         password = values_dict.get("cfg_wifiPassword") or ""
         security = values_dict.get("cfg_security", "keep")
         if security not in ("keep", "") and security != values_dict.get("cfg_securityCurrent", ""):
@@ -678,8 +692,14 @@ class Plugin(indigo.PluginBase):
             values["networkName"] = changes["network"]
         if "channel1" in changes:
             values["channel"] = changes["channel1"]
+        wep = None
+        if "wepKey" in changes:
+            values.update({"encryption": True, "wepKeySelector": 0})
+            wep = {0: changes["wepKey"]}
+        elif changes.get("wepOff"):
+            values["encryption"] = False
         if values:
-            self._graphite_write(dev, values, what="settings from the device window")
+            self._graphite_write(dev, values, wep=wep, what="settings from the device window")
 
     # ------------------------------------------------------------------ diagnostic report
     def diagnostic_device_list(self, filter="", values_dict=None, type_id="", target_id=0):

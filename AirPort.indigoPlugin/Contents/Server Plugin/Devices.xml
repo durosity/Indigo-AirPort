@@ -1415,6 +1415,16 @@
             <Field id="cfg_autoTime" type="checkbox" defaultValue="true" visibleBindingId="hasTime" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>Set time automatically:</Label>
             </Field>
+            <Field id="isGraphite" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_wepKey" type="textfield" secure="true" defaultValue="" visibleBindingId="isGraphite" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>New WEP key:</Label>
+            </Field>
+            <Field id="cfg_wepOff" type="checkbox" defaultValue="false" visibleBindingId="isGraphite" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>Turn WEP off:</Label>
+            </Field>
+            <Field id="wepNote" type="label" fontSize="small" alignWithControl="true" visibleBindingId="isGraphite" visibleBindingValue="true">
+                <Label>The Graphite's only Wi-Fi security is WEP: a key of 10 hexadecimal digits (0-9, A-F), typed on a device to join. Leave blank to keep the current key (it is never stored in Indigo). WEP is weak, and recent macOS and iOS may warn about it.</Label>
+            </Field>
             <Field id="cfg_restart" type="checkbox" defaultValue="true" enabledBindingId="cfgReady">
                 <Label>Restart to apply changes:</Label>
             </Field>
