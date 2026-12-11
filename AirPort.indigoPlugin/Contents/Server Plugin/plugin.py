@@ -181,23 +181,19 @@ class Plugin(indigo.PluginBase):
         lib.setLevel(logging.DEBUG if trace else logging.INFO)
 
     def _load_protocol_states(self):
-        """State ids each protocol can fill, taken from the original per-protocol device types.
-        The family types carry the union, so each device shows only its own protocol's states."""
+        """State ids each protocol can fill (protocol_states.json, kept from the original
+        per-protocol device types). The family types carry the union, so each device shows
+        only its own protocol's states."""
         result = {}
-        paths = [os.path.join(os.getcwd(), "Devices.xml")]
+        paths = [os.path.join(os.getcwd(), "protocol_states.json")]
         if getattr(self, "pluginFolderPath", None):
-            paths.insert(0, os.path.join(self.pluginFolderPath, "Contents", "Server Plugin", "Devices.xml"))
+            paths.insert(0, os.path.join(self.pluginFolderPath, "Contents", "Server Plugin", "protocol_states.json"))
         for path in paths:
             try:
-                root = ET.parse(path).getroot()
-            except Exception:
-                continue
-            for device in root.iter("Device"):
-                protocol = OLD_TYPE_PROTOCOL.get(device.get("id"))
-                if protocol:
-                    result.setdefault(protocol, set()).update(st.get("id") for st in device.iter("State"))
-            if result:
+                result = {k: set(v) for k, v in json.load(open(path)).items()}
                 break
+            except (OSError, ValueError):
+                continue
         # Also allow every state the protocol's reader can set (some, like airplayName or
         # statusLight, are defined by another protocol's type but filled by this one too).
         here = os.path.dirname(paths[-1])

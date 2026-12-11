@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <Actions>
-    <Action id="setRadio" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule,self.airportBaseStation">
+    <Action id="setRadio" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Set Wi-Fi Radio On/Off</Name>
         <CallbackMethod>action_set_radio</CallbackMethod>
         <ConfigUI>
@@ -21,7 +21,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setWifiEarly" deviceFilter="self.airportExpress,self.airportExtreme,self.acpV1BaseStation">
+    <Action id="setWifiEarly" deviceFilter="self.airportExpress,self.airportExtreme">
         <Name>Set Wi-Fi On/Off (early models)</Name>
         <CallbackMethod>action_set_wifi_early</CallbackMethod>
         <ConfigUI>
@@ -37,7 +37,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setChannel" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule,self.airportBaseStation">
+    <Action id="setChannel" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Set Wi-Fi Channel</Name>
         <CallbackMethod>action_set_channel</CallbackMethod>
         <ConfigUI>
@@ -59,7 +59,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setTxPower" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule,self.airportBaseStation">
+    <Action id="setTxPower" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Set Transmit Power</Name>
         <CallbackMethod>action_set_tx_power</CallbackMethod>
         <ConfigUI>
@@ -85,7 +85,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setNetworkName" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule,self.airportBaseStation">
+    <Action id="setNetworkName" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Set Wi-Fi Network Name</Name>
         <CallbackMethod>action_set_network_name</CallbackMethod>
         <ConfigUI>
@@ -105,7 +105,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setWifiPassword" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule,self.airportBaseStation">
+    <Action id="setWifiPassword" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Set Wi-Fi Password</Name>
         <CallbackMethod>action_set_wifi_password</CallbackMethod>
         <ConfigUI>
@@ -128,7 +128,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setGuestNetwork" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule,self.airportBaseStation">
+    <Action id="setGuestNetwork" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Turn Guest Network On/Off</Name>
         <CallbackMethod>action_set_guest_network</CallbackMethod>
         <ConfigUI>
@@ -147,7 +147,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setStatusLight" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule,self.airportBaseStation">
+    <Action id="setStatusLight" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Set Status Light</Name>
         <CallbackMethod>action_set_status_light</CallbackMethod>
         <ConfigUI>
@@ -163,7 +163,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setLanDhcp" deviceFilter="self.airportStation,self.airportExpress,self.airportExtreme,self.acpV1BaseStation,self.acpV1Snow">
+    <Action id="setLanDhcp" deviceFilter="self.airportStation,self.airportExpress,self.airportExtreme">
         <Name>Turn LAN DHCP Server On/Off</Name>
         <CallbackMethod>action_set_lan_dhcp</CallbackMethod>
         <ConfigUI>
@@ -179,7 +179,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setBaseStationInfo" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule,self.airportBaseStation">
+    <Action id="setBaseStationInfo" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Set Base Station Name, Contact, Location or NTP Server</Name>
         <CallbackMethod>action_set_base_station_info</CallbackMethod>
         <ConfigUI>
@@ -200,7 +200,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setHiddenNetwork" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule,self.airportBaseStation">
+    <Action id="setHiddenNetwork" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Hide or Show Wi-Fi Network</Name>
         <CallbackMethod>action_set_hidden_network</CallbackMethod>
         <ConfigUI>
@@ -224,7 +224,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setEarlySetting" deviceFilter="self.airportStation,self.airportExpress,self.airportExtreme,self.acpV1BaseStation,self.acpV1Snow">
+    <Action id="setEarlySetting" deviceFilter="self.airportStation,self.airportExpress,self.airportExtreme">
         <Name>Change a Setting (Snow / early models)</Name>
         <CallbackMethod>action_set_early_setting</CallbackMethod>
         <ConfigUI>
@@ -247,7 +247,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setSecurity" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule,self.airportBaseStation">
+    <Action id="setSecurity" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Set Wi-Fi Security</Name>
         <CallbackMethod>action_set_security</CallbackMethod>
         <ConfigUI>
@@ -279,7 +279,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setRadioMode" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule,self.airportBaseStation">
+    <Action id="setRadioMode" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Set Radio Mode</Name>
         <CallbackMethod>action_set_radio_mode</CallbackMethod>
         <ConfigUI>
@@ -308,7 +308,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setWifiOption" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule,self.airportBaseStation">
+    <Action id="setWifiOption" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Set Wi-Fi Option</Name>
         <CallbackMethod>action_set_wifi_option</CallbackMethod>
         <ConfigUI>
@@ -340,7 +340,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setGuestNetworkName" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule,self.airportBaseStation">
+    <Action id="setGuestNetworkName" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Set Guest Network Name</Name>
         <CallbackMethod>action_set_guest_name</CallbackMethod>
         <ConfigUI>
@@ -352,7 +352,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setGraphiteSetting" deviceFilter="self.airportStation,self.legacyBaseStation">
+    <Action id="setGraphiteSetting" deviceFilter="self.airportStation">
         <Name>Change a Setting (Graphite)</Name>
         <CallbackMethod>action_set_graphite_setting</CallbackMethod>
         <ConfigUI>
@@ -385,7 +385,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setGraphiteWep" deviceFilter="self.airportStation,self.legacyBaseStation">
+    <Action id="setGraphiteWep" deviceFilter="self.airportStation">
         <Name>Set WEP Key (Graphite)</Name>
         <CallbackMethod>action_set_graphite_wep</CallbackMethod>
         <ConfigUI>
@@ -406,7 +406,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="sendSyslog" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule,self.airportBaseStation">
+    <Action id="sendSyslog" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Send System Log to Indigo</Name>
         <CallbackMethod>action_send_syslog</CallbackMethod>
         <ConfigUI>
@@ -435,7 +435,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setGuestSecurity" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule,self.airportBaseStation">
+    <Action id="setGuestSecurity" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Set Guest Network Security</Name>
         <CallbackMethod>action_set_guest_security</CallbackMethod>
         <ConfigUI>
@@ -455,7 +455,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="setTimedAccess" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule,self.airportBaseStation">
+    <Action id="setTimedAccess" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Add or Change Timed Access Entry</Name>
         <CallbackMethod>action_set_timed_access</CallbackMethod>
         <ConfigUI>
@@ -576,7 +576,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="removeTimedAccess" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule,self.airportBaseStation">
+    <Action id="removeTimedAccess" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Remove Timed Access Entry</Name>
         <CallbackMethod>action_remove_timed_access</CallbackMethod>
         <ConfigUI>
@@ -695,11 +695,11 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="backupConfig" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule,self.airportBaseStation">
+    <Action id="backupConfig" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Back Up Configuration</Name>
         <CallbackMethod>action_backup_config</CallbackMethod>
     </Action>
-    <Action id="logSystemLog" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule,self.airportBaseStation">
+    <Action id="logSystemLog" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Write System Log to Event Log</Name>
         <CallbackMethod>action_log_syslog</CallbackMethod>
         <ConfigUI>
@@ -708,7 +708,7 @@
             </Field>
         </ConfigUI>
     </Action>
-    <Action id="restart" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule,self.airportBaseStation">
+    <Action id="restart" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Restart Base Station</Name>
         <CallbackMethod>action_restart</CallbackMethod>
     </Action>
