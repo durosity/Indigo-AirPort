@@ -492,6 +492,95 @@ class Plugin(indigo.PluginBase):
         if values:
             self._graphite_write(dev, values, what="settings from the device window")
 
+    # ------------------------------------------------------------------ diagnostic report
+    def diagnostic_device_list(self, filter="", values_dict=None, type_id="", target_id=0):
+        return [(str(d.id), d.name) for d in sorted(indigo.devices.iter("self"), key=lambda d: d.name.lower())]
+
+    def menu_diagnostic_report(self, values_dict, menu_id):
+        try:
+            dev = indigo.devices[int(values_dict.get("deviceId", 0))]
+        except (KeyError, ValueError, TypeError):
+            self.logger.error("choose a base station for the diagnostic report")
+            return False
+        threading.Thread(target=self._diagnostic_report, args=(dev.id,), daemon=True).start()
+        return True
+
+    def _diagnostic_report(self, dev_id):
+        import json
+        from airport_acp import diagnostics
+        from airport_acp.values import decode as acp_value
+        from airport_acp.catalogue import LABEL_ONLY
+        dev = indigo.devices[dev_id]
+        protocol = protocol_of(dev)
+        self.logger.info('"%s": creating a diagnostic report (this can take a minute)...' % dev.name)
+        report = diagnostics.header(self.pluginVersion, protocol, dev.states)
+        found, refused = {}, {}
+        scrub = {str(dev.states.get(k) or "") for k in ("name", "networkName", "radio1_network", "radio2_network",
+                                                        "serialNumber", "airplayName", "contact", "location", "domainName")}
+        try:
+            with self.locks.setdefault(dev.id, threading.Lock()):
+                if protocol == "snmp":
+                    from airport_legacy.legacy import decode_config
+                    station = LegacyBaseStation(dev.pluginProps.get("address", ""), dev.pluginProps.get("password"))
+                    system = station.system()
+                    report["unit"]["description"] = re.sub(r"SN-\S+", "SN-<redacted>", system.get("description", ""))
+                    config = decode_config(station.read_config())
+                    for key, value in config.items():
+                        found[key] = {"value": diagnostics.REDACTED if key in (
+                            "baseStationName", "networkName", "contact", "location", "domainName") else diagnostics.anonymise(value)}
+                else:
+                    codes = sorted(set(ACP_PROPERTIES) | set(LABEL_ONLY))
+                    if protocol == "v1":
+                        from airport_acp.v1 import TAGS as V1_TAGS, decode as v1_value
+                        codes = sorted(set(codes) | set(V1_TAGS))
+                        client = ACPv1Client(dev.pluginProps.get("address", ""), dev.pluginProps.get("password"))
+                        reader, decoder = client, v1_value
+                    else:
+                        client = self._client(dev).__enter__()
+                        reader, decoder = client, acp_value
+                    try:
+                        reader.get_raw(["syNm"])          # fail early if the unit isn't answering
+                        for i in range(0, len(codes), 20):
+                            try:
+                                values = reader.get_raw(codes[i:i + 20])
+                            except (ACPError, OSError):
+                                values = {}
+                                for code in codes[i:i + 20]:
+                                    try:
+                                        values.update(reader.get_raw([code]))
+                                    except (ACPError, OSError) as err:
+                                        values[code] = err
+                            for code, raw in values.items():
+                                if isinstance(raw, bytes):
+                                    try:
+                                        decoded = decoder(code, raw)
+                                    except Exception:
+                                        decoded = raw
+                                    if code in diagnostics.IDENTIFYING_CODES and isinstance(decoded, str):
+                                        scrub.add(decoded.strip("\x00").strip())
+                                    found[code] = diagnostics.describe(code, raw, decoded)
+                                else:
+                                    refused[code] = str(getattr(raw, "code", raw))[:40]
+                    finally:
+                        if protocol != "v1":
+                            client.__exit__(None, None, None)
+        except Exception as err:
+            self.logger.error('"%s": diagnostic report failed: %s' % (dev.name, err))
+            return
+        report["readable"] = found
+        report["refused"] = refused
+        report["summary"] = "%d settings readable, %d refused" % (len(found), len(refused))
+        folder = os.path.expanduser("~/Desktop")
+        if not os.path.isdir(folder):
+            folder = self._backup_dir()
+        safe = re.sub(r"[^A-Za-z0-9_-]+", "-", str(report["unit"].get("model") or report["unit"].get("productId") or "unit"))
+        path = os.path.join(folder, "AirPort-report-%s-%s.json" % (safe, time.strftime("%Y%m%d-%H%M%S")))
+        with open(path, "w") as fh:
+            fh.write(diagnostics.scrub_text(json.dumps(report, indent=1, default=str), scrub))
+        self.logger.info('"%s": diagnostic report saved to %s (%s). Passwords, names, serial numbers, MAC and IP '
+                         'addresses have been removed; please look it over, then attach it to a GitHub issue at '
+                         'github.com/durosity/Indigo-AirPort/issues' % (dev.name, path, report["summary"]))
+
     # ------------------------------------------------------------------ main loop
     def runConcurrentThread(self):
         try:

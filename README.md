@@ -75,6 +75,14 @@ The model number is on the bottom of the unit (moulded into the rubber base on t
 
 Everything was tested only on the firmware versions above. **Some functionality may not work correctly on other firmware versions**, even on the same model: settings can move, change format or behave differently between releases. If something misbehaves on your unit, please open an issue with its model number and firmware version.
 
+## Help test other models
+
+Only the models marked ✅ above have been tested. If you have another one (especially an **AirPort Extreme or Time Capsule 802.11ac**, or an 802.11n Extreme or Time Capsule of a different generation), you can help:
+
+1. Add it to Indigo with **Plugins → AirPort → Scan Network for Base Stations**, and enter its admin password in the device settings.
+2. Run **Plugins → AirPort → Create Diagnostic Report…** and choose the base station.
+3. A report is saved to your Desktop. It lists every setting the unit reports, with passwords, names, serial numbers, MAC and IP addresses removed. Please look it over, then attach it to a [new issue](https://github.com/durosity/Indigo-AirPort/issues) with the model number from the base of the unit and anything that didn't work.
+
 ## Installation
 
 1. Download `AirPort.indigoPlugin.zip` from the [latest release](https://github.com/durosity/Indigo-AirPort/releases/latest), unzip it and double-click the plugin to install it in Indigo.

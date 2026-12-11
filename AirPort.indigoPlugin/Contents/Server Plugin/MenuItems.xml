@@ -27,6 +27,20 @@
             </Field>
         </ConfigUI>
     </MenuItem>
+    <MenuItem id="diagnosticReport">
+        <Name>Create Diagnostic Report...</Name>
+        <CallbackMethod>menu_diagnostic_report</CallbackMethod>
+        <ButtonTitle>Create Report</ButtonTitle>
+        <ConfigUI>
+            <Field id="deviceId" type="menu">
+                <Label>Base station:</Label>
+                <List class="self" method="diagnostic_device_list" dynamicReload="true"/>
+            </Field>
+            <Field id="note" type="label" fontSize="small" alignWithControl="true">
+                <Label>Reads every setting the base station reports and saves them to a file on your Desktop, with passwords, names, serial numbers, MAC and IP addresses removed. Attach it to a GitHub issue to help support models and firmware that haven't been tested yet.</Label>
+            </Field>
+        </ConfigUI>
+    </MenuItem>
     <MenuItem id="refreshAll">
         <Name>Refresh All Base Stations</Name>
         <CallbackMethod>menu_refresh_all</CallbackMethod>
