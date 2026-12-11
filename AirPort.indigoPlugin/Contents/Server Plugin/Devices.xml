@@ -100,6 +100,16 @@
                 <Label>Wi-Fi region:</Label>
                 <List class="self" method="region_list" dynamicReload="true"/>
             </Field>
+            <Field id="hasTime" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_zoneCurrent" type="textfield" hidden="true" defaultValue=""/>
+            <Field id="cfg_autoTimeCurrent" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_zone" type="menu" defaultValue="keep" visibleBindingId="hasTime" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>Time zone:</Label>
+                <List class="self" method="timezone_list" dynamicReload="true"/>
+            </Field>
+            <Field id="cfg_autoTime" type="checkbox" defaultValue="true" visibleBindingId="hasTime" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>Set time automatically:</Label>
+            </Field>
             <Field id="cfg_restart" type="checkbox" defaultValue="true" enabledBindingId="cfgReady">
                 <Label>Restart to apply changes:</Label>
             </Field>
@@ -523,6 +533,16 @@
             <Field id="cfg_region" type="menu" defaultValue="keep" visibleBindingId="hasRegion" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>Wi-Fi region:</Label>
                 <List class="self" method="region_list" dynamicReload="true"/>
+            </Field>
+            <Field id="hasTime" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_zoneCurrent" type="textfield" hidden="true" defaultValue=""/>
+            <Field id="cfg_autoTimeCurrent" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_zone" type="menu" defaultValue="keep" visibleBindingId="hasTime" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>Time zone:</Label>
+                <List class="self" method="timezone_list" dynamicReload="true"/>
+            </Field>
+            <Field id="cfg_autoTime" type="checkbox" defaultValue="true" visibleBindingId="hasTime" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>Set time automatically:</Label>
             </Field>
             <Field id="cfg_restart" type="checkbox" defaultValue="true" enabledBindingId="cfgReady">
                 <Label>Restart to apply changes:</Label>
@@ -948,6 +968,16 @@
                 <Label>Wi-Fi region:</Label>
                 <List class="self" method="region_list" dynamicReload="true"/>
             </Field>
+            <Field id="hasTime" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_zoneCurrent" type="textfield" hidden="true" defaultValue=""/>
+            <Field id="cfg_autoTimeCurrent" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_zone" type="menu" defaultValue="keep" visibleBindingId="hasTime" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>Time zone:</Label>
+                <List class="self" method="timezone_list" dynamicReload="true"/>
+            </Field>
+            <Field id="cfg_autoTime" type="checkbox" defaultValue="true" visibleBindingId="hasTime" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>Set time automatically:</Label>
+            </Field>
             <Field id="cfg_restart" type="checkbox" defaultValue="true" enabledBindingId="cfgReady">
                 <Label>Restart to apply changes:</Label>
             </Field>
@@ -1254,6 +1284,16 @@
             <Field id="cfg_region" type="menu" defaultValue="keep" visibleBindingId="hasRegion" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>Wi-Fi region:</Label>
                 <List class="self" method="region_list" dynamicReload="true"/>
+            </Field>
+            <Field id="hasTime" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_zoneCurrent" type="textfield" hidden="true" defaultValue=""/>
+            <Field id="cfg_autoTimeCurrent" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_zone" type="menu" defaultValue="keep" visibleBindingId="hasTime" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>Time zone:</Label>
+                <List class="self" method="timezone_list" dynamicReload="true"/>
+            </Field>
+            <Field id="cfg_autoTime" type="checkbox" defaultValue="true" visibleBindingId="hasTime" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>Set time automatically:</Label>
             </Field>
             <Field id="cfg_restart" type="checkbox" defaultValue="true" enabledBindingId="cfgReady">
                 <Label>Restart to apply changes:</Label>

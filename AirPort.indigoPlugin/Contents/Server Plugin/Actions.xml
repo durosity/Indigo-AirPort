@@ -638,6 +638,69 @@
             </Field>
         </ConfigUI>
     </Action>
+    <Action id="setTime" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
+        <Name>Set Time Zone / Automatic Time</Name>
+        <CallbackMethod>action_set_time</CallbackMethod>
+        <ConfigUI>
+            <Field id="zone" type="menu" defaultValue="keep">
+                <Label>Time zone:</Label>
+                <List class="self" method="timezone_list" dynamicReload="true"/>
+            </Field>
+            <Field id="automatic" type="menu" defaultValue="keep">
+                <Label>Set time automatically:</Label>
+                <List>
+                    <Option value="keep">(leave as it is)</Option>
+                    <Option value="on">On</Option>
+                    <Option value="off">Off</Option>
+                </List>
+            </Field>
+            <Field id="server" type="textfield" defaultValue="time.apple.com" visibleBindingId="automatic" visibleBindingValue="on">
+                <Label>Time server:</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="setSnmpCommunity" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
+        <Name>Set SNMP Community</Name>
+        <CallbackMethod>action_set_snmp_community</CallbackMethod>
+        <ConfigUI>
+            <Field id="community" type="textfield" defaultValue="public">
+                <Label>SNMP community:</Label>
+            </Field>
+            <Field id="note" type="label" fontSize="small" alignWithControl="true">
+                <Label>If you change it, set the same community in this device's settings so traffic counters and read-only monitoring keep working.</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="setFirmwareChecks" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
+        <Name>Set Firmware Update Checks</Name>
+        <CallbackMethod>action_set_firmware_checks</CallbackMethod>
+        <ConfigUI>
+            <Field id="enabled" type="menu" defaultValue="on">
+                <Label>Check for firmware updates:</Label>
+                <List>
+                    <Option value="on">On</Option>
+                    <Option value="off">Off</Option>
+                </List>
+            </Field>
+            <Field id="frequency" type="menu" defaultValue="weekly" visibleBindingId="enabled" visibleBindingValue="on">
+                <Label>How often:</Label>
+                <List>
+                    <Option value="daily">Daily</Option>
+                    <Option value="weekly">Weekly</Option>
+                    <Option value="monthly">Monthly</Option>
+                </List>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="false">
+                <Label>Restart afterwards:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
     <Action id="setAirPlayName">
         <Name>Set AirPlay Name</Name>
         <CallbackMethod>action_set_airplay_name</CallbackMethod>

@@ -306,6 +306,50 @@ class Plugin(indigo.PluginBase):
                             "Wi-Fi region (to %s)" % region_name(code), bool(plugin_action.props.get("restart", True)),
                             needs_restart=True)
 
+    def timezone_list(self, filter="", values_dict=None, type_id="", target_id=0):
+        from airport_acp.timezone import zone_names
+        return [("keep", "(leave as it is)")] + [(z, z.replace("_", " ")) for z in zone_names()]
+
+    def action_set_time(self, plugin_action, dev):
+        from airport_acp import timezone as tzmod
+        props = plugin_action.props
+        values, what = {}, []
+        zone = props.get("zone", "keep")
+        if zone and zone != "keep":
+            try:
+                values["timz"] = tzmod.build(zone)
+            except ValueError as err:
+                self.logger.error('"%s": %s' % (dev.name, err))
+                return
+            what.append("time zone %s" % zone)
+        if props.get("automatic", "keep") != "keep":
+            server = (props.get("server") or "time.apple.com").strip() if props.get("automatic") == "on" else ""
+            values["ntSV"] = server.encode("utf-8")
+            what.append("automatic time %s" % ("on (%s)" % server if server else "off"))
+        if not values:
+            self.logger.info('"%s": nothing to change' % dev.name)
+            return
+        self._write_setting(dev, values, "time", ", ".join(what), bool(props.get("restart", True)),
+                            optional=("timz", "ntSV"), needs_restart=True)
+
+    def action_set_snmp_community(self, plugin_action, dev):
+        community = (plugin_action.props.get("community") or "").strip()
+        if not community:
+            self.logger.error('"%s": enter an SNMP community' % dev.name)
+            return
+        self._write_setting(dev, {"snCS": community.encode("utf-8")}, "snmp-community", "SNMP community",
+                            bool(plugin_action.props.get("restart", True)), optional=("snCS",), needs_restart=True)
+
+    def action_set_firmware_checks(self, plugin_action, dev):
+        from airport_acp.timezone import FIRMWARE_CHECK
+        on = plugin_action.props.get("enabled", "on") == "on"
+        values = {"SUEn": b"\x01" if on else b"\x00"}
+        if on:
+            values["SUFq"] = FIRMWARE_CHECK[plugin_action.props.get("frequency", "weekly")].to_bytes(4, "big")
+        self._write_setting(dev, values, "firmware-checks", "firmware update checks (%s)" % (
+            plugin_action.props.get("frequency", "weekly") if on else "off"), bool(plugin_action.props.get("restart", False)),
+            immediate=False)
+
     CFG_FIELDS = ("cfg_name", "cfg_wifi", "cfg_network", "cfg_wifiPassword", "cfg_channel1", "cfg_channel2",
                   "cfg_airplayName")
 
@@ -350,6 +394,11 @@ class Plugin(indigo.PluginBase):
         values["cfg_region"] = str(st.get("regionCode")) if known_region else "keep"
         values["cfg_regionCurrent"] = values["cfg_region"]
         values["hasRegion"] = protocol == "acp"
+        values["cfg_zone"] = st.get("timeZone") or "keep"
+        values["cfg_zoneCurrent"] = st.get("timeZone") or ""
+        values["cfg_autoTime"] = bool(st.get("ntpServer"))
+        values["cfg_autoTimeCurrent"] = bool(st.get("ntpServer"))
+        values["hasTime"] = protocol == "acp"
         values["cfg_restart"] = True
         return values, errors
 
@@ -400,6 +449,11 @@ class Plugin(indigo.PluginBase):
             want = values_dict.get("cfg_wifi", "on") == "on"
             if want != bool(st.get("onOffState")):
                 changes["wifi"] = want
+        zone = values_dict.get("cfg_zone", "keep")
+        if zone not in ("keep", "", values_dict.get("cfg_zoneCurrent", "")):
+            changes["zone"] = zone
+        if protocol == "acp" and bool(values_dict.get("cfg_autoTime")) != bool(values_dict.get("cfg_autoTimeCurrent")):
+            changes["autoTime"] = bool(values_dict.get("cfg_autoTime"))
         region = values_dict.get("cfg_region", "keep")
         if region not in ("keep", "", values_dict.get("cfg_regionCurrent", "")):
             changes["region"] = int(region)
@@ -447,6 +501,13 @@ class Plugin(indigo.PluginBase):
             if "airplayName" in changes:
                 acp_settings.write_verified(client, {"auNN": changes["airplayName"].encode("utf-8")}, state_dir, host,
                                             "cfg-airplay", optional=("auNN",))
+            if "zone" in changes:
+                from airport_acp import timezone as tzmod
+                acp_settings.write_verified(client, {"timz": tzmod.build(changes["zone"])}, state_dir, host, "cfg-zone",
+                                            optional=("timz",))
+            if "autoTime" in changes:
+                acp_settings.write_verified(client, {"ntSV": b"time.apple.com" if changes["autoTime"] else b""}, state_dir,
+                                            host, "cfg-ntp", optional=("ntSV",))
             if "region" in changes:
                 acp_settings.write_verified(client, {"syRe": changes["region"].to_bytes(4, "big")}, state_dir, host, "cfg-region")
             info = wifi_ops.wifi_info(client)

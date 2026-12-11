@@ -79,7 +79,11 @@ sharing passwords), `auNP` (AirPlay password, only present while one is set).
 | `leAc` | status light: 1 always on, 2 flash on activity | **verified** (persists) |
 | `syRe` | Wi-Fi region / country code (u32; e.g. 8 Austria, 36 United Kingdom, 0 United States) | **verified**: written and restarted, the unit sets its radios' `country`/`iso_cc` itself. Editing those in `WiFi` directly is undone at the next restart. `ssSK` is the regulatory group (e.g. ETSI) |
 | `LEDc` | not the status light (reverts on restart) | |
-| `ntSV` | NTP server | |
+| `ntSV` | NTP server | blank = "set time automatically" off (**verified**) |
+| `timz` | time zone | CFB0 dict `{zoneVersion, zoneName, zoneFile}`: tz database version, zone name, and the compiled TZif rules (AirPort Utility sends the rules; writing one built from `/usr/share/zoneinfo` works, **verified**). Absent on a unit never given a zone |
+| `snCS` | SNMP community | absent = the default `public` (**verified**) |
+| `SUEn`, `SUFq` | check for firmware updates, and how often in seconds (604800 weekly, 2592000 monthly) | **verified** |
+| `syDN` | local (Bonjour) hostname, e.g. `AirPort-Express-802-11n` | |
 | `raSL` | wireless clients, per interface | each entry: `macAddress` (text), `rssi`/`noise` (signed 64-bit dBm), `txrate` (Mb/s), `phy_mode`, `rates`, rx/tx packets and bytes, `timeAssoc` (s), `inact` |
 | `slCl` | syslog destination (4-byte IPv4) | absent until set; **verified** on all three 802.11n models: logs start arriving on UDP 514 after a restart |
 | `slvl` | syslog level 0-7 | |
