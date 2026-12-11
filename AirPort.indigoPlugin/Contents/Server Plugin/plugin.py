@@ -417,6 +417,15 @@ class Plugin(indigo.PluginBase):
                                "port-mapping", "port mappings (removed %s)" % p.get("description", ""),
                                bool(p.get("restart", True)))
 
+    def action_set_setup_over_wan(self, plugin_action, dev):
+        allow = plugin_action.props.get("allow", "on") == "on"
+        if not allow:
+            self.logger.warning('"%s": with setup over WAN off, a base station in router mode stops answering '
+                                'this Mac if the Mac is on its internet side' % dev.name)
+        self._write_setting(dev, {"waNM": b"\x00" if allow else b"\x01"}, "setup-over-wan",
+                            "setup over WAN (%s)" % ("allowed" if allow else "not allowed"), False,
+                            optional=("waNM",), immediate=True)
+
     def action_set_nat_options(self, plugin_action, dev):
         p = plugin_action.props
         values = {}

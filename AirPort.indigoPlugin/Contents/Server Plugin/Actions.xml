@@ -807,6 +807,22 @@
             </Field>
         </ConfigUI>
     </Action>
+    <Action id="setSetupOverWan" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
+        <Name>Set Setup over WAN</Name>
+        <CallbackMethod>action_set_setup_over_wan</CallbackMethod>
+        <ConfigUI>
+            <Field id="allow" type="menu" defaultValue="on">
+                <Label>Allow setup over WAN:</Label>
+                <List>
+                    <Option value="on">Allowed</Option>
+                    <Option value="off">Not allowed</Option>
+                </List>
+            </Field>
+            <Field id="note" type="label" fontSize="small" alignWithControl="true">
+                <Label>Only matters in router mode. Applies straight away. If this Mac is on the base station's internet side, turning it off means the plugin can no longer reach it.</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
     <Action id="setNatOptions" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Set NAT Options</Name>
         <CallbackMethod>action_set_nat_options</CallbackMethod>

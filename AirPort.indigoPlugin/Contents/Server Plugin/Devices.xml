@@ -467,6 +467,11 @@
                 <TriggerLabel>Default Host (DMZ)</TriggerLabel>
                 <ControlPageLabel>Default Host (DMZ)</ControlPageLabel>
             </State>
+            <State id="setupOverWan">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>Setup over WAN Allowed</TriggerLabel>
+                <ControlPageLabel>Setup over WAN Allowed</ControlPageLabel>
+            </State>
         </States>
     </Device>
     <Device type="relay" id="airportExpress">
@@ -936,6 +941,11 @@
                 <TriggerLabel>Default Host (DMZ)</TriggerLabel>
                 <ControlPageLabel>Default Host (DMZ)</ControlPageLabel>
             </State>
+            <State id="setupOverWan">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>Setup over WAN Allowed</TriggerLabel>
+                <ControlPageLabel>Setup over WAN Allowed</ControlPageLabel>
+            </State>
         </States>
     </Device>
     <Device type="relay" id="airportTimeCapsule">
@@ -1314,6 +1324,11 @@
                 <ValueType>String</ValueType>
                 <TriggerLabel>Default Host (DMZ)</TriggerLabel>
                 <ControlPageLabel>Default Host (DMZ)</ControlPageLabel>
+            </State>
+            <State id="setupOverWan">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>Setup over WAN Allowed</TriggerLabel>
+                <ControlPageLabel>Setup over WAN Allowed</ControlPageLabel>
             </State>
         </States>
     </Device>

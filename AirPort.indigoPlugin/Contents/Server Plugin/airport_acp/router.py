@@ -7,6 +7,9 @@ Port mapping:  fire = {"firewallEnabled": False, "entries": [{entryEnabled, desc
                tcpPrivatePorts, udpPublicPorts, udpPrivatePorts, hosts: [ip], serviceType, serviceName,
                advertiseService}]}
 NAT-PMP:       naFl (1 on, 0 off);  default host (DMZ): nDMZ (IPv4, absent = none)
+Setup over WAN: waNM = "disable setup over WAN" (False = allowed); only meaningful in router mode.
+               Applies without a restart: with it off, a router-mode unit ignores admin connections
+               from its WAN side (verified).
 Writing one property per session and restarting applies them (bridge <- router verified).
 """
 

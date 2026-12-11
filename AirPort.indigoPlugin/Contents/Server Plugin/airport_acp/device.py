@@ -13,7 +13,7 @@ from .values import decode
 
 COMMON = ["leAc", "syNm", "syAM", "syAP", "syVs", "sySN", "syUT", "tmpC", "sySt", "WiFi", "raSL", "raSt", "raCh", "raNm",
           "waIP", "waMA", "waRA", "waSM", "raNA", "raDS", "LEDc", "timz", "ntSV"]
-EXTRAS = ["sySI", "MaSt", "auNN", "auRR", "tACL", "usbF", "syRe", "dhBg", "dhEn", "dhLe", "DRes", "fire", "naFl", "nDMZ"]
+EXTRAS = ["sySI", "MaSt", "auNN", "auRR", "tACL", "usbF", "syRe", "dhBg", "dhEn", "dhLe", "DRes", "fire", "naFl", "nDMZ", "waNM"]
 
 FILE_SHARING_OFF = 0x04
 FILE_SHARING_PASSWORD = 0x40
@@ -228,6 +228,8 @@ def states_from(values):
     if isinstance(g("naFl"), int):
         s["natPmp"] = bool(g("naFl"))
     s["defaultHost"] = g("nDMZ") or "" if nat else ""
+    if g("waNM") is not None and nat:
+        s["setupOverWan"] = not bool(g("waNM"))      # waNM = "disable setup over WAN"
     if isinstance(g("syRe"), int):
         from .regions import name as region_name
         s["region"] = region_name(g("syRe"))

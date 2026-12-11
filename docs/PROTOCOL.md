@@ -67,7 +67,7 @@ address with "Allow setup over WAN" on):
 | Port mappings | `fire` = `{"firewallEnabled": false, "entries": [{entryEnabled, description, tcpPublicPorts, tcpPrivatePorts, udpPublicPorts, udpPrivatePorts, hosts: [ip], serviceType, serviceName, advertiseService}]}` |
 | NAT-PMP | `naFl` 1 on / 0 off |
 | Default host (DMZ) | `nDMZ` (IPv4) |
-| "Allow setup over WAN" | appears to be bit 0x20 of `syFl` (set alongside the other changes; not isolated) |
+| "Allow setup over WAN" | `waNM` = "disable setup over WAN" (False = allowed); only offered in router mode; applies without a restart. With it off, the unit ignores admin connections from its WAN side and is still reachable from its own network (**verified** by changing only this, captured from the LAN side over Wi-Fi). `syFl` bit 0x20 follows router mode, not this |
 
 AirPort Utility also adds `syIg` (`{"problems": [{"code": "waCF"}]}`, problems it was told to ignore).
 The library's reservation and port-mapping writers reproduce AirPort Utility's bytes exactly.
