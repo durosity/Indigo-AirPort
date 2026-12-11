@@ -350,6 +350,92 @@ class Plugin(indigo.PluginBase):
             plugin_action.props.get("frequency", "weekly") if on else "off"), bool(plugin_action.props.get("restart", False)),
             immediate=False)
 
+    # ---------------------------------------------------------------- router settings
+    def _modify_and_write(self, dev, code, change, label, what, restart):
+        """Read a structured setting, change it, and write it back verified."""
+        try:
+            with self._client(dev) as client:
+                raw = client.get_raw([code]).get(code)
+        except (ACPError, OSError) as err:
+            self.logger.error('"%s": could not read %s: %s' % (dev.name, what, err))
+            return
+        try:
+            new, changed = change(raw if isinstance(raw, bytes) else b"")
+        except ValueError as err:
+            self.logger.error('"%s": %s' % (dev.name, err))
+            return
+        if not changed:
+            self.logger.info('"%s": %s: nothing to change' % (dev.name, what))
+            return
+        self._write_setting(dev, {code: new}, label, what, restart, optional=(code,), needs_restart=True)
+
+    def action_set_router_mode(self, plugin_action, dev):
+        from airport_acp.router import MODES
+        mode = plugin_action.props.get("mode", "bridge")
+        self._write_setting(dev, dict(MODES[mode]), "router-mode",
+                            "router mode (%s)" % ("bridge" if mode == "bridge" else "DHCP and NAT"),
+                            bool(plugin_action.props.get("restart", True)), needs_restart=True)
+
+    def action_set_dhcp_range(self, plugin_action, dev):
+        from airport_acp.router import dhcp_range
+        props = plugin_action.props
+        try:
+            values = dhcp_range(props.get("start", ""), props.get("end", ""), float(props.get("leaseHours", "24")) * 3600)
+        except ValueError as err:
+            self.logger.error('"%s": %s' % (dev.name, err))
+            return
+        self._write_setting(dev, values, "dhcp-range", "DHCP range %s to %s" % (props.get("start"), props.get("end")),
+                            bool(props.get("restart", True)), needs_restart=True)
+
+    def action_add_reservation(self, plugin_action, dev):
+        from airport_acp import router
+        p = plugin_action.props
+        self._modify_and_write(dev, "DRes", lambda raw: (router.set_reservation(raw, p.get("mac", ""), p.get("ip", ""),
+                                                                                  p.get("description", "")), True),
+                               "dhcp-reservation", "DHCP reservation for %s" % p.get("mac", ""), bool(p.get("restart", True)))
+
+    def action_remove_reservation(self, plugin_action, dev):
+        from airport_acp import router
+        p = plugin_action.props
+        self._modify_and_write(dev, "DRes", lambda raw: router.remove_reservation(raw, p.get("mac", "")),
+                               "dhcp-reservation", "DHCP reservations (removed %s)" % p.get("mac", ""),
+                               bool(p.get("restart", True)))
+
+    def action_add_port_mapping(self, plugin_action, dev):
+        from airport_acp import router
+        p = plugin_action.props
+        self._modify_and_write(dev, "fire", lambda raw: (router.set_port_mapping(
+            raw, p.get("description", ""), p.get("host", ""), p.get("tcpPublic", ""), p.get("tcpPrivate", ""),
+            p.get("udpPublic", ""), p.get("udpPrivate", "")), True),
+            "port-mapping", "port mapping %s" % (p.get("description") or p.get("tcpPublic") or p.get("udpPublic")),
+            bool(p.get("restart", True)))
+
+    def action_remove_port_mapping(self, plugin_action, dev):
+        from airport_acp import router
+        p = plugin_action.props
+        self._modify_and_write(dev, "fire", lambda raw: router.remove_port_mapping(raw, p.get("description", "")),
+                               "port-mapping", "port mappings (removed %s)" % p.get("description", ""),
+                               bool(p.get("restart", True)))
+
+    def action_set_nat_options(self, plugin_action, dev):
+        p = plugin_action.props
+        values = {}
+        if p.get("natPmp", "keep") != "keep":
+            values["naFl"] = (1 if p.get("natPmp") == "on" else 0).to_bytes(4, "big")
+        if p.get("defaultHostChange"):
+            host = (p.get("defaultHost") or "").strip()
+            try:
+                from airport_acp.router import ip_bytes
+                values["nDMZ"] = ip_bytes(host) if host else bytes(4)
+            except ValueError:
+                self.logger.error('"%s": not an IPv4 address: %s' % (dev.name, host))
+                return
+        if not values:
+            self.logger.info('"%s": nothing to change' % dev.name)
+            return
+        self._write_setting(dev, values, "nat-options", "NAT options", bool(p.get("restart", True)),
+                            optional=("nDMZ",), needs_restart=True)
+
     CFG_FIELDS = ("cfg_name", "cfg_wifi", "cfg_network", "cfg_wifiPassword", "cfg_channel1", "cfg_channel2",
                   "cfg_airplayName")
 

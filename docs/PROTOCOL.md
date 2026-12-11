@@ -53,6 +53,25 @@ sharing passwords), `auNP` (AirPlay password, only present while one is set).
   (`usbF` + `fssp`). Single-property writes have never failed. Writing an empty value on
   its own is fine.
 
+### Router mode, DHCP, reservations, port mapping (verified, A1264 on 7.6.9)
+
+Mapped by changing them in AirPort Utility and comparing, then driven both ways with the library
+(bridge -> DHCP and NAT -> bridge, each after a restart; the unit stayed reachable on its WAN
+address with "Allow setup over WAN" on):
+
+| Setting | Codes |
+|---|---|
+| Router mode | bridge: `raNA` 0, `raDS` 0, `raWB` 1; DHCP and NAT: `raNA` 1, `raDS` 1, `raWB` 0 (`LLnk`, `laIS` follow by themselves) |
+| DHCP range, lease | `dhBg`, `dhEn` (IPv4), `dhLe` (seconds); `laIP` = the base station's LAN address (.1 of the range's /24) |
+| DHCP reservations | `DRes` = `{"dhcpReservations": [{description, ipv4Address, macAddress, type: 2}]}`; active leases in `dhSL` |
+| Port mappings | `fire` = `{"firewallEnabled": false, "entries": [{entryEnabled, description, tcpPublicPorts, tcpPrivatePorts, udpPublicPorts, udpPrivatePorts, hosts: [ip], serviceType, serviceName, advertiseService}]}` |
+| NAT-PMP | `naFl` 1 on / 0 off |
+| Default host (DMZ) | `nDMZ` (IPv4) |
+| "Allow setup over WAN" | appears to be bit 0x20 of `syFl` (set alongside the other changes; not isolated) |
+
+AirPort Utility also adds `syIg` (`{"problems": [{"code": "waCF"}]}`, problems it was told to ignore).
+The library's reservation and port-mapping writers reproduce AirPort Utility's bytes exactly.
+
 ### First-time setup of a factory-reset unit (verified, A1264 on 7.6.9)
 
 - A reset 802.11n unit starts in router mode with an open network "Apple Network xxxxxx" and the

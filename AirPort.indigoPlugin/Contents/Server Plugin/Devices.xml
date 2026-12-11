@@ -432,6 +432,41 @@
                 <TriggerLabel>Wi-Fi Region Code</TriggerLabel>
                 <ControlPageLabel>Wi-Fi Region Code</ControlPageLabel>
             </State>
+            <State id="routerMode">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Router Mode</TriggerLabel>
+                <ControlPageLabel>Router Mode</ControlPageLabel>
+            </State>
+            <State id="dhcpRange">
+                <ValueType>String</ValueType>
+                <TriggerLabel>DHCP Range</TriggerLabel>
+                <ControlPageLabel>DHCP Range</ControlPageLabel>
+            </State>
+            <State id="dhcpLeaseHours">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>DHCP Lease (hours)</TriggerLabel>
+                <ControlPageLabel>DHCP Lease (hours)</ControlPageLabel>
+            </State>
+            <State id="dhcpReservations">
+                <ValueType>String</ValueType>
+                <TriggerLabel>DHCP Reservations</TriggerLabel>
+                <ControlPageLabel>DHCP Reservations</ControlPageLabel>
+            </State>
+            <State id="portMappings">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Port Mappings</TriggerLabel>
+                <ControlPageLabel>Port Mappings</ControlPageLabel>
+            </State>
+            <State id="natPmp">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>NAT-PMP</TriggerLabel>
+                <ControlPageLabel>NAT-PMP</ControlPageLabel>
+            </State>
+            <State id="defaultHost">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Default Host (DMZ)</TriggerLabel>
+                <ControlPageLabel>Default Host (DMZ)</ControlPageLabel>
+            </State>
         </States>
     </Device>
     <Device type="relay" id="airportExpress">
@@ -866,6 +901,41 @@
                 <TriggerLabel>Wi-Fi Region Code</TriggerLabel>
                 <ControlPageLabel>Wi-Fi Region Code</ControlPageLabel>
             </State>
+            <State id="routerMode">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Router Mode</TriggerLabel>
+                <ControlPageLabel>Router Mode</ControlPageLabel>
+            </State>
+            <State id="dhcpRange">
+                <ValueType>String</ValueType>
+                <TriggerLabel>DHCP Range</TriggerLabel>
+                <ControlPageLabel>DHCP Range</ControlPageLabel>
+            </State>
+            <State id="dhcpLeaseHours">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>DHCP Lease (hours)</TriggerLabel>
+                <ControlPageLabel>DHCP Lease (hours)</ControlPageLabel>
+            </State>
+            <State id="dhcpReservations">
+                <ValueType>String</ValueType>
+                <TriggerLabel>DHCP Reservations</TriggerLabel>
+                <ControlPageLabel>DHCP Reservations</ControlPageLabel>
+            </State>
+            <State id="portMappings">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Port Mappings</TriggerLabel>
+                <ControlPageLabel>Port Mappings</ControlPageLabel>
+            </State>
+            <State id="natPmp">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>NAT-PMP</TriggerLabel>
+                <ControlPageLabel>NAT-PMP</ControlPageLabel>
+            </State>
+            <State id="defaultHost">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Default Host (DMZ)</TriggerLabel>
+                <ControlPageLabel>Default Host (DMZ)</ControlPageLabel>
+            </State>
         </States>
     </Device>
     <Device type="relay" id="airportTimeCapsule">
@@ -1209,6 +1279,41 @@
                 <ValueType>Number</ValueType>
                 <TriggerLabel>Wi-Fi Region Code</TriggerLabel>
                 <ControlPageLabel>Wi-Fi Region Code</ControlPageLabel>
+            </State>
+            <State id="routerMode">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Router Mode</TriggerLabel>
+                <ControlPageLabel>Router Mode</ControlPageLabel>
+            </State>
+            <State id="dhcpRange">
+                <ValueType>String</ValueType>
+                <TriggerLabel>DHCP Range</TriggerLabel>
+                <ControlPageLabel>DHCP Range</ControlPageLabel>
+            </State>
+            <State id="dhcpLeaseHours">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>DHCP Lease (hours)</TriggerLabel>
+                <ControlPageLabel>DHCP Lease (hours)</ControlPageLabel>
+            </State>
+            <State id="dhcpReservations">
+                <ValueType>String</ValueType>
+                <TriggerLabel>DHCP Reservations</TriggerLabel>
+                <ControlPageLabel>DHCP Reservations</ControlPageLabel>
+            </State>
+            <State id="portMappings">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Port Mappings</TriggerLabel>
+                <ControlPageLabel>Port Mappings</ControlPageLabel>
+            </State>
+            <State id="natPmp">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>NAT-PMP</TriggerLabel>
+                <ControlPageLabel>NAT-PMP</ControlPageLabel>
+            </State>
+            <State id="defaultHost">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Default Host (DMZ)</TriggerLabel>
+                <ControlPageLabel>Default Host (DMZ)</ControlPageLabel>
             </State>
         </States>
     </Device>

@@ -701,6 +701,135 @@
             </Field>
         </ConfigUI>
     </Action>
+    <Action id="setRouterMode" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
+        <Name>Set Router Mode</Name>
+        <CallbackMethod>action_set_router_mode</CallbackMethod>
+        <ConfigUI>
+            <Field id="mode" type="menu" defaultValue="bridge">
+                <Label>Router mode:</Label>
+                <List>
+                    <Option value="bridge">Off (bridge mode)</Option>
+                    <Option value="dhcpnat">DHCP and NAT</Option>
+                </List>
+            </Field>
+            <Field id="note" type="label" fontSize="small" alignWithControl="true">
+                <Label>In DHCP and NAT mode the base station makes its own network, and your main network is its internet side: it may stop answering this Mac unless "Allow setup over WAN" is on (set in AirPort Utility).</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="setDhcpRange" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
+        <Name>Set DHCP Range</Name>
+        <CallbackMethod>action_set_dhcp_range</CallbackMethod>
+        <ConfigUI>
+            <Field id="start" type="textfield" defaultValue="10.0.2.2">
+                <Label>First address:</Label>
+            </Field>
+            <Field id="end" type="textfield" defaultValue="10.0.2.200">
+                <Label>Last address:</Label>
+            </Field>
+            <Field id="leaseHours" type="textfield" defaultValue="24">
+                <Label>Lease (hours):</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="addReservation" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
+        <Name>Add DHCP Reservation</Name>
+        <CallbackMethod>action_add_reservation</CallbackMethod>
+        <ConfigUI>
+            <Field id="description" type="textfield" defaultValue="">
+                <Label>Description:</Label>
+            </Field>
+            <Field id="mac" type="textfield" defaultValue="">
+                <Label>MAC address:</Label>
+            </Field>
+            <Field id="ip" type="textfield" defaultValue="">
+                <Label>IP address:</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="removeReservation" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
+        <Name>Remove DHCP Reservation</Name>
+        <CallbackMethod>action_remove_reservation</CallbackMethod>
+        <ConfigUI>
+            <Field id="mac" type="textfield" defaultValue="">
+                <Label>MAC address:</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="addPortMapping" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
+        <Name>Add Port Mapping</Name>
+        <CallbackMethod>action_add_port_mapping</CallbackMethod>
+        <ConfigUI>
+            <Field id="description" type="textfield" defaultValue="">
+                <Label>Description:</Label>
+            </Field>
+            <Field id="host" type="textfield" defaultValue="">
+                <Label>Private IP address:</Label>
+            </Field>
+            <Field id="tcpPublic" type="textfield" defaultValue="">
+                <Label>Public TCP ports:</Label>
+            </Field>
+            <Field id="tcpPrivate" type="textfield" defaultValue="">
+                <Label>Private TCP ports:</Label>
+            </Field>
+            <Field id="udpPublic" type="textfield" defaultValue="">
+                <Label>Public UDP ports:</Label>
+            </Field>
+            <Field id="udpPrivate" type="textfield" defaultValue="">
+                <Label>Private UDP ports:</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="removePortMapping" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
+        <Name>Remove Port Mapping</Name>
+        <CallbackMethod>action_remove_port_mapping</CallbackMethod>
+        <ConfigUI>
+            <Field id="description" type="textfield" defaultValue="">
+                <Label>Description:</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="setNatOptions" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
+        <Name>Set NAT Options</Name>
+        <CallbackMethod>action_set_nat_options</CallbackMethod>
+        <ConfigUI>
+            <Field id="natPmp" type="menu" defaultValue="keep">
+                <Label>NAT Port Mapping Protocol:</Label>
+                <List>
+                    <Option value="keep">(leave as it is)</Option>
+                    <Option value="on">On</Option>
+                    <Option value="off">Off</Option>
+                </List>
+            </Field>
+            <Field id="defaultHostChange" type="checkbox" defaultValue="false">
+                <Label>Change default host:</Label>
+            </Field>
+            <Field id="defaultHost" type="textfield" defaultValue="">
+                <Label>Default host (blank = none):</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
     <Action id="setAirPlayName">
         <Name>Set AirPlay Name</Name>
         <CallbackMethod>action_set_airplay_name</CallbackMethod>

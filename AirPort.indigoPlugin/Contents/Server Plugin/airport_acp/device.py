@@ -13,7 +13,7 @@ from .values import decode
 
 COMMON = ["leAc", "syNm", "syAM", "syAP", "syVs", "sySN", "syUT", "tmpC", "sySt", "WiFi", "raSL", "raSt", "raCh", "raNm",
           "waIP", "waMA", "waRA", "waSM", "raNA", "raDS", "LEDc", "timz", "ntSV"]
-EXTRAS = ["sySI", "MaSt", "auNN", "auRR", "tACL", "usbF", "syRe"]
+EXTRAS = ["sySI", "MaSt", "auNN", "auRR", "tACL", "usbF", "syRe", "dhBg", "dhEn", "dhLe", "DRes", "fire", "naFl", "nDMZ"]
 
 FILE_SHARING_OFF = 0x04
 FILE_SHARING_PASSWORD = 0x40
@@ -199,6 +199,35 @@ def states_from(values):
     s["dhcpServerEnabled"] = bool(g("raDS"))
     if g("LEDc") is not None:
         s["ledMode"] = int(g("LEDc"))
+    nat, dhcp = bool(g("raNA")), bool(g("raDS"))
+    s["routerMode"] = "DHCP and NAT" if nat and dhcp else ("bridge" if not nat and not dhcp else
+                                                           "DHCP only" if dhcp else "NAT only")
+    if g("dhBg") and g("dhEn"):
+        s["dhcpRange"] = "%s - %s" % (g("dhBg"), g("dhEn")) if dhcp else ""
+    if isinstance(g("dhLe"), int):
+        s["dhcpLeaseHours"] = round(g("dhLe") / 3600.0, 2)
+    if isinstance(g("DRes"), dict):
+        items = g("DRes").get("dhcpReservations", [])
+        s["dhcpReservations"] = "; ".join("%s %s -> %s" % (r.get("description", ""), r.get("macAddress", ""),
+                                                           r.get("ipv4Address", "")) for r in items) or "none"
+    elif nat or dhcp:
+        s["dhcpReservations"] = "none"
+    if isinstance(g("fire"), dict):
+        items = g("fire").get("entries", [])
+        def ports(e):
+            out = []
+            if e.get("tcpPublicPorts"):
+                out.append("TCP %s->%s" % (e["tcpPublicPorts"], e.get("tcpPrivatePorts") or e["tcpPublicPorts"]))
+            if e.get("udpPublicPorts"):
+                out.append("UDP %s->%s" % (e["udpPublicPorts"], e.get("udpPrivatePorts") or e["udpPublicPorts"]))
+            return " ".join(out)
+        s["portMappings"] = "; ".join("%s: %s %s" % (e.get("description", ""), ports(e), ",".join(e.get("hosts", [])))
+                                      for e in items) or "none"
+    elif nat:
+        s["portMappings"] = "none"
+    if isinstance(g("naFl"), int):
+        s["natPmp"] = bool(g("naFl"))
+    s["defaultHost"] = g("nDMZ") or "" if nat else ""
     if isinstance(g("syRe"), int):
         from .regions import name as region_name
         s["region"] = region_name(g("syRe"))
