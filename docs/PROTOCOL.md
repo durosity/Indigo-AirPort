@@ -83,7 +83,10 @@ own encoder was **verified** on a TimeCapsule6,113 (the unit's bytes round-trip 
 A range limited to certain days has a 7-character mask first, Monday to Sunday, letter =
 included and `-` = excluded: Saturday 10:00-12:00 is `days=-----s-;t=10-12` (**verified**);
 weekdays is `days=mtwtf--` (both **verified**); an entry can hold several ranges. AirPort Utility also writes a `cloD` record of its changes (per-device UUIDs,
-nanosecond timestamps). Applied without a restart in testing.
+nanosecond timestamps). **The list only takes effect after a restart** (verified with a phone on a
+TimeCapsule6,113: a new entry was ignored until the unit restarted; then the phone was refused
+outside its window and admitted inside it). Already-connected clients are not disconnected when
+the list changes. Times follow the unit's time zone (`timz`, e.g. Europe/London).
 
 ### Time Capsule file sharing
 

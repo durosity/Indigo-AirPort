@@ -1675,7 +1675,7 @@ class Plugin(indigo.PluginBase):
         self._wifi_fields(dev, build, "guest-security", "guest network security (to %s)" % SECURITY.get(mode, mode),
                           bool(plugin_action.props.get("restart", True)), secret=True)
 
-    def _write_timed_access(self, dev, modify, what):
+    def _write_timed_access(self, dev, modify, what, restart=True):
         from airport_acp import timed_access as ta, cflbinary as cfb
         if not dev.pluginProps.get("password"):
             self.logger.error('"%s": no admin password set' % dev.name)
@@ -1695,6 +1695,10 @@ class Plugin(indigo.PluginBase):
                     # access control has to be on for the entries to apply
                     wifi_ops.change_wifi(client, [(("radios", i, "acEn"), True) for i in range(len(info))],
                                          self._backup_dir(), str(dev.id), "access-control", reboot=False)
+                if restart:
+                    # the list is only loaded at startup (verified on a TimeCapsule6,113)
+                    with self._client(dev) as client:
+                        client.reboot()
             except ValueError as err:
                 self.logger.error('"%s": %s' % (dev.name, err))
                 return
@@ -1704,8 +1708,12 @@ class Plugin(indigo.PluginBase):
             except (ACPError, OSError) as err:
                 self.logger.error('"%s": could not change timed access: %s' % (dev.name, err))
                 return
-        self.logger.info('"%s": %s (verified)' % (dev.name, what))
-        self.next_poll[dev.id] = time.time() + 3
+        self.logger.info('"%s": %s (verified)%s' % (dev.name, what, "; restarting to apply" if restart else
+                                                     "; applies when the base station next restarts"))
+        if restart:
+            self._mark_restarting(dev)
+        else:
+            self.next_poll[dev.id] = time.time() + 3
 
     def action_set_timed_access(self, plugin_action, dev):
         from airport_acp import timed_access as ta
@@ -1727,7 +1735,7 @@ class Plugin(indigo.PluginBase):
         add = bool(props.get("add", False)) and times != ["t=0-0"]
         self._write_timed_access(dev, lambda v: ta.set_entry(v, mac, description, times, add=add),
                                  "timed access for %s %s %s" % (mac, "extended with" if add else "set to",
-                                 "unlimited" if times == ["t=0-0"] else times[0]))
+                                 "unlimited" if times == ["t=0-0"] else times[0]), bool(props.get("restart", True)))
 
     def action_remove_timed_access(self, plugin_action, dev):
         from airport_acp import timed_access as ta
@@ -1743,7 +1751,8 @@ class Plugin(indigo.PluginBase):
                 self.logger.info('"%s": no timed access entry for %s' % (dev.name, mac))
                 return None
             return new_value
-        self._write_timed_access(dev, modify, "timed access entry for %s removed" % mac)
+        self._write_timed_access(dev, modify, "timed access entry for %s removed" % mac,
+                                 bool(plugin_action.props.get("restart", True)))
 
     # ------------------------------------------------------------------ Graphite settings
     def _graphite_write(self, dev, changes, wep=None, what="settings"):

@@ -566,7 +566,13 @@
                 <Label>Add to the entry's existing times:</Label>
             </Field>
             <Field id="note" type="label" fontSize="small" alignWithControl="true">
-                <Label>Turns access control on if it isn't already. Applies without a restart.</Label>
+                <Label>Turns access control on if it isn't already.</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+            <Field id="restartNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>Timed access changes only take effect after the base station restarts (about a minute offline).</Label>
             </Field>
         </ConfigUI>
     </Action>
@@ -576,6 +582,12 @@
         <ConfigUI>
             <Field id="mac" type="textfield" defaultValue="">
                 <Label>Client MAC address:</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+            <Field id="restartNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>Timed access changes only take effect after the base station restarts (about a minute offline).</Label>
             </Field>
         </ConfigUI>
     </Action>
