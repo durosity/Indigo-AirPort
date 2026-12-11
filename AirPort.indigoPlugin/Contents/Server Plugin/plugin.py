@@ -69,6 +69,11 @@ def protocol_of(dev):
     return dev.pluginProps.get("protocol") or OLD_TYPE_PROTOCOL.get(dev.deviceTypeId, "acp")
 
 
+# syAP product IDs seen on real units (extend as new models are tested)
+PRODUCT_FAMILY = {1: STATION_TYPE, 3: EXTREME_TYPE, 102: EXPRESS_TYPE, 105: EXTREME_TYPE, 107: EXPRESS_TYPE,
+                  113: TIME_CAPSULE_TYPE, 115: EXPRESS_TYPE}
+
+
 def family_for(protocol, states):
     """Which family device type a unit belongs to, from what it reports."""
     from airport_acp.v1 import RADIO_IGNORES_RASTATE
@@ -78,6 +83,8 @@ def family_for(protocol, states):
         if states.get("productId") in RADIO_IGNORES_RASTATE:
             return STATION_TYPE                  # Snow
         return EXPRESS_TYPE if ("airplayName" in states or "airplayEnabled" in states) else EXTREME_TYPE
+    if states.get("productId") in PRODUCT_FAMILY and protocol == "acp":
+        return PRODUCT_FAMILY[states["productId"]]
     if str(states.get("model", "")).startswith("TimeCapsule") or states.get("diskCount"):
         return TIME_CAPSULE_TYPE
     # only an AirPort Express has AirPlay settings (auRR is there even before a speaker name is set)
@@ -795,6 +802,17 @@ class Plugin(indigo.PluginBase):
         states["uptime"] = _uptime_text(states.get("uptimeSeconds", 0))
         states.update(self._snmp_traffic(dev))
         states["wifiEnabled"] = self._bonjour_live(dev, states) == "on"
+        # SNMP doesn't say which model this is, but the unit's Bonjour announcement does
+        entry = self._match_bonjour(dev, states)
+        try:
+            product = int((entry or {}).get("txt", {}).get("syAP", ""))
+        except ValueError:
+            product = None
+        if product in PRODUCT_FAMILY:
+            states["productId"] = product
+            dev = self._ensure_family(dev, states)
+        else:
+            dev = self._name_from_unit(dev, dev.deviceTypeId, states)
         self._update_states(dev, states, "not set (SNMP read-only)")
 
     def _update_states(self, dev, states, credential):
