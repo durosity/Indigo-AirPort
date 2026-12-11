@@ -35,7 +35,8 @@ def _units():
 
 
 def _find(target):
-    target = str(target).strip().lower()
+    # "UNIT@HOST" uses UNIT's password at another address (e.g. a unit whose entry says "pending")
+    target = str(target).strip().lower().split("@")[0]
     for unit in _units():
         if target in (str(unit.get("name", "")).lower(), str(unit["host"]).lower()):
             return unit
@@ -44,6 +45,8 @@ def _find(target):
 
 def host(target):
     """A unit name or an address -> the address."""
+    if "@" in str(target):
+        return str(target).split("@", 1)[1]
     unit = _find(target)
     return unit["host"] if unit else target
 

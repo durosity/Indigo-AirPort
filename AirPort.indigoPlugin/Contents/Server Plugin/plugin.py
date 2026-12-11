@@ -77,10 +77,11 @@ def family_for(protocol, states):
     if protocol == "v1":
         if states.get("productId") in RADIO_IGNORES_RASTATE:
             return STATION_TYPE                  # Snow
-        return EXPRESS_TYPE if states.get("airplayName") else EXTREME_TYPE
+        return EXPRESS_TYPE if ("airplayName" in states or "airplayEnabled" in states) else EXTREME_TYPE
     if str(states.get("model", "")).startswith("TimeCapsule") or states.get("diskCount"):
         return TIME_CAPSULE_TYPE
-    if "airplayName" in states:
+    # only an AirPort Express has AirPlay settings (auRR is there even before a speaker name is set)
+    if "airplayName" in states or "airplayEnabled" in states:
         return EXPRESS_TYPE
     return EXTREME_TYPE
 BONJOUR_SERVICE = "_airport._tcp.local."
@@ -316,7 +317,7 @@ class Plugin(indigo.PluginBase):
         # Graphite/Snow use WEP only (their own actions); everything else can be secured here
         values["canSecure"] = protocol == "acp" or (protocol == "v1" and st.get("productId") != 1)
         values["cfg_wifi"] = "on" if st.get("onOffState", True) else "off"
-        values["hasAirPlay"] = bool(st.get("airplayName"))
+        values["hasAirPlay"] = dev is not None and dev.deviceTypeId == EXPRESS_TYPE
         values["cfg_airplayName"] = st.get("airplayName", "") or ""
         values["cfg_wifiPassword"] = ""
         values["cfg_restart"] = True
@@ -370,7 +371,7 @@ class Plugin(indigo.PluginBase):
             if want != bool(st.get("onOffState")):
                 changes["wifi"] = want
         airplay = (values_dict.get("cfg_airplayName") or "").strip()
-        if airplay and st.get("airplayName") and airplay != st.get("airplayName"):
+        if airplay and airplay != (st.get("airplayName") or ""):
             changes["airplayName"] = airplay
         return changes, None
 
@@ -2122,7 +2123,7 @@ class Plugin(indigo.PluginBase):
 
     def airplay_device_list(self, filter="", values_dict=None, type_id="", target_id=0):
         """Only 802.11n/ac devices that have reported an AirPlay name."""
-        devices = [d for d in indigo.devices.iter("self") if protocol_of(d) == "acp" and d.states.get("airplayName")]
+        devices = [d for d in indigo.devices.iter("self") if protocol_of(d) == "acp" and d.deviceTypeId == EXPRESS_TYPE]
         return [(str(d.id), d.name) for d in sorted(devices, key=lambda d: d.name.lower())]
 
     def validateActionConfigUi(self, values_dict, type_id, device_id):

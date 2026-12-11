@@ -53,6 +53,20 @@ sharing passwords), `auNP` (AirPlay password, only present while one is set).
   (`usbF` + `fssp`). Single-property writes have never failed. Writing an empty value on
   its own is fine.
 
+### First-time setup of a factory-reset unit (verified, A1264 on 7.6.9)
+
+- A reset 802.11n unit starts in router mode with an open network "Apple Network xxxxxx" and the
+  admin password `public`, and lists `pubP`, `opNW`, `waCF`, `DubN`, `waRj` as problems.
+- It ignores admin connections (even ping) from other network segments, but answers anything on
+  its own segment, including its IPv6 and IPv4 link-local addresses before it has a DHCP lease, so
+  it can be set up over Ethernet from a computer on the same network (no need to join its Wi-Fi).
+- The encrypted (SRP) login works with `public`. Writing `syNm`, `raNA` = 0 and `raDS` = 0
+  (bridge mode), the Wi-Fi name/security/password, then `syPW` sets it up; the new admin
+  password works immediately, and after a restart it is an ordinary bridge with a DHCP address.
+- An unnamed Express advertises its base station name as its AirPlay speaker name; `auNN` only
+  exists once a speaker name is set, but `auRR` is always present on an Express (never on
+  Extremes or Time Capsules), which identifies it.
+
 ### Useful properties
 
 | Code | Meaning | Notes |

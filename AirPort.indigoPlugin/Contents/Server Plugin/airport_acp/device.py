@@ -250,7 +250,7 @@ def read_states(client):
             # the disk password itself never leaves here
             secret = client.get_raw(["fssp"], include_secret=True).get("fssp")
             states["diskSecurity"] = "disk password" if isinstance(secret, bytes) and secret.strip(b"\x00") else "device password"
-    if "airplayName" in states:
+    if "airplayName" in states or "airplayEnabled" in states:
         # Only whether a password is set; the password itself never leaves here.
         secret = client.get_raw(["auNP"], include_secret=True).get("auNP")
         # auNP is only reported while a password is set
