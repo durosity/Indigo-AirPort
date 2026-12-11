@@ -306,7 +306,7 @@ class Plugin(indigo.PluginBase):
             values["isSecured"] = str(st.get("radio1_security", "none")) not in ("none", "")
         else:
             values["cfg_network"] = st.get("networkName", "") or ""
-            values["cfg_channel1"] = str(st.get("channel", "") or "")
+            values["cfg_channel1"] = "0" if st.get("channelMode") == "automatic" else str(st.get("channel", "") or "")
             values["hasRadio2"] = False
             values["isSecured"] = False
         values["canWifiOff"] = "onOffState" in st
@@ -350,8 +350,10 @@ class Plugin(indigo.PluginBase):
                 auto = st.get("radio%d_channelMode" % n) == "automatic"
                 if (channel == 0 and not auto) or (channel and (auto or channel != st.get("radio%d_channel" % n))):
                     changes["channel%d" % n] = channel
-            elif n == 1 and channel and channel != st.get("channel"):
-                changes["channel1"] = channel
+            elif n == 1:
+                auto = st.get("channelMode") == "automatic"
+                if (channel == 0 and st.get("channelMode") == "fixed") or (channel and (auto or channel != st.get("channel"))):
+                    changes["channel1"] = channel
         password = values_dict.get("cfg_wifiPassword") or ""
         security = values_dict.get("cfg_security", "keep")
         if security not in ("keep", "") and security != values_dict.get("cfg_securityCurrent", ""):
@@ -450,7 +452,12 @@ class Plugin(indigo.PluginBase):
         if "network" in changes:
             v1_write(client, {"raNm": text("raNm", changes["network"])}, state_dir, host, "cfg-network")
         if "channel1" in changes and isinstance(current.get("raCh"), bytes):
-            v1_write(client, {"raCh": changes["channel1"].to_bytes(len(current["raCh"]), "big")}, state_dir, host, "cfg-channel")
+            auto = client.get_raw(["raCA"]).get("raCA")
+            channel = changes["channel1"]
+            if isinstance(auto, bytes):
+                v1_write(client, {"raCA": (0 if channel else 1).to_bytes(len(auto), "big")}, state_dir, host, "cfg-auto-channel")
+            if channel:
+                v1_write(client, {"raCh": channel.to_bytes(len(current["raCh"]), "big")}, state_dir, host, "cfg-channel")
         if "security" in changes or "password" in changes or "network" in changes:
             # Same scheme as the 802.11n units (verified on an AirPort Express 802.11g): raWM mode,
             # raCr password, raWE = PBKDF2-HMAC-SHA1(password, network name, 4096, 32)
@@ -1460,6 +1467,12 @@ class Plugin(indigo.PluginBase):
                     if code == "raCh" and not 1 <= number <= 14:
                         self.logger.error('"%s": channel must be 1 to 14' % dev.name)
                         return
+                    if code == "raCh":
+                        auto = client.get_raw(["raCA"]).get("raCA")
+                        if isinstance(auto, bytes) and any(auto):
+                            # a fixed channel only takes effect with automatic channel off
+                            v1_write_verified(client, {"raCA": bytes(len(auto))}, self._backup_dir(), str(dev.id),
+                                              "setting-raCA")
                     value = number.to_bytes(len(current), "big")
                 result = v1_write_verified(client, {code: value}, self._backup_dir(), str(dev.id),
                                            "setting-" + code, reboot=restart)

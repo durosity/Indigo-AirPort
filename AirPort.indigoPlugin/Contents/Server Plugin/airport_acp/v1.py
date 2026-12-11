@@ -81,6 +81,7 @@ TAGS = {
     "raMd": ("uint", False, "Radio mode"),
     "raPo": ("uint", False, "Transmit power (%)"),
     "raCA": ("uint", False, "Automatic channel"),
+    "USBi": ("str", False, "USB devices"),
     "auNN": ("str", False, "AirTunes speaker name"),
     "auRR": ("uint", False, "AirTunes on"),
     "slCl": ("ip", False, "Syslog destination"),
@@ -243,6 +244,10 @@ def read_states(client):
     # Later ACP v1 units (AirPort Express 802.11g) report these too
     if isinstance(v.get("syAP"), int):
         s["productId"] = v["syAP"]
+    if isinstance(v.get("raCA"), int):
+        s["channelMode"] = "automatic" if v["raCA"] else "fixed"
+    if v.get("USBi"):
+        s["usbDevices"] = v["USBi"]
     if isinstance(v.get("raWM"), str) and v["raWM"]:
         try:
             mode = int(v["raWM"], 16)

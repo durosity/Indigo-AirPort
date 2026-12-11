@@ -392,6 +392,16 @@
                 <TriggerLabel>Wi-Fi Security Mode</TriggerLabel>
                 <ControlPageLabel>Wi-Fi Security Mode</ControlPageLabel>
             </State>
+            <State id="channelMode">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Channel Mode</TriggerLabel>
+                <ControlPageLabel>Channel Mode</ControlPageLabel>
+            </State>
+            <State id="usbDevices">
+                <ValueType>String</ValueType>
+                <TriggerLabel>USB Devices</TriggerLabel>
+                <ControlPageLabel>USB Devices</ControlPageLabel>
+            </State>
         </States>
     </Device>
     <Device type="relay" id="airportExpress">
@@ -785,6 +795,16 @@
                 <ValueType>Number</ValueType>
                 <TriggerLabel>Wi-Fi Security Mode</TriggerLabel>
                 <ControlPageLabel>Wi-Fi Security Mode</ControlPageLabel>
+            </State>
+            <State id="channelMode">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Channel Mode</TriggerLabel>
+                <ControlPageLabel>Channel Mode</ControlPageLabel>
+            </State>
+            <State id="usbDevices">
+                <ValueType>String</ValueType>
+                <TriggerLabel>USB Devices</TriggerLabel>
+                <ControlPageLabel>USB Devices</ControlPageLabel>
             </State>
         </States>
     </Device>
@@ -1355,6 +1375,16 @@
                 <ValueType>Number</ValueType>
                 <TriggerLabel>Wi-Fi Security Mode</TriggerLabel>
                 <ControlPageLabel>Wi-Fi Security Mode</ControlPageLabel>
+            </State>
+            <State id="channelMode">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Channel Mode</TriggerLabel>
+                <ControlPageLabel>Channel Mode</ControlPageLabel>
+            </State>
+            <State id="usbDevices">
+                <ValueType>String</ValueType>
+                <TriggerLabel>USB Devices</TriggerLabel>
+                <ControlPageLabel>USB Devices</ControlPageLabel>
             </State>
         </States>
     </Device>
@@ -1940,6 +1970,16 @@
                 <TriggerLabel>Wi-Fi Security Mode</TriggerLabel>
                 <ControlPageLabel>Wi-Fi Security Mode</ControlPageLabel>
             </State>
+            <State id="channelMode">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Channel Mode</TriggerLabel>
+                <ControlPageLabel>Channel Mode</ControlPageLabel>
+            </State>
+            <State id="usbDevices">
+                <ValueType>String</ValueType>
+                <TriggerLabel>USB Devices</TriggerLabel>
+                <ControlPageLabel>USB Devices</ControlPageLabel>
+            </State>
         </States>
     </Device>
     <Device type="custom" id="acpV1Snow">
@@ -2119,6 +2159,16 @@
                 <ValueType>Number</ValueType>
                 <TriggerLabel>Wi-Fi Security Mode</TriggerLabel>
                 <ControlPageLabel>Wi-Fi Security Mode</ControlPageLabel>
+            </State>
+            <State id="channelMode">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Channel Mode</TriggerLabel>
+                <ControlPageLabel>Channel Mode</ControlPageLabel>
+            </State>
+            <State id="usbDevices">
+                <ValueType>String</ValueType>
+                <TriggerLabel>USB Devices</TriggerLabel>
+                <ControlPageLabel>USB Devices</ControlPageLabel>
             </State>
         </States>
     </Device>
