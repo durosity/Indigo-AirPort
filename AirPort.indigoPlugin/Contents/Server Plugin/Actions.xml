@@ -385,6 +385,36 @@
             </Field>
         </ConfigUI>
     </Action>
+    <Action id="graphiteAccessControl" deviceFilter="self.airportStation">
+        <Name>MAC Address Access Control (Graphite)</Name>
+        <CallbackMethod>action_graphite_access_control</CallbackMethod>
+        <ConfigUI>
+            <Field id="operation" type="menu" defaultValue="add">
+                <Label>Action:</Label>
+                <List>
+                    <Option value="add">Allow a device</Option>
+                    <Option value="remove">Remove a device</Option>
+                    <Option value="on">Turn access control on</Option>
+                    <Option value="off">Turn access control off</Option>
+                </List>
+            </Field>
+            <Field id="mac" type="textfield" defaultValue="" visibleBindingId="operation" visibleBindingValue="add">
+                <Label>MAC address:</Label>
+            </Field>
+            <Field id="description" type="textfield" defaultValue="" visibleBindingId="operation" visibleBindingValue="add">
+                <Label>Description:</Label>
+            </Field>
+            <Field id="enable" type="checkbox" defaultValue="true" visibleBindingId="operation" visibleBindingValue="add">
+                <Label>Turn access control on:</Label>
+            </Field>
+            <Field id="macRemove" type="textfield" defaultValue="" visibleBindingId="operation" visibleBindingValue="remove">
+                <Label>MAC address:</Label>
+            </Field>
+            <Field id="note" type="label" fontSize="small" alignWithControl="true">
+                <Label>The Graphite saves and restarts after each change (about a minute). With access control on, only listed devices can join.</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
     <Action id="setGraphiteWep" deviceFilter="self.airportStation">
         <Name>Set WEP Key (Graphite)</Name>
         <CallbackMethod>action_set_graphite_wep</CallbackMethod>

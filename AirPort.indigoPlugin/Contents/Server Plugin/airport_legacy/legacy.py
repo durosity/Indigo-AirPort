@@ -237,6 +237,12 @@ def read_states(station):
     s["natEnabled"] = cfg["nat"]
     s["dhcpServerEnabled"] = cfg["dhcpServer"]
     s["bridging"] = cfg["bridging"]
+    try:
+        enabled, entries = access_list(raw)
+        s["macAccessControl"] = enabled
+        s["macAccessList"] = "; ".join("%s %s" % (d, m) for m, d in entries) or "none"
+    except (IndexError, ValueError):
+        pass
     s["wanInterface"] = WAN_INTERFACES.get(cfg["wanInterface"], "type %d" % cfg["wanInterface"])
     s["contact"] = cfg["contact"]
     s["location"] = cfg["location"]
@@ -318,7 +324,46 @@ def set_wep_key(buf, index, key_hex):
         buf[key_at + i] = key[i] if i < len(key) else 0
 
 
-def build_write_block(read_copy, password, changes, wep_keys=None):
+# Access control list (verified with AirPort Admin Utility on a Graphite, firmware 3.84): the
+# entry count is accessControlCount (0xF87, 2 bytes), MAC addresses are 6-byte slots from 0xF8A,
+# descriptions 20-byte slots from 0x1CC8, entries sorted by MAC address, and bit 0x80 of the byte
+# at 0x448 turns access control on. Kept to a modest number of entries here.
+ACL_FLAG_OFFSET, ACL_FLAG_BIT = 0x448, 0x80
+ACL_COUNT_OFFSET, ACL_MAC_BASE, ACL_DESC_BASE = 0xF87, 0xF8A, 0x1CC8
+ACL_MAC_SIZE, ACL_DESC_SIZE, ACL_MAX = 6, 20, 50
+
+
+def access_list(raw):
+    """(enabled, [(mac, description), ...]) from a configuration block."""
+    count = int.from_bytes(raw[ACL_COUNT_OFFSET:ACL_COUNT_OFFSET + 2], "big")
+    out = []
+    for i in range(min(count, ACL_MAX)):
+        mac = raw[ACL_MAC_BASE + i * ACL_MAC_SIZE:ACL_MAC_BASE + (i + 1) * ACL_MAC_SIZE]
+        desc = raw[ACL_DESC_BASE + i * ACL_DESC_SIZE:ACL_DESC_BASE + (i + 1) * ACL_DESC_SIZE]
+        out.append((":".join("%02x" % b for b in mac), desc.split(b"\0", 1)[0].decode("mac_roman", "replace")))
+    return bool(raw[ACL_FLAG_OFFSET] & ACL_FLAG_BIT), out
+
+
+def set_access_list(buf, entries, enabled):
+    """Write the list (sorted by MAC, as AirPort Admin Utility does) and the on/off bit into buf."""
+    if len(entries) > ACL_MAX:
+        raise LegacyError("at most %d access control entries" % ACL_MAX)
+    old = int.from_bytes(buf[ACL_COUNT_OFFSET:ACL_COUNT_OFFSET + 2], "big")
+    for i in range(min(max(old, len(entries)), ACL_MAX)):
+        buf[ACL_MAC_BASE + i * ACL_MAC_SIZE:ACL_MAC_BASE + (i + 1) * ACL_MAC_SIZE] = bytes(ACL_MAC_SIZE)
+        buf[ACL_DESC_BASE + i * ACL_DESC_SIZE:ACL_DESC_BASE + (i + 1) * ACL_DESC_SIZE] = bytes(ACL_DESC_SIZE)
+    for i, (mac, desc) in enumerate(sorted(entries, key=lambda e: e[0].lower())):
+        buf[ACL_MAC_BASE + i * ACL_MAC_SIZE:ACL_MAC_BASE + (i + 1) * ACL_MAC_SIZE] = bytes.fromhex(mac.replace(":", "").replace("-", ""))
+        d = (desc or "").encode("mac_roman", "replace")[:ACL_DESC_SIZE - 1]
+        buf[ACL_DESC_BASE + i * ACL_DESC_SIZE:ACL_DESC_BASE + i * ACL_DESC_SIZE + len(d)] = d
+    buf[ACL_COUNT_OFFSET:ACL_COUNT_OFFSET + 2] = len(entries).to_bytes(2, "big")
+    if enabled:
+        buf[ACL_FLAG_OFFSET] |= ACL_FLAG_BIT
+    else:
+        buf[ACL_FLAG_OFFSET] &= ~ACL_FLAG_BIT & 0xFF
+
+
+def build_write_block(read_copy, password, changes, wep_keys=None, acl=None):
     """Return the 68 x 256-byte block to send, with communities, edits and both checksums."""
     if len(read_copy) < CONFIG_SIGNIFICANT:
         raise LegacyError("configuration block too short")
@@ -337,6 +382,8 @@ def build_write_block(read_copy, password, changes, wep_keys=None):
         encode_field(buf, key, value)
     for index, key_hex in (wep_keys or {}).items():
         set_wep_key(buf, int(index), key_hex)
+    if acl is not None:
+        set_access_list(buf, acl[1], acl[0])
     cs = checksum(buf, CHECKSUM_OFFSET)
     buf[CHECKSUM_OFFSET], buf[CHECKSUM_OFFSET + 1] = cs & 0xFF, cs >> 8
     # Sevy's transmission: data up to 17336, transmission checksum, zeros after

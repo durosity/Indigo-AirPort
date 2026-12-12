@@ -217,6 +217,13 @@ zero-padded description. It is a plain allow-list (no times). After a restart, a
 the list can't join and a listed one can. A write with the count missing is ignored (the unit
 keeps the old list), which is why guessing the layout failed. "RADIUS" is the alternative mode.
 
+**Graphite access control list** (verified, firmware 3.84, against AirPort Admin Utility on an
+iBook): entry count `accessControlCount` (0xF87, 2 bytes), MAC addresses in 6-byte slots from
+0xF8A, descriptions in 20-byte slots from 0x1CC8, entries sorted by MAC address, and bit 0x80 of
+the byte at 0x448 (which also holds the bridging flag) turns access control on. Our writer
+reproduces AirPort Admin Utility's bytes exactly, and adding/removing entries through it is
+verified after the restart.
+
 The Snow also answers SNMPv1, but only with its password as the community (not `public`),
 describing itself as "Base Station V3.81 Compatible". It offers MIB-II (interfaces and
 counters, routing, ARP) and a Lucent/Karlnet section (`1.3.6.1.4.1.731.100`) from its

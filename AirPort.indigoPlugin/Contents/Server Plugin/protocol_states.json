@@ -70,6 +70,8 @@
   "lastLogTime",
   "lastUpdate",
   "location",
+  "macAccessControl",
+  "macAccessList",
   "name",
   "natEnabled",
   "networkName",

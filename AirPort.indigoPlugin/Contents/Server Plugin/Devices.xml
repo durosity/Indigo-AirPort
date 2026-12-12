@@ -1646,6 +1646,16 @@
                 <TriggerLabel>USB Devices</TriggerLabel>
                 <ControlPageLabel>USB Devices</ControlPageLabel>
             </State>
+            <State id="macAccessControl">
+                <ValueType>Boolean</ValueType>
+                <TriggerLabel>MAC Access Control</TriggerLabel>
+                <ControlPageLabel>MAC Access Control</ControlPageLabel>
+            </State>
+            <State id="macAccessList">
+                <ValueType>String</ValueType>
+                <TriggerLabel>MAC Access List</TriggerLabel>
+                <ControlPageLabel>MAC Access List</ControlPageLabel>
+            </State>
         </States>
     </Device>
 </Devices>

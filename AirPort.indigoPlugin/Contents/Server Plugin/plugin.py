@@ -2028,7 +2028,7 @@ class Plugin(indigo.PluginBase):
                                  bool(plugin_action.props.get("restart", True)))
 
     # ------------------------------------------------------------------ Graphite settings
-    def _graphite_write(self, dev, changes, wep=None, what="settings"):
+    def _graphite_write(self, dev, changes, wep=None, what="settings", acl=None):
         """Rewrite the Graphite's configuration block in a background thread and verify it."""
         from airport_legacy.legacy import build_write_block, write_config, decode_config, LegacyError
         if protocol_of(dev) != "snmp":
@@ -2044,9 +2044,12 @@ class Plugin(indigo.PluginBase):
                 station = LegacyBaseStation(address, password)
                 try:
                     current = station.read_config()
-                    block = build_write_block(current, password, changes, wep_keys=wep)
+                    from airport_legacy.legacy import access_list
+                    acl_value = acl(access_list(current)) if acl else None
+                    block = build_write_block(current, password, changes, wep_keys=wep, acl=acl_value)
                     before, planned = decode_config(current), decode_config(block)
-                    if all(before.get(k) == planned.get(k) for k in changes) and not wep:
+                    if all(before.get(k) == planned.get(k) for k in changes) and not wep and (
+                            acl_value is None or access_list(current) == access_list(block)):
                         self.logger.info('"%s": %s already set that way' % (dev.name, what))
                         return
                     path = os.path.join(self._backup_dir(), "%s-graphite-%s.bin" % (dev.id, time.strftime("%Y%m%d-%H%M%S")))
@@ -2064,7 +2067,8 @@ class Plugin(indigo.PluginBase):
                 deadline = time.time() + 180
                 while time.time() < deadline:
                     try:
-                        after = decode_config(station.read_config())
+                        raw_after = station.read_config()
+                        after = decode_config(raw_after)
                         break
                     except (SNMPError, OSError):
                         time.sleep(5)
@@ -2072,12 +2076,39 @@ class Plugin(indigo.PluginBase):
                     self.logger.error('"%s": did not come back after the change; a backup is at %s' % (dev.name, path))
                     return
                 wrong = [k for k in changes if after.get(k) != planned.get(k)]
+                if acl_value is not None and access_list(raw_after) != access_list(block):
+                    wrong.append("access control")
                 if wrong:
                     self.logger.error('"%s": %s did not take: %s' % (dev.name, what, ", ".join(wrong)))
                 else:
                     self.logger.info('"%s": %s changed (verified after restart)' % (dev.name, what))
                 self.next_poll[dev.id] = 0
         threading.Thread(target=run, daemon=True).start()
+
+    def action_graphite_access_control(self, plugin_action, dev):
+        p = plugin_action.props
+        op = p.get("operation", "add")
+        mac = (p.get("macRemove" if op == "remove" else "mac") or "").strip().lower().replace("-", ":")
+        if op in ("add", "remove") and not re.fullmatch(r"([0-9a-f]{2}:){5}[0-9a-f]{2}", mac):
+            self.logger.error('"%s": not a MAC address: %s' % (dev.name, mac))
+            return
+
+        def change(current):
+            enabled, entries = current
+            if op == "add":
+                entries = [e for e in entries if e[0] != mac] + [(mac, (p.get("description") or "").strip())]
+                enabled = enabled or bool(p.get("enable", True))
+            elif op == "remove":
+                entries = [e for e in entries if e[0] != mac]
+            elif op == "on":
+                if not entries:
+                    raise ValueError("add at least one device before turning access control on")
+                enabled = True
+            else:
+                enabled = False
+            return enabled, entries
+
+        self._graphite_write(dev, {}, what="access control", acl=change)
 
     GRAPHITE_NUMERIC = {"channel", "rtsThreshold", "dhcpLeaseTime"}
     GRAPHITE_FLAGS = {"closedNetwork", "encryption", "denyUnencrypted", "rtsCts", "microwaveRobustness"}
