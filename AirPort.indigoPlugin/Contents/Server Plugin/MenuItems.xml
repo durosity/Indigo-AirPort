@@ -27,6 +27,57 @@
             </Field>
         </ConfigUI>
     </MenuItem>
+    <MenuItem id="setupNew">
+        <Name>Set Up New Base Station...</Name>
+        <CallbackMethod>menu_setup_new</CallbackMethod>
+        <ButtonTitle>Set Up</ButtonTitle>
+        <ConfigUI>
+            <Field id="unit" type="menu">
+                <Label>Base station:</Label>
+                <List class="self" method="new_units_list" dynamicReload="true"/>
+            </Field>
+            <Field id="unitNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>Lists 802.11n/ac base stations that are factory-reset (still on the default password). A reset unit only accepts setup from its own network: plug it into the same network as this Mac. Reopen this window to look again.</Label>
+            </Field>
+            <Field id="sep1" type="separator"/>
+            <Field id="baseName" type="textfield" defaultValue="">
+                <Label>Base station name:</Label>
+            </Field>
+            <Field id="mode" type="menu" defaultValue="bridge">
+                <Label>Router mode:</Label>
+                <List>
+                    <Option value="bridge">Off (bridge mode)</Option>
+                    <Option value="dhcpnat">DHCP and NAT</Option>
+                </List>
+            </Field>
+            <Field id="network" type="textfield" defaultValue="">
+                <Label>Wi-Fi network name:</Label>
+            </Field>
+            <Field id="wifiPassword" type="textfield" secure="true" defaultValue="">
+                <Label>Wi-Fi password (WPA2):</Label>
+            </Field>
+            <Field id="region" type="menu" defaultValue="keep">
+                <Label>Wi-Fi region:</Label>
+                <List class="self" method="region_list" dynamicReload="true"/>
+            </Field>
+            <Field id="zone" type="menu" defaultValue="keep">
+                <Label>Time zone:</Label>
+                <List class="self" method="timezone_list" dynamicReload="true"/>
+            </Field>
+            <Field id="adminPassword" type="textfield" secure="true" defaultValue="">
+                <Label>New admin password:</Label>
+            </Field>
+            <Field id="adminPassword2" type="textfield" secure="true" defaultValue="">
+                <Label>Admin password again:</Label>
+            </Field>
+            <Field id="createDevice" type="checkbox" defaultValue="true">
+                <Label>Add it to Indigo afterwards:</Label>
+            </Field>
+            <Field id="setupNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>Each setting is written and checked, then the new admin password, then it restarts (about a minute). Leave the Wi-Fi password blank for an open network. Passwords aren't kept in this window.</Label>
+            </Field>
+        </ConfigUI>
+    </MenuItem>
     <MenuItem id="diagnosticReport">
         <Name>Create Diagnostic Report...</Name>
         <CallbackMethod>menu_diagnostic_report</CallbackMethod>

@@ -823,6 +823,83 @@ class Plugin(indigo.PluginBase):
         if values:
             self._graphite_write(dev, values, wep=wep, what="settings from the device window")
 
+    # ------------------------------------------------------------------ first-time setup
+    def new_units_list(self, filter="", values_dict=None, type_id="", target_id=0):
+        from airport_acp.setup import is_reset
+        units = [(name, "%s (%s)" % (name.replace("." + BONJOUR_SERVICE, ""), entry["txt"].get("syDs", "").replace(
+                  "Apple Base Station ", "firmware ")))
+                 for name, entry in sorted(self.bonjour.items()) if is_reset(entry.get("txt", {}))]
+        return units or [("", "(no reset base stations found - see the note below)")]
+
+    def menu_setup_new(self, values_dict, menu_id):
+        errors = indigo.Dict()
+        name = (values_dict.get("unit") or "")
+        if not name or name not in self.bonjour:
+            errors["unit"] = "Choose a base station (or reopen this window to look again)."
+        for field, label in (("baseName", "base station name"), ("network", "network name")):
+            if not (values_dict.get(field) or "").strip():
+                errors[field] = "Enter a %s." % label
+        wifi_pw = values_dict.get("wifiPassword") or ""
+        if wifi_pw and not 8 <= len(wifi_pw) <= 63:
+            errors["wifiPassword"] = "8 to 63 characters, or blank for an open network."
+        admin = values_dict.get("adminPassword") or ""
+        if len(admin) < 4 or admin == "public":
+            errors["adminPassword"] = "Choose an admin password (at least 4 characters, not 'public')."
+        if admin != (values_dict.get("adminPassword2") or ""):
+            errors["adminPassword2"] = "The two admin passwords don't match."
+        if errors:
+            return False, values_dict, errors
+        options = {"name": values_dict["baseName"].strip(), "network": values_dict["network"].strip(),
+                   "wifi_password": wifi_pw, "admin_password": admin, "mode": values_dict.get("mode", "bridge"),
+                   "region": None if values_dict.get("region", "keep") in ("keep", "") else int(values_dict["region"]),
+                   "zone": None if values_dict.get("zone", "keep") in ("keep", "") else values_dict["zone"],
+                   "create": bool(values_dict.get("createDevice", True))}
+        entry = dict(self.bonjour[name])
+        threading.Thread(target=self._setup_new, args=(name, entry, options), daemon=True).start()
+        for field in ("wifiPassword", "adminPassword", "adminPassword2"):
+            values_dict[field] = ""
+        return True, values_dict
+
+    def _setup_new(self, name, entry, options):
+        from airport_acp import setup
+        label = name.replace("." + BONJOUR_SERVICE, "")
+        log = lambda text: self.logger.info('set up "%s": %s' % (options["name"], text))
+        host = setup.reachable(entry.get("addresses", []))
+        if not host:
+            self.logger.error('set up "%s": the base station is not answering from this Mac. A reset unit only accepts '
+                              'setup from its own network segment: plug it into the same network as this Mac '
+                              '(not another VLAN), or join its Wi-Fi from this Mac, then try again.' % label)
+            return
+        log("found at %s; logging in with the default password" % host)
+        try:
+            setup.run(host, options, self._backup_dir(), log)
+        except Exception as err:
+            self.logger.error('set up "%s": stopped: %s. Anything already written stays; you can run '
+                              'this again (if the admin password was changed, use AirPort Utility or a reset).'
+                              % (options["name"], err))
+            return
+        if not options.get("create"):
+            log("finished; it will be back in about a minute")
+            return
+        mac = _norm_mac(entry.get("txt", {}).get("waMA", ""))
+        deadline = time.time() + 240
+        while time.time() < deadline:
+            time.sleep(10)
+            for other in list(self.bonjour.values()):
+                if mac and _norm_mac(other.get("txt", {}).get("waMA", "")) == mac and not setup.is_reset(other.get("txt", {})):
+                    address = _usable_ipv4(other.get("addresses"))
+                    if address:
+                        props = {"address": address, "password": options["admin_password"], "pollInterval": "",
+                                 "authMode": "auto", "protocol": "acp", "restartAfterChange": True}
+                        try:
+                            dev = indigo.device.create(protocol=indigo.kProtocol.Plugin, name=options["name"],
+                                                       deviceTypeId=EXTREME_TYPE, props=props)
+                            log('finished; created device "%s" at %s' % (dev.name, address))
+                        except Exception as err:
+                            log("finished, but couldn't create the device (%s); use Scan Network" % err)
+                        return
+        log("finished; it didn't reappear over Bonjour within four minutes - use Scan Network to add it")
+
     # ------------------------------------------------------------------ diagnostic report
     def diagnostic_device_list(self, filter="", values_dict=None, type_id="", target_id=0):
         return [(str(d.id), d.name) for d in sorted(indigo.devices.iter("self"), key=lambda d: d.name.lower())]
