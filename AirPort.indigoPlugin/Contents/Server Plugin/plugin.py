@@ -829,13 +829,20 @@ class Plugin(indigo.PluginBase):
         units = [(name, "%s (%s)" % (name.replace("." + BONJOUR_SERVICE, ""), entry["txt"].get("syDs", "").replace(
                   "Apple Base Station ", "firmware ")))
                  for name, entry in sorted(self.bonjour.items()) if is_reset(entry.get("txt", {}))]
-        return units or [("", "(no reset base stations found - see the note below)")]
+        return units + [("address", "Another base station, by address (802.11g models, Snow, Graphite)")]
 
     def menu_setup_new(self, values_dict, menu_id):
         errors = indigo.Dict()
         name = (values_dict.get("unit") or "")
-        if not name or name not in self.bonjour:
+        address = (values_dict.get("address") or "").strip()
+        if name == "address":
+            if not address:
+                errors["address"] = "Enter the base station's IP address."
+        elif not name or name not in self.bonjour:
             errors["unit"] = "Choose a base station (or reopen this window to look again)."
+        wep = (values_dict.get("wepKey") or "").strip().replace(":", "")
+        if wep and (len(wep) != 10 or any(c not in "0123456789abcdefABCDEF" for c in wep)):
+            errors["wepKey"] = "10 hexadecimal digits (0-9, A-F), or blank."
         for field, label in (("baseName", "base station name"), ("network", "network name")):
             if not (values_dict.get(field) or "").strip():
                 errors[field] = "Enter a %s." % label
@@ -853,8 +860,8 @@ class Plugin(indigo.PluginBase):
                    "wifi_password": wifi_pw, "admin_password": admin, "mode": values_dict.get("mode", "bridge"),
                    "region": None if values_dict.get("region", "keep") in ("keep", "") else int(values_dict["region"]),
                    "zone": None if values_dict.get("zone", "keep") in ("keep", "") else values_dict["zone"],
-                   "create": bool(values_dict.get("createDevice", True))}
-        entry = dict(self.bonjour[name])
+                   "create": bool(values_dict.get("createDevice", True)), "wep_key": wep}
+        entry = dict(self.bonjour[name]) if name != "address" else {"addresses": [address], "txt": {}}
         threading.Thread(target=self._setup_new, args=(name, entry, options), daemon=True).start()
         for field in ("wifiPassword", "adminPassword", "adminPassword2"):
             values_dict[field] = ""
@@ -864,7 +871,17 @@ class Plugin(indigo.PluginBase):
         from airport_acp import setup
         label = name.replace("." + BONJOUR_SERVICE, "")
         log = lambda text: self.logger.info('set up "%s": %s' % (options["name"], text))
-        host = setup.reachable(entry.get("addresses", []))
+        generation = "acp"
+        if name == "address":
+            host = entry["addresses"][0]
+            generation = setup.identify(host)
+            if generation not in ("acp", "v1", "snmp"):
+                self.logger.error('set up "%s": nothing answered as an AirPort at %s' % (options["name"], host))
+                return
+            if generation == "acp":
+                host = setup.reachable([host])
+        else:
+            host = setup.reachable(entry.get("addresses", []))
         if not host:
             self.logger.error('set up "%s": the base station is not answering from this Mac. A reset unit only accepts '
                               'setup from its own network segment: plug it into the same network as this Mac '
@@ -872,7 +889,14 @@ class Plugin(indigo.PluginBase):
             return
         log("found at %s; logging in with the default password" % host)
         try:
-            setup.run(host, options, self._backup_dir(), log)
+            if generation == "v1":
+                log("older model (ACP v1): setup from reset is untested on these - check the result")
+                setup.run_v1(host, options, self._backup_dir(), log)
+            elif generation == "snmp":
+                log("Graphite: setup from reset is untested - check the result")
+                setup.run_graphite(host, options, self._backup_dir(), log)
+            else:
+                setup.run(host, options, self._backup_dir(), log)
         except Exception as err:
             self.logger.error('set up "%s": stopped: %s. Anything already written stays; you can run '
                               'this again (if the admin password was changed, use AirPort Utility or a reset).'
@@ -880,6 +904,17 @@ class Plugin(indigo.PluginBase):
             return
         if not options.get("create"):
             log("finished; it will be back in about a minute")
+            return
+        if name == "address":
+            props = {"address": host, "password": options["admin_password"], "pollInterval": "",
+                     "authMode": "auto", "protocol": generation, "restartAfterChange": True}
+            try:
+                dev = indigo.device.create(protocol=indigo.kProtocol.Plugin, name=options["name"],
+                                           deviceTypeId=STATION_TYPE if generation == "snmp" else EXTREME_TYPE,
+                                           props=props)
+                log('finished; created device "%s" at %s (it may get a new address if it uses DHCP)' % (dev.name, host))
+            except Exception as err:
+                log("finished, but couldn't create the device (%s); use Scan Network" % err)
             return
         mac = _norm_mac(entry.get("txt", {}).get("waMA", ""))
         deadline = time.time() + 240

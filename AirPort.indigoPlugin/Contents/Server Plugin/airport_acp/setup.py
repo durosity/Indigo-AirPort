@@ -85,3 +85,87 @@ def run(host, options, state_dir, log):
         c.reboot()
     log("restarting")
     return True
+
+
+# ---------------------------------------------------------------- older models
+# The same first-time setup for the 802.11g AirPort Express / Extreme and the Snow (ACP v1)
+# and the Graphite (SNMP). Each step uses writes verified on those models in normal use;
+# running them from a factory reset hasn't been tested yet. All of them reset to "public".
+
+def identify(host):
+    """'acp', 'v1' or 'snmp' for a base station at host, or None."""
+    from .scan import probe
+    from .scan import GEN_SNMP
+    found = probe(host, timeout=2)
+    gen = found.get("generation") if isinstance(found, dict) else None
+    return {"current": "acp", "v1": "v1", GEN_SNMP: "snmp"}.get(gen)
+
+
+def run_v1(host, options, state_dir, log):
+    import hashlib
+    from .v1 import ACPv1Client, write_verified as v1_write
+    client = ACPv1Client(host, DEFAULT_PASSWORD, timeout=8)
+    raw = client.get_raw(["syAP"]).get("syAP")
+    product = int.from_bytes(raw, "big") if isinstance(raw, bytes) and raw else None
+
+    def write(values, label):
+        for code, value in values.items():                       # one property per connection
+            v1_write(client, {code: value}, state_dir, "setup", label)
+        log("%s: done" % label)
+        time.sleep(1)
+
+    write({"syNm": options["name"].encode("mac_roman", "replace")}, "base station name")
+    if options.get("mode", "bridge") == "bridge":
+        write({"raNA": b"\0", "raDS": b"\0"}, "router mode (bridge)")
+    else:
+        write({"raNA": b"\x01", "raDS": b"\x01"}, "router mode (DHCP and NAT)")
+    ssid = options["network"]
+    write({"raNm": ssid.encode("mac_roman", "replace")}, "Wi-Fi network name")
+    if product == 1:                                              # Snow: WEP only
+        if options.get("wep_key"):
+            write({"raWE": bytes.fromhex(options["wep_key"])}, "WEP key")
+            write({"raWM": (1).to_bytes(4, "big")}, "WEP on")
+    elif options.get("wifi_password"):
+        pw = options["wifi_password"].encode("utf-8")
+        write({"raCr": pw}, "Wi-Fi password")
+        write({"raWE": hashlib.pbkdf2_hmac("sha1", pw, ssid.encode("utf-8"), 4096, 32)}, "Wi-Fi key")
+        write({"raWM": (5).to_bytes(4, "big")}, "WPA2 Personal")
+    try:
+        client.set_raw({"syPW": options["admin_password"].encode("utf-8")})
+    except (ACPError, OSError):
+        pass
+    time.sleep(2)
+    check = ACPv1Client(host, options["admin_password"], timeout=8)
+    check.get_raw(["syNm"])
+    log("new admin password: works")
+    check.set_raw({}, reboot=True)
+    log("restarting")
+    return True
+
+
+def run_graphite(host, options, state_dir, log):
+    from airport_legacy.legacy import LegacyBaseStation, build_write_block, write_config
+    station = LegacyBaseStation(host, DEFAULT_PASSWORD)
+    current = station.read_config()
+    changes = {"baseStationName": options["name"], "networkName": options["network"]}
+    if options.get("mode", "bridge") == "bridge":
+        changes.update({"bridging": True, "nat": False, "dhcpServer": False})
+    else:
+        changes.update({"bridging": False, "nat": True, "dhcpServer": True})
+    wep = None
+    if options.get("wep_key"):
+        changes.update({"encryption": True, "wepKeySelector": 0})
+        wep = {0: options["wep_key"]}
+    # The admin password is the read/write community, refilled into the block we write.
+    block = build_write_block(current, options["admin_password"], changes, wep_keys=wep)
+    write_config(station, block)
+    log("settings and new admin password written; the Graphite is saving and restarting")
+    time.sleep(45)
+    for _ in range(30):
+        try:
+            LegacyBaseStation(host, options["admin_password"]).read_config()
+            log("new admin password: works")
+            return True
+        except Exception:
+            time.sleep(5)
+    raise RuntimeError("the Graphite didn't answer with the new password after its restart")

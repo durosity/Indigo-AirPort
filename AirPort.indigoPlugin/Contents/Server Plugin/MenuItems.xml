@@ -36,8 +36,11 @@
                 <Label>Base station:</Label>
                 <List class="self" method="new_units_list" dynamicReload="true"/>
             </Field>
+            <Field id="address" type="textfield" defaultValue="" visibleBindingId="unit" visibleBindingValue="address">
+                <Label>IP address:</Label>
+            </Field>
             <Field id="unitNote" type="label" fontSize="small" alignWithControl="true">
-                <Label>Lists 802.11n/ac base stations that are factory-reset (still on the default password). A reset unit only accepts setup from its own network: plug it into the same network as this Mac. Reopen this window to look again.</Label>
+                <Label>Lists 802.11n/ac base stations that are factory-reset (still on the default password). Older models (802.11g Express and Extreme, Snow, Graphite) don't announce that, so choose "by address" for them. A reset unit only accepts setup from its own network: plug it into the same network as this Mac. Reopen this window to look again.</Label>
             </Field>
             <Field id="sep1" type="separator"/>
             <Field id="baseName" type="textfield" defaultValue="">
@@ -55,6 +58,9 @@
             </Field>
             <Field id="wifiPassword" type="textfield" secure="true" defaultValue="">
                 <Label>Wi-Fi password (WPA2):</Label>
+            </Field>
+            <Field id="wepKey" type="textfield" secure="true" defaultValue="">
+                <Label>WEP key (Snow, Graphite):</Label>
             </Field>
             <Field id="region" type="menu" defaultValue="keep">
                 <Label>Wi-Fi region:</Label>
@@ -74,7 +80,7 @@
                 <Label>Add it to Indigo afterwards:</Label>
             </Field>
             <Field id="setupNote" type="label" fontSize="small" alignWithControl="true">
-                <Label>Each setting is written and checked, then the new admin password, then it restarts (about a minute). Leave the Wi-Fi password blank for an open network. Passwords aren't kept in this window.</Label>
+                <Label>Each setting is written and checked, then the new admin password, then it restarts (about a minute). The Snow and Graphite only do WEP (10 hex digits); the others use the WPA2 password. Leave both blank for an open network. Region and time zone apply to 802.11n/ac models. Setup from reset is verified on the 802.11n Express; on the older models it uses the same verified writes but hasn't been run from a reset yet. Passwords aren't kept in this window.</Label>
             </Field>
         </ConfigUI>
     </MenuItem>
