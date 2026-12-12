@@ -86,6 +86,20 @@ PPPoE on and no PPPoE server its WAN side shows 0.0.0.1 and problems `ppNS`, `nD
 driven both ways with the plugin's action: DHCP bridge -> PPPoE Automatic with a 5-minute idle
 timer -> DHCP bridge.
 
+### IPv6 and the dynamic global hostname (verified, A1264 on 7.8.1, bridge mode)
+
+| AirPort Utility | Codes |
+|---|---|
+| Configure IPv6: Link-local only | `6cfg` 0 |
+| Automatically | `6cfg` 1, `6aut` 1 |
+| Manually (Native) | `6cfg` 1, `6aut` 0; `6CWa` address, `6CWg` default route (16 bytes each), `6CWp` prefix length (64); the `6NSa`-`6NSc` DNS entries are removed |
+| Live values | `6Wad` the WAN IPv6 address in use, `6Wgw` the route in use |
+| Use dynamic global hostname | `wbEn` 1, `wbHN` hostname, `wbHU` user, `wbHP` password (secret), `wbAC` 1 |
+
+AirPort Utility only accepts a link-local default route (e.g. `fe80::1`) in Native mode. Tunnel
+mode (6in4) wouldn't accept made-up values and isn't mapped. The manual address fields could
+only be cleared once IPv6 was back to link-local only.
+
 ### First-time setup of a factory-reset unit (verified, A1264 on 7.6.9)
 
 - A reset 802.11n unit starts in router mode with an open network "Apple Network xxxxxx" and the
