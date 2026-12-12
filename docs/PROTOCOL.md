@@ -114,11 +114,20 @@ Enterprise (the library does this automatically).
 
 AirPort Utility's "Extend a wireless network" on the extender changed only the radio: `raSt` 0 -> 1,
 `raNm` and `raWM`/`raCr` set to the **main** network's name, security and password, `raMd` 6 -> 9 and
-the channel following the main unit, plus a new `pSTA` false. On the main unit, "allow this network to
-be extended" is `dWDS` true, which current AirPort Utility sets whenever it creates a network. ("Join a
-wireless network" is expected to be the same mode with `pSTA` true; not yet captured.)
+the channel following the main unit, plus `pSTA` false and `dWDS` true. "Join a wireless network"
+(**verified** the same way) is the same mode with `pSTA` **true** and `dWDS` **false**: a plain client,
+which joined the main unit's 5 GHz band (channel 100) rather than extending it. On the main unit,
+"allow this network to be extended" is `dWDS` true, which current AirPort Utility sets whenever it
+creates a network.
 
-**Warning:** an extender must not also be connected by Ethernet to the same network. AirPorts bridge
+| AirPort Utility network mode | `raSt` | `pSTA` | `dWDS` |
+|---|---|---|---|
+| Create a wireless network | 0 | - | true |
+| Join a wireless network | 1 | true | false |
+| Extend a wireless network | 1 | false | true |
+| Off | 3 | - | false |
+
+**Warning:** an extender (or a joined unit, which also bridges its Ethernet port) must not also be connected by Ethernet to the same network. AirPorts bridge
 every interface and take no part in spanning tree, so the cable plus the wireless link through the
 main unit forms a layer-2 loop the switch can't see. In testing this caused a broadcast storm that
 took down the whole network (other VLANs included, through the gateway's mDNS proxy) until the
