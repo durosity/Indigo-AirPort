@@ -110,6 +110,20 @@ only be cleared once IPv6 was back to link-local only.
 Setting a password security mode later must turn `raEA` off too, or the network stays
 Enterprise (the library does this automatically).
 
+### Extend a wireless network (verified, A1264 on 7.8.1 extending a TimeCapsule6,113)
+
+AirPort Utility's "Extend a wireless network" on the extender changed only the radio: `raSt` 0 -> 1,
+`raNm` and `raWM`/`raCr` set to the **main** network's name, security and password, `raMd` 6 -> 9 and
+the channel following the main unit, plus a new `pSTA` false. On the main unit, "allow this network to
+be extended" is `dWDS` true, which current AirPort Utility sets whenever it creates a network. ("Join a
+wireless network" is expected to be the same mode with `pSTA` true; not yet captured.)
+
+**Warning:** an extender must not also be connected by Ethernet to the same network. AirPorts bridge
+every interface and take no part in spanning tree, so the cable plus the wireless link through the
+main unit forms a layer-2 loop the switch can't see. In testing this caused a broadcast storm that
+took down the whole network (other VLANs included, through the gateway's mDNS proxy) until the
+extender's switch port was disabled and it was unplugged. Switch loop protection / storm control help.
+
 ### First-time setup of a factory-reset unit (verified, A1264 on 7.6.9)
 
 - A reset 802.11n unit starts in router mode with an open network "Apple Network xxxxxx" and the
