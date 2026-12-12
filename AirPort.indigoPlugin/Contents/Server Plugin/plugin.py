@@ -540,7 +540,8 @@ class Plugin(indigo.PluginBase):
         values["cfg_wifiPassword"] = ""
         values["cfg_wepKey"] = ""
         values["cfg_wepOff"] = False
-        values["isGraphite"] = protocol == "snmp"
+        # WEP-only models: the Graphite (SNMP) and the Snow (ACP v1, product 1)
+        values["isGraphite"] = protocol == "snmp" or (protocol == "v1" and st.get("productId") == 1)
         # only trust the region once a login has read it (an unread state is 0, which is "United States")
         known_region = bool(st.get("region"))
         values["cfg_region"] = str(st.get("regionCode")) if known_region else "keep"
@@ -585,7 +586,7 @@ class Plugin(indigo.PluginBase):
                 auto = st.get("channelMode") == "automatic"
                 if (channel == 0 and st.get("channelMode") == "fixed") or (channel and (auto or channel != st.get("channel"))):
                     changes["channel1"] = channel
-        if protocol == "snmp":
+        if values_dict.get("isGraphite"):
             key = (values_dict.get("cfg_wepKey") or "").strip().replace(":", "").replace(" ", "")
             if key:
                 if len(key) != 10 or any(c not in "0123456789abcdefABCDEF" for c in key):
@@ -710,6 +711,15 @@ class Plugin(indigo.PluginBase):
             v1_write(client, {"syNm": text("syNm", changes["name"])}, state_dir, host, "cfg-name")
         if "network" in changes:
             v1_write(client, {"raNm": text("raNm", changes["network"])}, state_dir, host, "cfg-network")
+        if "wepKey" in changes or changes.get("wepOff"):
+            # Snow (verified, 4.0.9): raWE = the 40-bit key as 5 raw bytes, raWM 1 = WEP, 0 = none;
+            # a device joins with the same 10 hex digits
+            if "wepKey" in changes:
+                v1_write(client, {"raWE": bytes.fromhex(changes["wepKey"])}, state_dir, host, "cfg-wep-key")
+                v1_write(client, {"raWM": (1).to_bytes(4, "big")}, state_dir, host, "cfg-wep-mode")
+            else:
+                v1_write(client, {"raWM": bytes(4)}, state_dir, host, "cfg-wep-mode")
+                v1_write(client, {"raWE": b""}, state_dir, host, "cfg-wep-key")
         if "channel1" in changes and isinstance(current.get("raCh"), bytes):
             auto = client.get_raw(["raCA"]).get("raCA")
             channel = changes["channel1"]

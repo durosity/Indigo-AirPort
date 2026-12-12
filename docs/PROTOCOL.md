@@ -191,7 +191,11 @@ with the same keystream. Writes use a streamed body; an `acRB` element with no v
 restarts the unit. **Verified** on a Snow (4.0.9): reading all settings; writing contact, location, network
 name, channel, hidden network and LAN DHCP (`laDS`), all applied after a restart (the
 network disappeared while hidden and reappeared on its original channel once restored);
-`raSt` is stored but the Snow's radio ignores it (no software Wi-Fi off). `laDS` can be on
+`raSt` is stored but the Snow's radio ignores it (no software Wi-Fi off). WEP (**verified**): `raWM` 1 = WEP, 0 = none; `raWE` = the key as raw
+bytes (5 for 40-bit). Writing the 10 hex digits as 5 bytes lets a device join with that hex key
+(tested from an iBook). AirPort Admin Utility instead treats what you type as a password and
+derives the key from it (e.g. "1A2B3C4D5E" became 61ae68c27c), and offers 40- and 128-bit.
+`laDS` can be on
 without the Snow handing out addresses: it only distributes them when its sharing setup
 (`raDS`/`raNA`) says so, which AirPort Admin Utility confirms (a Snow with `laDS` 1 and `raDS`/`raNA` 0
 shows no DHCP or NAT).

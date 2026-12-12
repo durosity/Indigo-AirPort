@@ -1443,7 +1443,7 @@
                 <Label>Turn WEP off:</Label>
             </Field>
             <Field id="wepNote" type="label" fontSize="small" alignWithControl="true" visibleBindingId="isGraphite" visibleBindingValue="true">
-                <Label>The Graphite's only Wi-Fi security is WEP: a key of 10 hexadecimal digits (0-9, A-F), typed on a device to join. Leave blank to keep the current key (it is never stored in Indigo). WEP is weak, and recent macOS and iOS may warn about it.</Label>
+                <Label>This model's only Wi-Fi security is WEP (40-bit): a key of 10 hexadecimal digits (0-9, A-F), typed on a device to join. Leave blank to keep the current key (it is never stored in Indigo). WEP is weak, and recent macOS and iOS may warn about it.</Label>
             </Field>
             <Field id="cfg_restart" type="checkbox" defaultValue="true" enabledBindingId="cfgReady">
                 <Label>Restart to apply changes:</Label>
