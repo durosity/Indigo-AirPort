@@ -100,6 +100,16 @@ AirPort Utility only accepts a link-local default route (e.g. `fe80::1`) in Nati
 mode (6in4) wouldn't accept made-up values and isn't mapped. The manual address fields could
 only be cleared once IPv6 was back to link-local only.
 
+### Static internet address, and WPA Enterprise / RADIUS (verified, A1264 on 7.8.1)
+
+| Setting | Codes |
+|---|---|
+| Connect using: Static | `waCV` 0x8400 (0x8300 DHCP, 0x8900 PPPoE); `waIP`, `waSM`, `waRA` address, mask, router; DNS `waD1`-`waD3` (DNS obtained by DHCP: `waC1`-`waC3`); domain `waDN` |
+| WPA2 Enterprise | the same `raWM` (5 = WPA2, 4 = WPA/WPA2) plus `raEA` true in the radio; RADIUS servers `raI1`, `raI2` (IPv4 text), shared secrets `raSe`, `raS2`; port 1812 is not stored |
+
+Setting a password security mode later must turn `raEA` off too, or the network stays
+Enterprise (the library does this automatically).
+
 ### First-time setup of a factory-reset unit (verified, A1264 on 7.6.9)
 
 - A reset 802.11n unit starts in router mode with an open network "Apple Network xxxxxx" and the

@@ -533,11 +533,33 @@ class Plugin(indigo.PluginBase):
             idle = 0 if p.get("connection", "alwayson") == "alwayson" else int(float(p.get("idleMinutes", "0") or 0) * 60)
             values["peID"] = idle.to_bytes(4, "big")
             what = "internet connection (PPPoE, %s)" % p.get("connection", "alwayson")
+        elif kind == "static":
+            try:
+                values = {"waCV": router.WAN_STATIC.to_bytes(4, "big"), "waIP": router.ip_bytes(p.get("ip", "")),
+                          "waSM": router.ip_bytes(p.get("mask", "255.255.255.0")),
+                          "waRA": router.ip_bytes(p.get("router", "")),
+                          "waD1": router.ip_bytes(p.get("dns1") or "0.0.0.0"),
+                          "waD2": router.ip_bytes(p.get("dns2") or "0.0.0.0"),
+                          "waDN": (p.get("domain") or "").strip().encode("utf-8")}
+            except ValueError as err:
+                self.logger.error('"%s": %s' % (dev.name, err))
+                return
+            self.logger.warning('"%s": with a static address the base station moves to %s; the device\'s address is '
+                                'updated to match' % (dev.name, p.get("ip")))
+            what = "internet connection (static %s)" % p.get("ip")
+            props = dev.pluginProps
+            if props.get("address") != p.get("ip"):
+                props["address"] = p.get("ip").strip()
+                self._pending_address = (dev.id, props)
         else:
             values = {"waCV": router.WAN_DHCP.to_bytes(4, "big"), "pePW": b"", "peUN": b""}
             what = "internet connection (DHCP)"
         self._write_setting(dev, values, "internet", what, bool(p.get("restart", True)),
-                            optional=("peUN", "pePW", "peSC", "peAC", "peID"), needs_restart=True)
+                            optional=("peUN", "pePW", "peSC", "peAC", "peID", "waD1", "waD2", "waDN"), needs_restart=True)
+        pending = getattr(self, "_pending_address", None)
+        if pending and pending[0] == dev.id:
+            dev.replacePluginPropsOnServer(pending[1])
+            self._pending_address = None
 
     def action_set_nat_options(self, plugin_action, dev):
         p = plugin_action.props
@@ -2103,6 +2125,41 @@ class Plugin(indigo.PluginBase):
             return [(("radios", i, "vaps", 0, "raNm"), name) for i in indexes]
         self._wifi_fields(dev, build, "guest-name", 'guest network name (to "%s")' % name,
                           bool(plugin_action.props.get("restart", True)))
+
+    def action_set_enterprise(self, plugin_action, dev):
+        """WPA2 Enterprise against RADIUS servers (raEA, raI1/raI2, raSe/raS2; verified on the A1264)."""
+        from airport_acp.router import ip_bytes
+        p = plugin_action.props
+        try:
+            ip_bytes(p.get("server1", ""))
+            if p.get("server2"):
+                ip_bytes(p["server2"])
+        except ValueError:
+            self.logger.error('"%s": enter the RADIUS server as an IPv4 address' % dev.name)
+            return
+        if not p.get("secret1"):
+            self.logger.error('"%s": enter the shared secret' % dev.name)
+            return
+        mode = int(p.get("mode", "5"))
+        try:
+            with self._client(dev) as client:
+                radios = wifi_ops.radio_count(client) or 1
+                changes = []
+                for i in range(radios):
+                    changes += [(("radios", i, "raWM"), mode), (("radios", i, "raEA"), True),
+                                (("radios", i, "raI1"), p["server1"].strip()), (("radios", i, "raSe"), p["secret1"]),
+                                (("radios", i, "raI2"), (p.get("server2") or "0.0.0.0").strip()),
+                                (("radios", i, "raS2"), p.get("secret2") or "")]
+                wifi_ops.change_wifi(client, changes, self._backup_dir(), str(dev.id), "enterprise",
+                                     reboot=bool(p.get("restart", True)))
+        except (ACPError, OSError, ValueError) as err:
+            self.logger.error('"%s": could not set WPA Enterprise: %s' % (dev.name, err))
+            return
+        self.logger.info('"%s": WPA%s Enterprise with RADIUS %s (verified)%s' % (
+            dev.name, "2" if mode == 5 else "/WPA2" if mode == 4 else "", p["server1"],
+            "; restarting" if p.get("restart", True) else ""))
+        if p.get("restart", True):
+            self._mark_restarting(dev)
 
     def action_set_guest_security(self, plugin_action, dev):
         mode = int(plugin_action.props.get("mode", 5))

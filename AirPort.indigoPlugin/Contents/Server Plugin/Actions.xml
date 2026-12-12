@@ -465,6 +465,37 @@
             </Field>
         </ConfigUI>
     </Action>
+    <Action id="setEnterprise" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
+        <Name>Set WPA Enterprise (RADIUS)</Name>
+        <CallbackMethod>action_set_enterprise</CallbackMethod>
+        <ConfigUI>
+            <Field id="mode" type="menu" defaultValue="5">
+                <Label>Security:</Label>
+                <List>
+                    <Option value="5">WPA2 Enterprise</Option>
+                    <Option value="4">WPA/WPA2 Enterprise</Option>
+                </List>
+            </Field>
+            <Field id="server1" type="textfield" defaultValue="">
+                <Label>RADIUS server:</Label>
+            </Field>
+            <Field id="secret1" type="textfield" secure="true" defaultValue="">
+                <Label>Shared secret:</Label>
+            </Field>
+            <Field id="server2" type="textfield" defaultValue="">
+                <Label>Second RADIUS server (optional):</Label>
+            </Field>
+            <Field id="secret2" type="textfield" secure="true" defaultValue="">
+                <Label>Its shared secret:</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+            <Field id="note" type="label" fontSize="small" alignWithControl="true">
+                <Label>Devices then join with a user name and password checked by your RADIUS server (port 1812). Applies to every radio. To go back to a password, use Set Wi-Fi Security or the device window. The secrets are kept in this action's settings in Indigo.</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
     <Action id="setGuestSecurity" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Set Guest Network Security</Name>
         <CallbackMethod>action_set_guest_security</CallbackMethod>
@@ -887,15 +918,34 @@
         </ConfigUI>
     </Action>
     <Action id="setInternet" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
-        <Name>Set Internet Connection (DHCP / PPPoE)</Name>
+        <Name>Set Internet Connection (DHCP / Static / PPPoE)</Name>
         <CallbackMethod>action_set_internet</CallbackMethod>
         <ConfigUI>
             <Field id="kind" type="menu" defaultValue="dhcp">
                 <Label>Connect using:</Label>
                 <List>
                     <Option value="dhcp">DHCP</Option>
+                    <Option value="static">Static</Option>
                     <Option value="pppoe">PPPoE</Option>
                 </List>
+            </Field>
+            <Field id="ip" type="textfield" defaultValue="" visibleBindingId="kind" visibleBindingValue="static">
+                <Label>IP address:</Label>
+            </Field>
+            <Field id="mask" type="textfield" defaultValue="255.255.255.0" visibleBindingId="kind" visibleBindingValue="static">
+                <Label>Subnet mask:</Label>
+            </Field>
+            <Field id="router" type="textfield" defaultValue="" visibleBindingId="kind" visibleBindingValue="static">
+                <Label>Router:</Label>
+            </Field>
+            <Field id="dns1" type="textfield" defaultValue="" visibleBindingId="kind" visibleBindingValue="static">
+                <Label>DNS server:</Label>
+            </Field>
+            <Field id="dns2" type="textfield" defaultValue="" visibleBindingId="kind" visibleBindingValue="static">
+                <Label>Second DNS server:</Label>
+            </Field>
+            <Field id="domain" type="textfield" defaultValue="" visibleBindingId="kind" visibleBindingValue="static">
+                <Label>Domain name:</Label>
             </Field>
             <Field id="account" type="textfield" defaultValue="" visibleBindingId="kind" visibleBindingValue="pppoe">
                 <Label>Account name:</Label>

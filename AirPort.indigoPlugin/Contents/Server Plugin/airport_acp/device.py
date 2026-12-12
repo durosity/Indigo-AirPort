@@ -157,6 +157,10 @@ def states_from(values):
         s["radio%d_network" % i] = radio.get("raNm") or ""
         if radio.get("raWM") is not None:
             s["radio%d_security" % i] = SECURITY.get(int(radio.get("raWM")), "mode %s" % radio.get("raWM"))
+            if radio.get("raEA") and int(radio.get("raWM") or 0):
+                # raEA = enterprise authentication against RADIUS (verified, A1264): same raWM, servers in raI1/raI2
+                s["radio%d_security" % i] = s["radio%d_security" % i].replace("Personal", "Enterprise")
+                s["radio%d_radius" % i] = ", ".join(x for x in (radio.get("raI1"), radio.get("raI2")) if x and x != "0.0.0.0")
         if radio.get("raMd") is not None:
             s["radio%d_phyMode" % i] = PHY_MODES.get(int(radio.get("raMd")), "mode %s" % radio.get("raMd"))
         if radio.get("raCA") is not None:
@@ -232,7 +236,7 @@ def states_from(values):
     wan = int(wan, 16) if isinstance(wan, str) and wan else (wan if isinstance(wan, int) else None)
     if wan is not None:
         kind = (wan >> 8) & 0xFF
-        s["internetConnection"] = {0x83: "DHCP", 0x89: "PPPoE"}.get(kind, "other (0x%x)" % wan)
+        s["internetConnection"] = {0x83: "DHCP", 0x84: "static", 0x89: "PPPoE"}.get(kind, "other (0x%x)" % wan)
         if kind == 0x89:
             acct = g("peUN") or ""
             s["pppoeAccount"] = acct.decode("utf-8", "replace") if isinstance(acct, (bytes, bytearray)) else acct

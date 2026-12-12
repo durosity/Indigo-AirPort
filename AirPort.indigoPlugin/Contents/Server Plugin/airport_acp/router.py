@@ -24,6 +24,8 @@ from . import cflbinary
 # peID = disconnect if idle, in seconds (0 = never; only for Automatic and Manual).
 # PPPoE needs router mode (DHCP and NAT); without a PPPoE server the unit shows 0.0.0.1.
 WAN_DHCP, WAN_PPPOE = 0x8300, 0x8900
+# Static (verified, A1264): waCV 0x8400, waIP / waSM / waRA, DNS servers waD1-waD3, domain waDN
+WAN_STATIC = 0x8400
 PPPOE_MODES = {"alwayson": (b"\x01", b"\x01"), "automatic": (b"\x00", b"\x01"), "manual": (b"\x00", b"\x00")}
 
 MODES = {"bridge": {"raNA": b"\x00", "raDS": b"\x00", "raWB": b"\x01"},

@@ -265,7 +265,7 @@ def _set_path(obj, path, value):
 # key derived from the password and network name: PBKDF2-HMAC-SHA1(password, SSID,
 # 4096, 32). Verified against TimeCapsule6,113 main and guest networks.
 WPA_MODES = (3, 4, 5)
-CREATABLE = {"raCr", "raWE", "raSk", "raKT", "raEA", "rTSN"}   # keys AirPort Utility adds to a guest network
+CREATABLE = {"raCr", "raWE", "raSk", "raKT", "raEA", "rTSN", "raI1", "raI2", "raSe", "raS2"}   # keys AirPort Utility adds (guest network, RADIUS)
 
 
 def wpa_psk(password, ssid):
@@ -334,6 +334,14 @@ def change_wifi(client, changes, state_dir, host_id, label, reboot=True, secret_
             value = value.encode("utf-8")
         _set_path(new, path, value)
     derived = _refresh_psk(new, obj, [tuple(p) for p, _ in changes])
+    # A password security mode set without raEA means Personal: turn enterprise (RADIUS) off with it
+    touched = {tuple(p) for p, _ in changes}
+    for path, _ in changes:
+        if path[-1] == "raWM" and tuple(path[:-1]) + ("raEA",) not in touched:
+            radio = _get_path(new, path[:-1])
+            if isinstance(radio, dict) and radio.get("raEA"):
+                radio["raEA"] = False
+                derived = list(derived) + [tuple(path[:-1]) + ("raEA",)]
     changed = sorted(_changed_paths(obj, new))
     allowed = {_path_text(p) for p, _ in changes} | {_path_text(p) for p in derived}
     unexpected = [p for p in changed if p not in allowed]
