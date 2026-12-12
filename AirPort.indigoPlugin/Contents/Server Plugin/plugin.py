@@ -865,20 +865,22 @@ class Plugin(indigo.PluginBase):
         wep = (values_dict.get("wepKey") or "").strip().replace(":", "")
         if wep and (len(wep) != 10 or any(c not in "0123456789abcdefABCDEF" for c in wep)):
             errors["wepKey"] = "10 hexadecimal digits (0-9, A-F), or blank."
-        for field, label in (("baseName", "base station name"), ("network", "network name")):
-            if not (values_dict.get(field) or "").strip():
-                errors[field] = "Enter a %s." % label
-        wifi_pw = values_dict.get("wifiPassword") or ""
+        if not (values_dict.get("baseName") or "").strip():
+            errors["baseName"] = "Enter a base station name."
+        wifi_pw = values_dict.get("wifiPassword") or self.pluginPrefs.get("defaultWifiPassword", "") or ""
         if wifi_pw and not 8 <= len(wifi_pw) <= 63:
             errors["wifiPassword"] = "8 to 63 characters, or blank for an open network."
         admin = values_dict.get("adminPassword") or ""
-        if len(admin) < 4 or admin == "public":
-            errors["adminPassword"] = "Choose an admin password (at least 4 characters, not 'public')."
-        if admin != (values_dict.get("adminPassword2") or ""):
+        if not admin and self.pluginPrefs.get("defaultPassword"):
+            admin = self.pluginPrefs["defaultPassword"]              # from the plugin's configuration
+        elif admin != (values_dict.get("adminPassword2") or ""):
             errors["adminPassword2"] = "The two admin passwords don't match."
+        if len(admin) < 4 or admin == "public":
+            errors["adminPassword"] = ("Choose an admin password (at least 4 characters, not 'public'), "
+                                       "or set a default one in the plugin's configuration.")
         if errors:
             return False, values_dict, errors
-        options = {"name": values_dict["baseName"].strip(), "network": values_dict["network"].strip(),
+        options = {"name": values_dict["baseName"].strip(), "network": (values_dict.get("network") or "").strip(),
                    "wifi_password": wifi_pw, "admin_password": admin, "mode": values_dict.get("mode", "bridge"),
                    "region": None if values_dict.get("region", "keep") in ("keep", "") else int(values_dict["region"]),
                    "zone": None if values_dict.get("zone", "keep") in ("keep", "") else values_dict["zone"],

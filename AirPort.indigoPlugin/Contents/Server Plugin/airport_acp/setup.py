@@ -61,7 +61,7 @@ def run(host, options, state_dir, log):
         write("syRe", int(options["region"]).to_bytes(4, "big"), "Wi-Fi region")
     if options.get("zone"):
         write("timz", tzmod.build(options["zone"]), "time zone", optional=("timz",))
-    changes = [(("radios", 0, "raNm"), options["network"])]
+    changes = [(("radios", 0, "raNm"), options["network"])] if options.get("network") else []
     if options.get("wifi_password"):
         changes += [(("radios", 0, "raWM"), 5), (("radios", 0, "raCr"), options["wifi_password"])]
     with ACPClient(host, DEFAULT_PASSWORD, auth=AUTH_AUTO) as c:
@@ -69,9 +69,12 @@ def run(host, options, state_dir, log):
     full = []
     for i in range(radios):
         full += [((p[0], i, p[2]), v) for p, v in changes]
-    with ACPClient(host, DEFAULT_PASSWORD, auth=AUTH_AUTO) as c:
-        wifi.change_wifi(c, full, state_dir, "setup", "wifi", reboot=False)
-    log("Wi-Fi network: done")
+    if full:
+        with ACPClient(host, DEFAULT_PASSWORD, auth=AUTH_AUTO) as c:
+            wifi.change_wifi(c, full, state_dir, "setup", "wifi", reboot=False)
+        log("Wi-Fi network: done")
+    else:
+        log("Wi-Fi network: left as the base station has it")
     time.sleep(1)
     with ACPClient(host, DEFAULT_PASSWORD, auth=AUTH_AUTO) as c:
         try:
@@ -103,6 +106,7 @@ def identify(host):
 
 def run_v1(host, options, state_dir, log):
     import hashlib
+    from . import v1
     from .v1 import ACPv1Client, write_verified as v1_write
     client = ACPv1Client(host, DEFAULT_PASSWORD, timeout=8)
     raw = client.get_raw(["syAP"]).get("syAP")
@@ -119,8 +123,11 @@ def run_v1(host, options, state_dir, log):
         write({"raNA": b"\0", "raDS": b"\0"}, "router mode (bridge)")
     else:
         write({"raNA": b"\x01", "raDS": b"\x01"}, "router mode (DHCP and NAT)")
-    ssid = options["network"]
-    write({"raNm": ssid.encode("mac_roman", "replace")}, "Wi-Fi network name")
+    ssid = options.get("network") or ""
+    if ssid:
+        write({"raNm": ssid.encode("mac_roman", "replace")}, "Wi-Fi network name")
+    else:
+        ssid = v1.decode("raNm", client.get_raw(["raNm"])["raNm"])
     if product == 1:                                              # Snow: WEP only
         if options.get("wep_key"):
             write({"raWE": bytes.fromhex(options["wep_key"])}, "WEP key")
@@ -147,7 +154,9 @@ def run_graphite(host, options, state_dir, log):
     from airport_legacy.legacy import LegacyBaseStation, build_write_block, write_config
     station = LegacyBaseStation(host, DEFAULT_PASSWORD)
     current = station.read_config()
-    changes = {"baseStationName": options["name"], "networkName": options["network"]}
+    changes = {"baseStationName": options["name"]}
+    if options.get("network"):
+        changes["networkName"] = options["network"]
     if options.get("mode", "bridge") == "bridge":
         changes.update({"bridging": True, "nat": False, "dhcpServer": False})
     else:

@@ -1,5 +1,15 @@
 <?xml version="1.0"?>
 <PluginConfig>
+    <Field id="defaultPassword" type="textfield" secure="true" defaultValue="">
+        <Label>Default admin password:</Label>
+    </Field>
+    <Field id="defaultWifiPassword" type="textfield" secure="true" defaultValue="">
+        <Label>Default Wi-Fi password:</Label>
+    </Field>
+    <Field id="defaultsNote" type="label" fontSize="small" alignWithControl="true">
+        <Label>Used for base stations the plugin finds or creates (the admin password is filled in for new devices), and by Set Up New Base Station when its password fields are left blank. Stored unencrypted in Indigo's preferences, like device passwords.</Label>
+    </Field>
+    <Field id="sepDefaults" type="separator"/>
     <Field id="defaultPollInterval" type="textfield" defaultValue="300">
         <Label>Default poll interval (seconds):</Label>
     </Field>
@@ -19,9 +29,6 @@
     <Field id="sep1" type="separator"/>
     <Field id="autoCreate" type="checkbox" defaultValue="false" enabledBindingId="bonjourEnabled">
         <Label>Auto-create devices for discovered base stations:</Label>
-    </Field>
-    <Field id="defaultPassword" type="textfield" secure="true" visibleBindingId="autoCreate" visibleBindingValue="true">
-        <Label>Admin password for new devices:</Label>
     </Field>
     <Field id="deviceFolder" type="textfield" defaultValue="AirPort" visibleBindingId="autoCreate" visibleBindingValue="true">
         <Label>Create in folder:</Label>

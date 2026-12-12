@@ -54,10 +54,10 @@
                 </List>
             </Field>
             <Field id="network" type="textfield" defaultValue="">
-                <Label>Wi-Fi network name:</Label>
+                <Label>Wi-Fi network name (blank = keep):</Label>
             </Field>
             <Field id="wifiPassword" type="textfield" secure="true" defaultValue="">
-                <Label>Wi-Fi password (WPA2):</Label>
+                <Label>Wi-Fi password (WPA2; blank = default or open):</Label>
             </Field>
             <Field id="wepKey" type="textfield" secure="true" defaultValue="">
                 <Label>WEP key (Snow, Graphite):</Label>
@@ -71,7 +71,7 @@
                 <List class="self" method="timezone_list" dynamicReload="true"/>
             </Field>
             <Field id="adminPassword" type="textfield" secure="true" defaultValue="">
-                <Label>New admin password:</Label>
+                <Label>New admin password (blank = default):</Label>
             </Field>
             <Field id="adminPassword2" type="textfield" secure="true" defaultValue="">
                 <Label>Admin password again:</Label>
