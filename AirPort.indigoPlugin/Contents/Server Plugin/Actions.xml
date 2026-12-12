@@ -652,6 +652,52 @@
             </Field>
         </ConfigUI>
     </Action>
+    <Action id="setDiskAccount">
+        <Name>Add or Change Disk Account</Name>
+        <CallbackMethod>action_set_disk_account</CallbackMethod>
+        <ConfigUI>
+            <Field id="deviceId" type="menu">
+                <Label>Base station:</Label>
+                <List class="self" method="disk_device_list" dynamicReload="true"/>
+            </Field>
+            <Field id="account" type="textfield" defaultValue="">
+                <Label>Account name:</Label>
+            </Field>
+            <Field id="password" type="textfield" secure="true" defaultValue="">
+                <Label>Password:</Label>
+            </Field>
+            <Field id="access" type="menu" defaultValue="readwrite">
+                <Label>File sharing access:</Label>
+                <List>
+                    <Option value="readwrite">Read and write</Option>
+                    <Option value="readonly">Read only</Option>
+                    <Option value="none">Not allowed</Option>
+                </List>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+            <Field id="note" type="label" fontSize="small" alignWithControl="true">
+                <Label>Used when shared disks are secured "With accounts". For an existing account, leave the password blank to keep it. The base station stores these passwords in plain text; the plugin never logs or shows them.</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="removeDiskAccount">
+        <Name>Remove Disk Account</Name>
+        <CallbackMethod>action_remove_disk_account</CallbackMethod>
+        <ConfigUI>
+            <Field id="deviceId" type="menu">
+                <Label>Base station:</Label>
+                <List class="self" method="disk_device_list" dynamicReload="true"/>
+            </Field>
+            <Field id="account" type="textfield" defaultValue="">
+                <Label>Account name:</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
     <Action id="setFileSharing">
         <Name>Set Time Capsule File Sharing</Name>
         <CallbackMethod>action_set_file_sharing</CallbackMethod>

@@ -2630,6 +2630,50 @@ class Plugin(indigo.PluginBase):
         devices = [d for d in indigo.devices.iter("self") if protocol_of(d) == "acp" and d.states.get("diskCount")]
         return [(str(d.id), d.name) for d in sorted(devices, key=lambda d: d.name.lower())]
 
+    def _disk_accounts_change(self, dev, change, what, restart):
+        from airport_acp import disks
+        with self.locks.setdefault(dev.id, threading.Lock()):
+            try:
+                with self._client(dev) as client:
+                    raw = client.get_raw(["usrd"], include_secret=True).get("usrd")
+            except (ACPError, OSError) as err:
+                self.logger.error('"%s": could not read disk accounts: %s' % (dev.name, err))
+                return
+        if not isinstance(raw, bytes):
+            self.logger.error('"%s": this base station has no disk accounts' % dev.name)
+            return
+        try:
+            wanted = change(disks.accounts(raw))
+            value = disks.set_accounts(raw, wanted)
+        except ValueError as err:
+            self.logger.error('"%s": %s' % (dev.name, err))
+            return
+        self._write_setting(dev, {"usrd": value}, "disk-accounts", what, restart, needs_restart=True)
+
+    def action_set_disk_account(self, plugin_action, dev=None):
+        dev = self._action_device(plugin_action, dev)
+        if dev is None:
+            return
+        p = plugin_action.props
+        name = (p.get("account") or "").strip()
+        if not name:
+            self.logger.error('"%s": enter an account name' % dev.name)
+            return
+
+        def change(current):
+            out = [dict(a) for a in current if a["name"] != name]
+            out.append({"name": name, "access": p.get("access", "readwrite"), "password": p.get("password") or ""})
+            return out
+        self._disk_accounts_change(dev, change, "disk account %s" % name, bool(p.get("restart", True)))
+
+    def action_remove_disk_account(self, plugin_action, dev=None):
+        dev = self._action_device(plugin_action, dev)
+        if dev is None:
+            return
+        name = (plugin_action.props.get("account") or "").strip()
+        self._disk_accounts_change(dev, lambda current: [a for a in current if a["name"] != name],
+                                   "disk accounts (removed %s)" % name, bool(plugin_action.props.get("restart", True)))
+
     def action_set_file_sharing(self, plugin_action, dev=None):
         dev = self._action_device(plugin_action, dev)
         if dev is None:
