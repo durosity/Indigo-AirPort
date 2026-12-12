@@ -1,5 +1,15 @@
 <?xml version="1.0"?>
 <PluginConfig>
+    <Field id="defaultPollInterval" type="textfield" defaultValue="300">
+        <Label>Default poll interval (seconds):</Label>
+    </Field>
+    <Field id="applyPollToAll" type="checkbox" defaultValue="false">
+        <Label>Use it for every base station:</Label>
+    </Field>
+    <Field id="pollNote" type="label" fontSize="small" alignWithControl="true">
+        <Label>Used by any base station whose own poll interval is left blank (new ones start blank). Tick the box to clear the per-device intervals so all of them follow this one. Minimum 30 seconds.</Label>
+    </Field>
+    <Field id="sepPoll" type="separator"/>
     <Field id="bonjourEnabled" type="checkbox" defaultValue="true">
         <Label>Watch Bonjour for live Wi-Fi state:</Label>
     </Field>

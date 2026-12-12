@@ -23,8 +23,8 @@
             <Field id="authNote" type="label" fontSize="small" alignWithControl="true">
                 <Label>Automatic uses the encrypted login, and only falls back to the legacy method (password sent in a reversible form, as AirPort Utility 5 did) if the base station refuses the encrypted one. Once a method works it is remembered.</Label>
             </Field>
-            <Field id="pollInterval" type="textfield" defaultValue="300">
-                <Label>Poll Interval (seconds):</Label>
+            <Field id="pollInterval" type="textfield" defaultValue="">
+                <Label>Poll interval (seconds, blank = plugin default):</Label>
             </Field>
             <Field id="restartAfterChange" type="checkbox" defaultValue="true">
                 <Label>Restart after Wi-Fi changes:</Label>
@@ -481,6 +481,26 @@
                 <ValueType>String</ValueType>
                 <TriggerLabel>MAC Access List</TriggerLabel>
                 <ControlPageLabel>MAC Access List</ControlPageLabel>
+            </State>
+            <State id="internetConnection">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Internet Connection</TriggerLabel>
+                <ControlPageLabel>Internet Connection</ControlPageLabel>
+            </State>
+            <State id="pppoeAccount">
+                <ValueType>String</ValueType>
+                <TriggerLabel>PPPoE Account</TriggerLabel>
+                <ControlPageLabel>PPPoE Account</ControlPageLabel>
+            </State>
+            <State id="pppoeConnection">
+                <ValueType>String</ValueType>
+                <TriggerLabel>PPPoE Connection</TriggerLabel>
+                <ControlPageLabel>PPPoE Connection</ControlPageLabel>
+            </State>
+            <State id="pppoeIdleMinutes">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>PPPoE Idle Disconnect (minutes)</TriggerLabel>
+                <ControlPageLabel>PPPoE Idle Disconnect (minutes)</ControlPageLabel>
             </State>
         </States>
     </Device>
@@ -507,8 +527,8 @@
             <Field id="authNote" type="label" fontSize="small" alignWithControl="true">
                 <Label>Automatic uses the encrypted login, and only falls back to the legacy method (password sent in a reversible form, as AirPort Utility 5 did) if the base station refuses the encrypted one. Once a method works it is remembered.</Label>
             </Field>
-            <Field id="pollInterval" type="textfield" defaultValue="300">
-                <Label>Poll Interval (seconds):</Label>
+            <Field id="pollInterval" type="textfield" defaultValue="">
+                <Label>Poll interval (seconds, blank = plugin default):</Label>
             </Field>
             <Field id="restartAfterChange" type="checkbox" defaultValue="true">
                 <Label>Restart after Wi-Fi changes:</Label>
@@ -966,6 +986,26 @@
                 <TriggerLabel>MAC Access List</TriggerLabel>
                 <ControlPageLabel>MAC Access List</ControlPageLabel>
             </State>
+            <State id="internetConnection">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Internet Connection</TriggerLabel>
+                <ControlPageLabel>Internet Connection</ControlPageLabel>
+            </State>
+            <State id="pppoeAccount">
+                <ValueType>String</ValueType>
+                <TriggerLabel>PPPoE Account</TriggerLabel>
+                <ControlPageLabel>PPPoE Account</ControlPageLabel>
+            </State>
+            <State id="pppoeConnection">
+                <ValueType>String</ValueType>
+                <TriggerLabel>PPPoE Connection</TriggerLabel>
+                <ControlPageLabel>PPPoE Connection</ControlPageLabel>
+            </State>
+            <State id="pppoeIdleMinutes">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>PPPoE Idle Disconnect (minutes)</TriggerLabel>
+                <ControlPageLabel>PPPoE Idle Disconnect (minutes)</ControlPageLabel>
+            </State>
         </States>
     </Device>
     <Device type="relay" id="airportTimeCapsule">
@@ -991,8 +1031,8 @@
             <Field id="authNote" type="label" fontSize="small" alignWithControl="true">
                 <Label>Automatic uses the encrypted login, and only falls back to the legacy method (password sent in a reversible form, as AirPort Utility 5 did) if the base station refuses the encrypted one. Once a method works it is remembered.</Label>
             </Field>
-            <Field id="pollInterval" type="textfield" defaultValue="300">
-                <Label>Poll Interval (seconds):</Label>
+            <Field id="pollInterval" type="textfield" defaultValue="">
+                <Label>Poll interval (seconds, blank = plugin default):</Label>
             </Field>
             <Field id="restartAfterChange" type="checkbox" defaultValue="true">
                 <Label>Restart after Wi-Fi changes:</Label>
@@ -1350,6 +1390,26 @@
                 <TriggerLabel>Setup over WAN Allowed</TriggerLabel>
                 <ControlPageLabel>Setup over WAN Allowed</ControlPageLabel>
             </State>
+            <State id="internetConnection">
+                <ValueType>String</ValueType>
+                <TriggerLabel>Internet Connection</TriggerLabel>
+                <ControlPageLabel>Internet Connection</ControlPageLabel>
+            </State>
+            <State id="pppoeAccount">
+                <ValueType>String</ValueType>
+                <TriggerLabel>PPPoE Account</TriggerLabel>
+                <ControlPageLabel>PPPoE Account</ControlPageLabel>
+            </State>
+            <State id="pppoeConnection">
+                <ValueType>String</ValueType>
+                <TriggerLabel>PPPoE Connection</TriggerLabel>
+                <ControlPageLabel>PPPoE Connection</ControlPageLabel>
+            </State>
+            <State id="pppoeIdleMinutes">
+                <ValueType>Number</ValueType>
+                <TriggerLabel>PPPoE Idle Disconnect (minutes)</TriggerLabel>
+                <ControlPageLabel>PPPoE Idle Disconnect (minutes)</ControlPageLabel>
+            </State>
         </States>
     </Device>
     <Device type="custom" id="airportStation">
@@ -1364,8 +1424,8 @@
             <Field id="passwordNote" type="label" fontSize="small" alignWithControl="true">
                 <Label>This model uses the original AirPort admin protocol, which sends the password with every request using reversible obfuscation (as Apple's AirPort Admin Utility did). Stored unencrypted in the Indigo database; never logged.</Label>
             </Field>
-            <Field id="pollInterval" type="textfield" defaultValue="300">
-                <Label>Poll Interval (seconds):</Label>
+            <Field id="pollInterval" type="textfield" defaultValue="">
+                <Label>Poll interval (seconds, blank = plugin default):</Label>
             </Field>
             <Field id="cfgSep" type="separator"/>
             <Field id="cfgTitle" type="label" fontColor="darkgray">

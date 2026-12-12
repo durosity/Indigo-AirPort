@@ -13,7 +13,7 @@ from .values import decode
 
 COMMON = ["leAc", "syNm", "syAM", "syAP", "syVs", "sySN", "syUT", "tmpC", "sySt", "WiFi", "raSL", "raSt", "raCh", "raNm",
           "waIP", "waMA", "waRA", "waSM", "raNA", "raDS", "LEDc", "timz", "ntSV"]
-EXTRAS = ["sySI", "MaSt", "auNN", "auRR", "tACL", "usbF", "syRe", "dhBg", "dhEn", "dhLe", "DRes", "fire", "naFl", "nDMZ", "waNM"]
+EXTRAS = ["sySI", "MaSt", "auNN", "auRR", "tACL", "usbF", "syRe", "dhBg", "dhEn", "dhLe", "DRes", "fire", "naFl", "nDMZ", "waNM", "peUN", "peSC", "peAC", "peID", "waCV"]
 
 FILE_SHARING_OFF = 0x04
 FILE_SHARING_PASSWORD = 0x40
@@ -228,6 +228,22 @@ def states_from(values):
     if isinstance(g("naFl"), int):
         s["natPmp"] = bool(g("naFl"))
     s["defaultHost"] = g("nDMZ") or "" if nat else ""
+    wan = g("waCV")
+    wan = int(wan, 16) if isinstance(wan, str) and wan else (wan if isinstance(wan, int) else None)
+    if wan is not None:
+        kind = (wan >> 8) & 0xFF
+        s["internetConnection"] = {0x83: "DHCP", 0x89: "PPPoE"}.get(kind, "other (0x%x)" % wan)
+        if kind == 0x89:
+            acct = g("peUN") or ""
+            s["pppoeAccount"] = acct.decode("utf-8", "replace") if isinstance(acct, (bytes, bytearray)) else acct
+            num = lambda x: int.from_bytes(x, "big") if isinstance(x, (bytes, bytearray)) and x else x
+            sc, ac = num(g("peSC")), num(g("peAC"))
+            s["pppoeConnection"] = ("always on" if sc in (None, 1, True) else
+                                    "automatic" if ac in (None, 1, True) else "manual")
+            s["pppoeIdleMinutes"] = round((num(g("peID")) or 0) / 60.0, 1)
+        else:
+            s["pppoeAccount"] = ""
+            s["pppoeConnection"] = ""
     if g("waNM") is not None and nat:
         s["setupOverWan"] = not bool(g("waNM"))      # waNM = "disable setup over WAN"
     if isinstance(g("syRe"), int):

@@ -886,6 +886,42 @@
             </Field>
         </ConfigUI>
     </Action>
+    <Action id="setInternet" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
+        <Name>Set Internet Connection (DHCP / PPPoE)</Name>
+        <CallbackMethod>action_set_internet</CallbackMethod>
+        <ConfigUI>
+            <Field id="kind" type="menu" defaultValue="dhcp">
+                <Label>Connect using:</Label>
+                <List>
+                    <Option value="dhcp">DHCP</Option>
+                    <Option value="pppoe">PPPoE</Option>
+                </List>
+            </Field>
+            <Field id="account" type="textfield" defaultValue="" visibleBindingId="kind" visibleBindingValue="pppoe">
+                <Label>Account name:</Label>
+            </Field>
+            <Field id="password" type="textfield" secure="true" defaultValue="" visibleBindingId="kind" visibleBindingValue="pppoe">
+                <Label>Password:</Label>
+            </Field>
+            <Field id="connection" type="menu" defaultValue="alwayson" visibleBindingId="kind" visibleBindingValue="pppoe">
+                <Label>PPPoE connection:</Label>
+                <List>
+                    <Option value="alwayson">Always On</Option>
+                    <Option value="automatic">Automatic</Option>
+                    <Option value="manual">Manual</Option>
+                </List>
+            </Field>
+            <Field id="idleMinutes" type="textfield" defaultValue="0" visibleBindingId="kind" visibleBindingValue="pppoe">
+                <Label>Disconnect if idle (minutes, 0 = never):</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+            <Field id="note" type="label" fontSize="small" alignWithControl="true">
+                <Label>PPPoE turns on router mode (DHCP and NAT). The idle timer only applies to Automatic and Manual. The PPPoE password is kept in this action's settings in Indigo, unencrypted, like the base station password. With PPPoE on, the base station's internet side no longer has an address on your network, so the plugin may lose contact unless it can reach the base station's own network.</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
     <Action id="setNatOptions" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
         <Name>Set NAT Options</Name>
         <CallbackMethod>action_set_nat_options</CallbackMethod>

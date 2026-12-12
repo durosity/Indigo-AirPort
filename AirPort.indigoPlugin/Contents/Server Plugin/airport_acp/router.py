@@ -18,6 +18,14 @@ import re
 
 from . import cflbinary
 
+# Internet connection (verified on the A1264, 7.8.1, against AirPort Utility):
+# waCV 0x8300 = DHCP, 0x8900 = PPPoE; peUN account, pePW password (secret);
+# peSC 0 + peAC 1 = Automatic, peSC 0 + peAC 0 = Manual, peSC 1 (or absent) = Always On;
+# peID = disconnect if idle, in seconds (0 = never; only for Automatic and Manual).
+# PPPoE needs router mode (DHCP and NAT); without a PPPoE server the unit shows 0.0.0.1.
+WAN_DHCP, WAN_PPPOE = 0x8300, 0x8900
+PPPOE_MODES = {"alwayson": (b"\x01", b"\x01"), "automatic": (b"\x00", b"\x01"), "manual": (b"\x00", b"\x00")}
+
 MODES = {"bridge": {"raNA": b"\x00", "raDS": b"\x00", "raWB": b"\x01"},
          "dhcpnat": {"raNA": b"\x01", "raDS": b"\x01", "raWB": b"\x00"}}
 

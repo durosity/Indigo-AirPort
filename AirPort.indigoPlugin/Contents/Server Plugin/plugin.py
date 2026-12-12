@@ -177,6 +177,7 @@ class Plugin(indigo.PluginBase):
             self._start_syslog()
         else:
             self._stop_syslog()
+        self._apply_poll_prefs(values_dict)
 
     def _apply_logging(self):
         level = logging.DEBUG if self.debug else logging.INFO
@@ -187,6 +188,39 @@ class Plugin(indigo.PluginBase):
         lib.propagate = False
         trace = self.debug and bool(self.pluginPrefs.get("traceProtocol", False))
         lib.setLevel(logging.DEBUG if trace else logging.INFO)
+
+    def _default_poll(self):
+        try:
+            return max(MIN_POLL, int(self.pluginPrefs.get("defaultPollInterval", 300)))
+        except (TypeError, ValueError):
+            return 300
+
+    def validatePrefsConfigUi(self, values_dict):
+        errors = indigo.Dict()
+        try:
+            if int(values_dict.get("defaultPollInterval", 300)) < MIN_POLL:
+                errors["defaultPollInterval"] = "Use at least %d seconds." % MIN_POLL
+        except (TypeError, ValueError):
+            errors["defaultPollInterval"] = "Enter a number of seconds."
+        if errors:
+            return False, values_dict, errors
+        return True, values_dict
+
+    def _apply_poll_prefs(self, values_dict):
+        if values_dict.get("applyPollToAll"):
+            count = 0
+            for dev in indigo.devices.iter("self"):
+                props = dev.pluginProps
+                if props.get("pollInterval", "") != "":
+                    props["pollInterval"] = ""
+                    dev.replacePluginPropsOnServer(props)
+                    count += 1
+            self.logger.info("default poll interval (%s seconds) now used by every base station (%d changed)"
+                             % (values_dict.get("defaultPollInterval"), count))
+            values_dict["applyPollToAll"] = False
+            self.pluginPrefs["applyPollToAll"] = False
+        for dev in indigo.devices.iter("self"):
+            self.next_poll[dev.id] = min(self.next_poll.get(dev.id, 0), time.time() + 2)
 
     def _load_protocol_states(self):
         """State ids each protocol can fill (protocol_states.json, kept from the original
@@ -251,7 +285,7 @@ class Plugin(indigo.PluginBase):
         if not values_dict.get("address", "").strip():
             errors["address"] = "Enter the base station's IP address or hostname."
         try:
-            if int(values_dict.get("pollInterval", 300)) < MIN_POLL:
+            if values_dict.get("pollInterval", "") != "" and int(values_dict.get("pollInterval")) < MIN_POLL:
                 errors["pollInterval"] = "Use at least %d seconds." % MIN_POLL
         except ValueError:
             errors["pollInterval"] = "Enter a number of seconds."
@@ -479,6 +513,31 @@ class Plugin(indigo.PluginBase):
         self._write_setting(dev, {"waNM": b"\x00" if allow else b"\x01"}, "setup-over-wan",
                             "setup over WAN (%s)" % ("allowed" if allow else "not allowed"), False,
                             optional=("waNM",), immediate=True)
+
+    def action_set_internet(self, plugin_action, dev):
+        from airport_acp import router
+        p = plugin_action.props
+        kind = p.get("kind", "dhcp")
+        values = {}
+        if kind == "pppoe":
+            account = (p.get("account") or "").strip()
+            if not account:
+                self.logger.error('"%s": enter the PPPoE account name' % dev.name)
+                return
+            sc, ac = router.PPPOE_MODES[p.get("connection", "alwayson")]
+            values.update(dict(router.MODES["dhcpnat"]))
+            values.update({"waCV": router.WAN_PPPOE.to_bytes(4, "big"), "peUN": account.encode("utf-8"),
+                           "peSC": sc, "peAC": ac})
+            if p.get("password"):
+                values["pePW"] = p["password"].encode("utf-8")
+            idle = 0 if p.get("connection", "alwayson") == "alwayson" else int(float(p.get("idleMinutes", "0") or 0) * 60)
+            values["peID"] = idle.to_bytes(4, "big")
+            what = "internet connection (PPPoE, %s)" % p.get("connection", "alwayson")
+        else:
+            values = {"waCV": router.WAN_DHCP.to_bytes(4, "big"), "pePW": b"", "peUN": b""}
+            what = "internet connection (DHCP)"
+        self._write_setting(dev, values, "internet", what, bool(p.get("restart", True)),
+                            optional=("peUN", "pePW", "peSC", "peAC", "peID"), needs_restart=True)
 
     def action_set_nat_options(self, plugin_action, dev):
         p = plugin_action.props
@@ -872,7 +931,7 @@ class Plugin(indigo.PluginBase):
 
     def _interval(self, dev):
         try:
-            return max(MIN_POLL, int(dev.pluginProps.get("pollInterval", 300)))
+            return max(MIN_POLL, int(dev.pluginProps.get("pollInterval") or self._default_poll()))
         except ValueError:
             return 300
 
@@ -1465,7 +1524,7 @@ class Plugin(indigo.PluginBase):
         props = {
             "address": address,
             "password": self.pluginPrefs.get("defaultPassword", ""),
-            "pollInterval": "300",
+            "pollInterval": "",
             "restartAfterChange": True,
             "macAddress": mac,
             "SupportsOnState": True,
@@ -1584,7 +1643,7 @@ class Plugin(indigo.PluginBase):
         # the exact family is settled on the first poll (it needs a login)
         type_id = {GEN_V1: STATION_TYPE, GEN_SNMP: STATION_TYPE}.get(gen, EXTREME_TYPE)
         base = name or {GEN_V1: "AirPort base station %s", GEN_SNMP: "AirPort Graphite %s"}.get(gen, "AirPort base station %s") % host
-        props = {"address": host, "password": password, "pollInterval": "300",
+        props = {"address": host, "password": password, "pollInterval": "",
                  "protocol": {GEN_V1: "v1", GEN_SNMP: "snmp"}.get(gen, "acp")}
         if gen == GEN_CURRENT:
             props.update({"restartAfterChange": True, "SupportsOnState": True, "SupportsStatusRequest": True,

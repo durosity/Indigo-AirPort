@@ -72,6 +72,20 @@ address with "Allow setup over WAN" on):
 AirPort Utility also adds `syIg` (`{"problems": [{"code": "waCF"}]}`, problems it was told to ignore).
 The library's reservation and port-mapping writers reproduce AirPort Utility's bytes exactly.
 
+### Internet connection: DHCP or PPPoE (verified, A1264 on 7.8.1)
+
+| Setting | Codes |
+|---|---|
+| Connect using | `waCV` 0x8300 = DHCP, 0x8900 = PPPoE (PPPoE needs router mode) |
+| PPPoE account, password | `peUN`, `pePW` (secret) |
+| PPPoE connection | Always On: `peSC` 1 (absent = Always On); Automatic: `peSC` 0, `peAC` 1; Manual: `peSC` 0, `peAC` 0 |
+| Disconnect if idle | `peID`, seconds (0 = never; AirPort Utility offers 30 s to 30 min; not for Always On) |
+
+Mapped one option at a time with AirPort Utility (read over the unit's own Wi-Fi, since with
+PPPoE on and no PPPoE server its WAN side shows 0.0.0.1 and problems `ppNS`, `nDNS`), then
+driven both ways with the plugin's action: DHCP bridge -> PPPoE Automatic with a 5-minute idle
+timer -> DHCP bridge.
+
 ### First-time setup of a factory-reset unit (verified, A1264 on 7.6.9)
 
 - A reset 802.11n unit starts in router mode with an open network "Apple Network xxxxxx" and the
