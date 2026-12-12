@@ -40,7 +40,7 @@
                 <Label>IP address:</Label>
             </Field>
             <Field id="unitNote" type="label" fontSize="small" alignWithControl="true">
-                <Label>Lists 802.11n/ac base stations that are factory-reset (still on the default password). Older models (802.11g Express and Extreme, Snow, Graphite) don't announce that, so choose "by address" for them. A reset unit only accepts setup from its own network: plug it into the same network as this Mac. Reopen this window to look again.</Label>
+                <Label>Lists 802.11n/ac base stations that are factory-reset (still on the default password). Older models (802.11g Express and Extreme, Snow, Graphite) don't announce that, so choose "by address" for them. A reset unit only accepts setup from its own network: plug it into the same network as this Mac. A unit that has only just been reset can take up to half a minute to appear: reopen this window to look again.</Label>
             </Field>
             <Field id="sep1" type="separator"/>
             <Field id="baseName" type="textfield" defaultValue="">

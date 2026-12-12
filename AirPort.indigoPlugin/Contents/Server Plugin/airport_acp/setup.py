@@ -191,7 +191,7 @@ def run_graphite(host, options, state_dir, log):
     raise RuntimeError("the Graphite didn't answer with the new password after its restart")
 
 
-def discover_dnssd(seconds=4):
+def discover_dnssd(seconds=4, only=None):
     """Find AirPort base stations with macOS's own Bonjour (dns-sd), which sometimes sees units the
     Python zeroconf browser doesn't (seen with a freshly reset unit on the Mac's own network).
     Returns {service name: {"addresses": [...], "txt": {...}}}; empty where dns-sd isn't available."""
@@ -215,6 +215,8 @@ def discover_dnssd(seconds=4):
         if " Add " in line and "_airport._tcp." in line:
             names.add(line.split("_airport._tcp.")[-1].strip())
     for name in sorted(names):
+        if only is not None and not only(name + "._airport._tcp.local."):
+            continue                                   # resolving costs a few seconds per unit
         out = run(["dns-sd", "-L", name, "_airport._tcp", "local."], 3)
         host, txt = None, {}
         for line in out.splitlines():

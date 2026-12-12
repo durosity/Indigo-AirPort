@@ -142,6 +142,7 @@ class Plugin(indigo.PluginBase):
         self.browser = None
         self.static_states = self._load_static_states()
         self.protocol_states = self._load_protocol_states()
+        threading.Thread(target=self._refresh_dnssd, daemon=True).start()
         self.recheck_create = False
         self.triggers = {}
         self.syslog_thread = None
@@ -847,16 +848,28 @@ class Plugin(indigo.PluginBase):
 
     # ------------------------------------------------------------------ first-time setup
     def _setup_candidates(self):
-        """Bonjour entries from the plugin's browser, plus anything macOS's own Bonjour sees."""
-        from airport_acp.setup import discover_dnssd
+        """Bonjour entries from the plugin's browser plus what macOS's own Bonjour found (cached by a
+        background lookup, because Indigo gives a dynamic list only a few seconds to answer)."""
         found = dict(self.bonjour)
+        for name, entry in dict(getattr(self, "_dnssd_cache", {})).items():
+            found.setdefault(name, entry)
+        self._setup_found = found
+        if time.time() - getattr(self, "_dnssd_when", 0) > 20 and not getattr(self, "_dnssd_busy", False):
+            threading.Thread(target=self._refresh_dnssd, daemon=True).start()
+        return found
+
+    def _refresh_dnssd(self):
+        from airport_acp.setup import discover_dnssd
+        self._dnssd_busy = True
         try:
-            for name, entry in discover_dnssd().items():
-                found.setdefault(name, entry)
+            known = set(getattr(self, "bonjour", {}))
+            # only resolve units the plugin's own browser hasn't seen
+            self._dnssd_cache = discover_dnssd(only=lambda name: name not in known)
+            self._dnssd_when = time.time()
         except Exception as err:
             self.logger.debug("dns-sd lookup failed: %s" % err)
-        self._setup_found = found
-        return found
+        finally:
+            self._dnssd_busy = False
 
     def new_units_list(self, filter="", values_dict=None, type_id="", target_id=0):
         from airport_acp.setup import is_reset
