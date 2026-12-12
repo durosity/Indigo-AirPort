@@ -6,6 +6,7 @@ and logs in with the password "public". Settings are written one per session, ea
 then the new admin password is set and checked, and the unit restarts.
 """
 
+import re
 import socket
 import time
 
@@ -16,8 +17,18 @@ from .router import MODES
 DEFAULT_PASSWORD = "public"
 
 
-def is_reset(txt):
-    return "pubP" in str(txt.get("prob", ""))
+def is_reset(txt, name=""):
+    """Does a Bonjour announcement look like a factory-reset unit?
+
+    7.6.9 lists "pubP" (default password) among its problems; 7.8.1 after a reset doesn't, but
+    still uses the default name "Base Station xxxxxx" (the end of its MAC address) and flags
+    "waCF" (setup over WAN). Either is enough to offer it; the setup itself then checks that the
+    default password works."""
+    prob = str(txt.get("prob", ""))
+    if "pubP" in prob:
+        return True
+    label = str(name).split("._airport")[0]
+    return bool(re.fullmatch(r"Base Station [0-9a-fA-F]{6}", label)) or ("waCF" in prob and "opNW" in prob)
 
 
 def candidate_hosts(addresses):

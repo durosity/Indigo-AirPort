@@ -850,7 +850,7 @@ class Plugin(indigo.PluginBase):
         from airport_acp.setup import is_reset
         units = [(name, "%s (%s)" % (name.replace("." + BONJOUR_SERVICE, ""), entry["txt"].get("syDs", "").replace(
                   "Apple Base Station ", "firmware ")))
-                 for name, entry in sorted(self.bonjour.items()) if is_reset(entry.get("txt", {}))]
+                 for name, entry in sorted(self.bonjour.items()) if is_reset(entry.get("txt", {}), name)]
         return units + [("address", "Another base station, by address (802.11g models, Snow, Graphite)")]
 
     def menu_setup_new(self, values_dict, menu_id):
@@ -944,8 +944,8 @@ class Plugin(indigo.PluginBase):
         deadline = time.time() + 240
         while time.time() < deadline:
             time.sleep(10)
-            for other in list(self.bonjour.values()):
-                if mac and _norm_mac(other.get("txt", {}).get("waMA", "")) == mac and not setup.is_reset(other.get("txt", {})):
+            for oname, other in list(self.bonjour.items()):
+                if mac and _norm_mac(other.get("txt", {}).get("waMA", "")) == mac and not setup.is_reset(other.get("txt", {}), oname):
                     address = _usable_ipv4(other.get("addresses"))
                     if address:
                         props = {"address": address, "password": options["admin_password"], "pollInterval": "",
