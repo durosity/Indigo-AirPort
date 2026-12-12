@@ -189,3 +189,48 @@ def run_graphite(host, options, state_dir, log):
         except Exception:
             time.sleep(5)
     raise RuntimeError("the Graphite didn't answer with the new password after its restart")
+
+
+def discover_dnssd(seconds=4):
+    """Find AirPort base stations with macOS's own Bonjour (dns-sd), which sometimes sees units the
+    Python zeroconf browser doesn't (seen with a freshly reset unit on the Mac's own network).
+    Returns {service name: {"addresses": [...], "txt": {...}}}; empty where dns-sd isn't available."""
+    import shutil
+    import subprocess
+    if not shutil.which("dns-sd"):
+        return {}
+
+    def run(args, t):
+        try:
+            return subprocess.run(args, capture_output=True, text=True, timeout=t).stdout
+        except subprocess.TimeoutExpired as e:
+            out = e.stdout
+            return out.decode("utf-8", "replace") if isinstance(out, bytes) else (out or "")
+        except OSError:
+            return ""
+
+    found = {}
+    names = set()
+    for line in run(["dns-sd", "-B", "_airport._tcp", "local."], seconds).splitlines():
+        if " Add " in line and "_airport._tcp." in line:
+            names.add(line.split("_airport._tcp.")[-1].strip())
+    for name in sorted(names):
+        out = run(["dns-sd", "-L", name, "_airport._tcp", "local."], 3)
+        host, txt = None, {}
+        for line in out.splitlines():
+            if "can be reached at" in line:
+                host = line.split("can be reached at")[1].split(":")[0].strip()
+            elif "=" in line and "waMA" in line:
+                for part in re.split(r"(?<!\\),", line.strip()):
+                    if "=" in part:
+                        k, v = part.split("=", 1)
+                        txt[k.strip()] = v.replace("\\ ", " ").replace("\\;", ";").replace("\\,", ",")
+        addresses = []
+        if host:
+            for line in run(["dns-sd", "-G", "v4v6", host], 3).splitlines():
+                if " Add " in line:
+                    addr = line.split()[-2]
+                    if addr not in addresses:
+                        addresses.append(addr.split("%")[0].lower() if addr.lower().startswith("fe80") else addr)
+        found[name + "._airport._tcp.local."] = {"addresses": addresses, "txt": txt}
+    return found

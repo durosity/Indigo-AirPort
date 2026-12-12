@@ -846,11 +846,23 @@ class Plugin(indigo.PluginBase):
             self._graphite_write(dev, values, wep=wep, what="settings from the device window")
 
     # ------------------------------------------------------------------ first-time setup
+    def _setup_candidates(self):
+        """Bonjour entries from the plugin's browser, plus anything macOS's own Bonjour sees."""
+        from airport_acp.setup import discover_dnssd
+        found = dict(self.bonjour)
+        try:
+            for name, entry in discover_dnssd().items():
+                found.setdefault(name, entry)
+        except Exception as err:
+            self.logger.debug("dns-sd lookup failed: %s" % err)
+        self._setup_found = found
+        return found
+
     def new_units_list(self, filter="", values_dict=None, type_id="", target_id=0):
         from airport_acp.setup import is_reset
         units = [(name, "%s (%s)" % (name.replace("." + BONJOUR_SERVICE, ""), entry["txt"].get("syDs", "").replace(
                   "Apple Base Station ", "firmware ")))
-                 for name, entry in sorted(self.bonjour.items()) if is_reset(entry.get("txt", {}), name)]
+                 for name, entry in sorted(self._setup_candidates().items()) if is_reset(entry.get("txt", {}), name)]
         return units + [("address", "Another base station, by address (802.11g models, Snow, Graphite)")]
 
     def menu_setup_new(self, values_dict, menu_id):
@@ -860,7 +872,7 @@ class Plugin(indigo.PluginBase):
         if name == "address":
             if not address:
                 errors["address"] = "Enter the base station's IP address."
-        elif not name or name not in self.bonjour:
+        elif not name or name not in getattr(self, "_setup_found", self.bonjour):
             errors["unit"] = "Choose a base station (or reopen this window to look again)."
         wep = (values_dict.get("wepKey") or "").strip().replace(":", "")
         if wep and (len(wep) != 10 or any(c not in "0123456789abcdefABCDEF" for c in wep)):
@@ -885,7 +897,7 @@ class Plugin(indigo.PluginBase):
                    "region": None if values_dict.get("region", "keep") in ("keep", "") else int(values_dict["region"]),
                    "zone": None if values_dict.get("zone", "keep") in ("keep", "") else values_dict["zone"],
                    "create": bool(values_dict.get("createDevice", True)), "wep_key": wep}
-        entry = dict(self.bonjour[name]) if name != "address" else {"addresses": [address], "txt": {}}
+        entry = dict(getattr(self, "_setup_found", self.bonjour)[name]) if name != "address" else {"addresses": [address], "txt": {}}
         threading.Thread(target=self._setup_new, args=(name, entry, options), daemon=True).start()
         for field in ("wifiPassword", "adminPassword", "adminPassword2"):
             values_dict[field] = ""
