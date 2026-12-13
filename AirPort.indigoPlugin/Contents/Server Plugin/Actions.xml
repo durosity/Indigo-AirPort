@@ -1237,4 +1237,54 @@
             </Field>
         </ConfigUI>
     </Action>
+    <Action id="advancedSettings" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
+        <Name>Advanced Settings (SNMP, multicast, group key, Windows sharing, guest access)</Name>
+        <CallbackMethod>action_advanced_settings</CallbackMethod>
+        <ConfigUI>
+            <Field id="snmp" type="menu" defaultValue="keep">
+                <Label>SNMP access:</Label>
+                <List>
+                    <Option value="keep">Leave as it is</Option>
+                    <Option value="on">Allowed</Option>
+                    <Option value="off">Not allowed</Option>
+                </List>
+            </Field>
+            <Field id="groupKeyHours" type="textfield" defaultValue="">
+                <Label>WPA group key timeout (hours):</Label>
+            </Field>
+            <Field id="multicast" type="menu" defaultValue="keep">
+                <Label>Multicast rate:</Label>
+                <List>
+                    <Option value="keep">Leave as it is</Option>
+                    <Option value="low">Low</Option>
+                    <Option value="medium">Medium</Option>
+                    <Option value="high">High</Option>
+                </List>
+            </Field>
+            <Field id="setWorkgroup" type="checkbox" defaultValue="false">
+                <Label>Change Windows file sharing:</Label>
+            </Field>
+            <Field id="workgroup" type="textfield" defaultValue="" visibleBindingId="setWorkgroup" visibleBindingValue="true">
+                <Label>Workgroup:</Label>
+            </Field>
+            <Field id="winsServer" type="textfield" defaultValue="" visibleBindingId="setWorkgroup" visibleBindingValue="true">
+                <Label>WINS server:</Label>
+            </Field>
+            <Field id="guest" type="menu" defaultValue="keep">
+                <Label>Disk guest access:</Label>
+                <List>
+                    <Option value="keep">Leave as it is</Option>
+                    <Option value="none">Not allowed</Option>
+                    <Option value="readonly">Read only</Option>
+                    <Option value="readwrite">Read and write</Option>
+                </List>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+            <Field id="note" type="label" fontSize="small" alignWithControl="true">
+                <Label>Settings only AirPort Utility 5.6 shows. Blank or "Leave as it is" keeps the current value. Multicast rate and group key timeout apply to every band. Each change is written and checked.</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
 </Actions>

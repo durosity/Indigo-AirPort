@@ -2543,6 +2543,62 @@ class Plugin(indigo.PluginBase):
         self._write_timed_access(dev, modify, "timed access entry for %s removed" % mac,
                                  bool(plugin_action.props.get("restart", True)))
 
+    # ------------------------------------------------------------------ AirPort Utility 5.6 settings
+    MULTICAST = {"2.4 GHz": {"low": 2, "medium": 85, "high": 17}, "5 GHz": {"low": 6, "medium": 18, "high": 36}}
+
+    def action_advanced_settings(self, plugin_action, dev):
+        """SNMP access, WPA group key timeout, multicast rate, Windows workgroup / WINS and disk guest
+        access (the settings only AirPort Utility 5.6 shows), through the shared settings code."""
+        from airport_acp import manage
+        if protocol_of(dev) != "acp":
+            self.logger.error('"%s": this action is for 802.11n/ac base stations' % dev.name)
+            return
+        p = plugin_action.props
+
+        def run():
+            address, password = dev.pluginProps.get("address", ""), dev.pluginProps.get("password", "")
+            with self.locks.setdefault(dev.id, threading.Lock()):
+                try:
+                    d = manage.describe("acp", address, password)
+                    f, ch = d["fields"], {}
+                    if p.get("snmp", "keep") != "keep":
+                        ch["snmpEnabled"] = p["snmp"] == "on"
+                    radios = []
+                    for r in f.get("radios", []):
+                        one = {"index": r["index"]}
+                        if (p.get("groupKeyHours") or "").strip():
+                            one["groupKeyHours"] = float(p["groupKeyHours"])
+                        if p.get("multicast", "keep") != "keep":
+                            one["multicast"] = self.MULTICAST.get(r.get("band"), self.MULTICAST["2.4 GHz"])[p["multicast"]]
+                        if len(one) > 1:
+                            radios.append(one)
+                    if radios:
+                        ch["radios"] = radios
+                    if "workgroup" in f:
+                        if p.get("setWorkgroup"):
+                            ch["workgroup"] = (p.get("workgroup") or "").strip()
+                            ch["winsServer"] = (p.get("winsServer") or "").strip()
+                    if p.get("guest", "keep") != "keep":
+                        if "diskGuestAccess" not in f:
+                            raise ValueError("this base station has no disk sharing")
+                        ch["diskGuestAccess"] = p["guest"]
+                    if not ch:
+                        self.logger.info('"%s": nothing to change' % dev.name)
+                        return
+                    done = manage.apply("acp", address, password, ch, self._backup_dir())
+                except Exception as err:
+                    self.logger.error('"%s": could not change the advanced settings: %s' % (dev.name, err))
+                    return
+                self.logger.info('"%s": %s (verified)' % (dev.name, ", ".join(done)))
+                if p.get("restart", True):
+                    try:
+                        with self._client(dev) as client:
+                            client.reboot()
+                        self._mark_restarting(dev)
+                    except (ACPError, OSError):
+                        pass
+        threading.Thread(target=run, daemon=True).start()
+
     # ------------------------------------------------------------------ Graphite settings
     def _graphite_write(self, dev, changes, wep=None, what="settings", acl=None, plan=None):
         """plan(current) -> {"router mode" etc. fields: ...} from manage.graphite_changes (router mode,
