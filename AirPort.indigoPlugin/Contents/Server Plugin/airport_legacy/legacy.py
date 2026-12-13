@@ -87,7 +87,16 @@ FIELDS = [
     ("primaryDNS",       (0xCFA, 0xD00), 1, 2, "ip2", None, False),
     ("secondaryDNS",     (0xCFC, 0xD02), 1, 2, "ip2", None, False),
     ("dhcpClientId",     0x5B6, 1, 32, "str", None, False),
-    ("modemTimeout",     0x17A, 1, 1, "uint", None, False),
+    ("modemTimeout",     0x17A, 1, 1, "uint", None, False),   # 10-second units (0x06 = 1 minute)
+    # verified with AirPort Admin Utility on a Graphite (firmware 3.84), December 2026
+    ("modemFlags",       0x17B, 1, 1, "uint", None, False),   # 0x08 automatically dial, 0x02 pulse dialing
+    ("ethernetBridged",  0x117, 1, 1, "flag", 0x80, False),   # clear = Ethernet clients also share via NAT
+    ("lanIP",            0xD2A, 1, 4, "ip", None, False),     # the base station's own address on its network
+    ("lanMask",          0xD2E, 1, 4, "ip", None, False),
+    ("pppoeIdle",        0x346, 1, 1, "uint", None, False),   # 10-second units, 0 = never
+    ("pppoeFlags",       0x347, 1, 1, "uint", None, False),   # 0x40 always stay connected, 0x04 automatically connect
+    ("aolConnection",    0x43AD, 1, 1, "uint", None, False),  # 1 = America Online
+    ("v34Modem",         0x43AF, 1, 1, "uint", None, False),  # 1 = V.34 (adds +MS=11 to the modem string)
     ("storedChecksum",   0x43B6, 1, 2, "le", None, False),
     # secrets: decoded only for internal use, never returned by decode_config()
     ("readWriteCommunity", 0x096, 1, 16, "str", None, True),
@@ -98,6 +107,87 @@ FIELDS = [
 ]
 
 WAN_INTERFACES = {0: "Ethernet", 1: "PPPoE", 3: "modem"}
+
+
+def connection_type(cfg):
+    """A readable connection type from decoded fields (verified for every Admin Utility choice)."""
+    wan, aol, v34 = cfg.get("wanInterface", 0), cfg.get("aolConnection", 0), cfg.get("v34Modem", 0)
+    if wan == 0:
+        return "Ethernet"
+    if wan == 1:
+        return "America Online (DSL)" if aol else "PPPoE"
+    if wan == 3:
+        return ("America Online (AOLnet, %s)" if aol else "Modem (%s)") % ("V.34" if v34 else "V.90")
+    return "unknown (%s)" % wan
+
+
+# Account settings shared by modem, PPPoE and AOL: length-prefixed strings in sequence from 0x3EAA:
+# account name, password, one byte (1), three zero bytes, PPPoE service name. Read-only here.
+ACCOUNT_BASE = 0x3EAA
+
+
+def account_settings(raw):
+    pos = ACCOUNT_BASE
+
+    def pstr(p):
+        n = raw[p]
+        return raw[p + 1:p + 1 + n].decode("mac_roman", "replace"), p + 1 + n
+    account, pos = pstr(pos)
+    password, pos = pstr(pos)
+    service = ""
+    if raw[pos] == 1 and pos + 4 < len(raw):
+        service, _ = pstr(pos + 4)
+    return {"account": account, "passwordSet": bool(password), "service": service}
+
+
+def modem_numbers(raw):
+    """Main and alternate phone numbers from the modem area (2-byte columns of the 16-byte grid
+    from 0x18A, read as one stream: two number lengths, the setup string's length and text, then
+    the numbers as packed digits)."""
+    stream = window(raw, 0x18A, 40, 2)
+    n1, n2, slen = stream[0], stream[1], stream[2]
+    digits = stream[3 + slen:].hex()
+    return {"main": digits[:n1], "alternate": digits[n1 + (n1 % 2):n1 + (n1 % 2) + n2] if n2 else "",
+            "setupString": stream[3:3 + slen].decode("ascii", "replace")}
+
+
+# Port mappings (verified, one entry captured): six tables of 20 two-byte entries, entry i at
+# base + 2*i: public address high/low halves, public port, private address high/low, private port.
+# The count is portMapCount (0xD62, little-endian) and bit 0x04 of 0x449 turns port mapping on.
+PM_TABLES = {"publicHi": 0xD72, "publicLo": 0xD9A, "publicPort": 0xDC2,
+             "privateHi": 0xDEA, "privateLo": 0xE12, "privatePort": 0xE3A}
+PM_MAX = 20
+
+
+def port_mappings(raw):
+    count = int.from_bytes(raw[0xD62:0xD64], "little")
+    out = []
+    for i in range(min(count, PM_MAX)):
+        g = {k: int.from_bytes(raw[o + 2 * i:o + 2 * i + 2], "big") for k, o in PM_TABLES.items()}
+        priv = socket.inet_ntoa(((g["privateHi"] << 16) | g["privateLo"]).to_bytes(4, "big"))
+        out.append({"publicPort": g["publicPort"], "privateIP": priv, "privatePort": g["privatePort"]})
+    return out
+
+
+def set_port_mappings(buf, entries, public_ip):
+    if len(entries) > PM_MAX:
+        raise LegacyError("at most %d port mappings" % PM_MAX)
+    pub = int.from_bytes(socket.inet_aton(public_ip or "0.0.0.0"), "big")
+    for o in PM_TABLES.values():
+        buf[o:o + 2 * PM_MAX] = bytes(2 * PM_MAX)
+    for i, e in enumerate(entries):
+        priv = int.from_bytes(socket.inet_aton(e["privateIP"]), "big")
+        values = {"publicHi": pub >> 16, "publicLo": pub & 0xFFFF, "publicPort": int(e["publicPort"]),
+                  "privateHi": priv >> 16, "privateLo": priv & 0xFFFF, "privatePort": int(e["privatePort"])}
+        for k, v in values.items():
+            if not 0 <= v <= 0xFFFF:
+                raise LegacyError("port mapping %d: %s out of range" % (i + 1, k))
+            buf[PM_TABLES[k] + 2 * i:PM_TABLES[k] + 2 * i + 2] = v.to_bytes(2, "big")
+    buf[0xD62:0xD64] = len(entries).to_bytes(2, "little")
+    if entries:
+        buf[0x449] |= 0x04
+    else:
+        buf[0x449] &= ~0x04 & 0xFF
 
 
 def window(raw, offset, rows, cols):
@@ -278,7 +368,8 @@ WRITABLE = {"baseStationName", "contact", "location", "networkName", "channel", 
             "configuredRouter", "configuredMask", "dhcpClient", "bridging", "dhcpServer", "nat",
             "syslogHost", "dhcpRangeStart", "dhcpRangeEnd", "domainName", "encryption",
             "microwaveRobustness", "wepKeySelector", "syslogFacility", "watchdogReboot", "defaultTTL",
-            "dhcpLeaseTime", "primaryDNS", "secondaryDNS", "dhcpClientId", "trapHost", "modemTimeout"}
+            "dhcpLeaseTime", "primaryDNS", "secondaryDNS", "dhcpClientId", "trapHost", "modemTimeout",
+            "ethernetBridged"}
 
 
 def put_window(buf, offset, rows, cols, data):
@@ -363,7 +454,7 @@ def set_access_list(buf, entries, enabled):
         buf[ACL_FLAG_OFFSET] &= ~ACL_FLAG_BIT & 0xFF
 
 
-def build_write_block(read_copy, password, changes, wep_keys=None, acl=None):
+def build_write_block(read_copy, password, changes, wep_keys=None, acl=None, port_maps=None):
     """Return the 68 x 256-byte block to send, with communities, edits and both checksums."""
     if len(read_copy) < CONFIG_SIGNIFICANT:
         raise LegacyError("configuration block too short")
@@ -384,6 +475,8 @@ def build_write_block(read_copy, password, changes, wep_keys=None, acl=None):
         set_wep_key(buf, int(index), key_hex)
     if acl is not None:
         set_access_list(buf, acl[1], acl[0])
+    if port_maps is not None:
+        set_port_mappings(buf, port_maps[1], port_maps[0])
     cs = checksum(buf, CHECKSUM_OFFSET)
     buf[CHECKSUM_OFFSET], buf[CHECKSUM_OFFSET + 1] = cs & 0xFF, cs >> 8
     # Sevy's transmission: data up to 17336, transmission checksum, zeros after

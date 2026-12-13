@@ -2499,7 +2499,9 @@ class Plugin(indigo.PluginBase):
                                  bool(plugin_action.props.get("restart", True)))
 
     # ------------------------------------------------------------------ Graphite settings
-    def _graphite_write(self, dev, changes, wep=None, what="settings", acl=None):
+    def _graphite_write(self, dev, changes, wep=None, what="settings", acl=None, plan=None):
+        """plan(current) -> {"router mode" etc. fields: ...} from manage.graphite_changes (router mode,
+        DHCP, port mappings, Internet) - computed from the block as it is at write time."""
         """Rewrite the Graphite's configuration block in a background thread and verify it."""
         from airport_legacy.legacy import build_write_block, write_config, decode_config, LegacyError
         if protocol_of(dev) != "snmp":
@@ -2517,10 +2519,17 @@ class Plugin(indigo.PluginBase):
                     current = station.read_config()
                     from airport_legacy.legacy import access_list
                     acl_value = acl(access_list(current)) if acl else None
-                    block = build_write_block(current, password, changes, wep_keys=wep, acl=acl_value)
+                    pm = None
+                    if plan:
+                        from airport_acp.manage import graphite_changes
+                        extra, _w, _a, pm = graphite_changes(current, plan)
+                        changes.update(extra)
+                    block = build_write_block(current, password, changes, wep_keys=wep, acl=acl_value, port_maps=pm)
                     before, planned = decode_config(current), decode_config(block)
+                    from airport_legacy.legacy import port_mappings
                     if all(before.get(k) == planned.get(k) for k in changes) and not wep and (
-                            acl_value is None or access_list(current) == access_list(block)):
+                            acl_value is None or access_list(current) == access_list(block)) and (
+                            pm is None or port_mappings(current) == port_mappings(block)):
                         self.logger.info('"%s": %s already set that way' % (dev.name, what))
                         return
                     path = os.path.join(self._backup_dir(), "%s-graphite-%s.bin" % (dev.id, time.strftime("%Y%m%d-%H%M%S")))
@@ -2549,6 +2558,8 @@ class Plugin(indigo.PluginBase):
                 wrong = [k for k in changes if after.get(k) != planned.get(k)]
                 if acl_value is not None and access_list(raw_after) != access_list(block):
                     wrong.append("access control")
+                if pm is not None and port_mappings(raw_after) != port_mappings(block):
+                    wrong.append("port mappings")
                 if wrong:
                     self.logger.error('"%s": %s did not take: %s' % (dev.name, what, ", ".join(wrong)))
                 else:
@@ -2607,6 +2618,59 @@ class Plugin(indigo.PluginBase):
             self.logger.error('"%s": %s: %s' % (dev.name, key, err))
             return
         self._graphite_write(dev, {key: value}, what=key)
+
+    def action_graphite_router(self, plugin_action, dev):
+        p = plugin_action.props
+        plan = {"routerMode": p.get("mode", "bridge")}
+        if plan["routerMode"] != "bridge":
+            for key in ("dhcpStart", "dhcpEnd"):
+                if (p.get(key) or "").strip():
+                    plan[key] = p[key].strip()
+            if (p.get("leaseMinutes") or "").strip():
+                plan["dhcpLeaseMinutes"] = p["leaseMinutes"].strip()
+            if plan["routerMode"] == "dhcpnat":
+                plan["ethernetNat"] = bool(p.get("ethernetNat", False))
+        self._graphite_write(dev, {}, what="router mode", plan=plan)
+
+    def action_graphite_port_mapping(self, plugin_action, dev):
+        from airport_legacy.legacy import port_mappings
+        p = plugin_action.props
+        op = p.get("operation", "add")
+        try:
+            public = int(p.get("publicPort") or 0)
+            if op == "add":
+                import socket as _s
+                _s.inet_aton((p.get("privateIP") or "").strip())
+                private_port = int(p.get("privatePort") or public)
+                if not (1 <= public <= 65535 and 1 <= private_port <= 65535):
+                    raise ValueError("ports are 1 to 65535")
+        except (ValueError, OSError) as err:
+            self.logger.error('"%s": port mapping: %s' % (dev.name, err))
+            return
+        address, password = dev.pluginProps.get("address", ""), dev.pluginProps.get("password")
+        try:
+            current = port_mappings(LegacyBaseStation(address, password).read_config())
+        except (SNMPError, OSError) as err:
+            self.logger.error('"%s": could not read port mappings: %s' % (dev.name, err))
+            return
+        if op == "clear":
+            entries = []
+        else:
+            entries = [e for e in current if e["publicPort"] != public]
+            if op == "add":
+                entries.append({"publicPort": public, "privateIP": p["privateIP"].strip(), "privatePort": private_port})
+        self._graphite_write(dev, {}, what="port mappings", plan={"portMappings": entries})
+
+    def action_graphite_internet(self, plugin_action, dev):
+        p = plugin_action.props
+        plan = {"internet": p.get("configure", "dhcp")}
+        if plan["internet"] == "static":
+            for key in ("staticIp", "staticMask", "staticRouter", "dns1"):
+                if not (p.get(key) or "").strip():
+                    self.logger.error('"%s": enter the address, mask, router and DNS server' % dev.name)
+                    return
+                plan[key] = p[key].strip()
+        self._graphite_write(dev, {}, what="Internet settings", plan=plan)
 
     def action_set_graphite_wep(self, plugin_action, dev):
         slot = int(plugin_action.props.get("slot", 1)) - 1

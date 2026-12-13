@@ -175,8 +175,8 @@ Offsets in the 17,408-byte configuration block:
 | 0x0117 bit 0x20 | Internet side: configure using DHCP (clear = manually) |
 | 0x0117 bit 0x80 | Ethernet clients bridged; clear = "Ethernet client computers also share a single IP address (using NAT)" |
 | 0x0CF4-0x0CF5 / 0x0CF8-0x0CF9 | DHCP range start / end: the last two octets (e.g. 01 02 = x.x.1.2) |
-| 0x0D2C | probably the third octet of the base station's own address on its network (01 -> 09 with a 10.0.9.x range) |
-| 0x0D62 | number of port mappings (up to 20) |
+| 0x0D2A-0x0D2D / 0x0D2E | the base station's own address and mask on its network (10.0.1.1 by default; follows the DHCP range) |
+| 0x0D62 | number of port mappings, little-endian (up to 20); bit 0x04 of 0x0449 turns port mapping on |
 | 0x0D72, 0x0D9A | public address, high and low 16 bits (one 2-byte entry per mapping, 20 entries per table) |
 | 0x0DC2 | public port |
 | 0x0DEA, 0x0E12 | private address, high and low 16 bits |
@@ -225,8 +225,9 @@ something else, not NAT.
 
 AirPort Admin Utility's exported configuration for the Graphite is the raw configuration block: the
 first 17,336 bytes (up to and including the first checksum at 17,334). It matched a live SNMP read
-byte for byte except 0x76-0x7B, which the base station blanks when read over SNMP but the file
-includes: the admin password, in plain text. Keep such files private.
+byte for byte except 0x76-0x7B: the read community ("public"), which the base station blanks when read
+over SNMP but the file includes. The admin password (the read/write community at 0x96) is blank in the
+file, as in an SNMP read.
 
 ### AirPort Utility configuration files (.baseconfig)
 

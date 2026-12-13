@@ -415,6 +415,89 @@
             </Field>
         </ConfigUI>
     </Action>
+    <Action id="graphiteRouter" deviceFilter="self.airportStation">
+        <Name>Router Mode and DHCP (Graphite)</Name>
+        <CallbackMethod>action_graphite_router</CallbackMethod>
+        <ConfigUI>
+            <Field id="mode" type="menu" defaultValue="bridge">
+                <Label>Router mode:</Label>
+                <List>
+                    <Option value="bridge">Off (bridge mode)</Option>
+                    <Option value="dhcpnat">Share a single IP address (DHCP and NAT)</Option>
+                    <Option value="dhcponly">Share a range of IP addresses (DHCP only)</Option>
+                </List>
+            </Field>
+            <Field id="dhcpStart" type="textfield" defaultValue="">
+                <Label>DHCP first address:</Label>
+            </Field>
+            <Field id="dhcpEnd" type="textfield" defaultValue="">
+                <Label>DHCP last address:</Label>
+            </Field>
+            <Field id="leaseMinutes" type="textfield" defaultValue="">
+                <Label>DHCP lease (minutes):</Label>
+            </Field>
+            <Field id="ethernetNat" type="checkbox" defaultValue="false">
+                <Label>Ethernet clients also share (NAT):</Label>
+            </Field>
+            <Field id="note" type="label" fontSize="small" alignWithControl="true">
+                <Label>Blank fields keep their current values. "DHCP only" needs a manual Internet address (use "Internet Connection (Graphite)" first) and removes port mappings, as AirPort Admin Utility does. Addresses are only handed out to Wi-Fi clients. The Graphite rewrites its configuration and restarts.</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="graphitePortMapping" deviceFilter="self.airportStation">
+        <Name>Port Mapping (Graphite)</Name>
+        <CallbackMethod>action_graphite_port_mapping</CallbackMethod>
+        <ConfigUI>
+            <Field id="operation" type="menu" defaultValue="add">
+                <Label>Action:</Label>
+                <List>
+                    <Option value="add">Add or change a mapping</Option>
+                    <Option value="remove">Remove a mapping</Option>
+                    <Option value="clear">Remove all mappings</Option>
+                </List>
+            </Field>
+            <Field id="publicPort" type="textfield" defaultValue="">
+                <Label>Public port:</Label>
+            </Field>
+            <Field id="privateIP" type="textfield" defaultValue="" visibleBindingId="operation" visibleBindingValue="add">
+                <Label>Private IP address:</Label>
+            </Field>
+            <Field id="privatePort" type="textfield" defaultValue="" visibleBindingId="operation" visibleBindingValue="add">
+                <Label>Private port:</Label>
+            </Field>
+            <Field id="note" type="label" fontSize="small" alignWithControl="true">
+                <Label>For router mode "Share a single IP address (DHCP and NAT)". Up to 20 mappings. The Graphite rewrites its configuration and restarts.</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
+    <Action id="graphiteInternet" deviceFilter="self.airportStation">
+        <Name>Internet Connection (Graphite)</Name>
+        <CallbackMethod>action_graphite_internet</CallbackMethod>
+        <ConfigUI>
+            <Field id="configure" type="menu" defaultValue="dhcp">
+                <Label>Configure:</Label>
+                <List>
+                    <Option value="dhcp">Using DHCP</Option>
+                    <Option value="static">Manually</Option>
+                </List>
+            </Field>
+            <Field id="staticIp" type="textfield" defaultValue="" visibleBindingId="configure" visibleBindingValue="static">
+                <Label>IP address:</Label>
+            </Field>
+            <Field id="staticMask" type="textfield" defaultValue="255.255.255.0" visibleBindingId="configure" visibleBindingValue="static">
+                <Label>Subnet mask:</Label>
+            </Field>
+            <Field id="staticRouter" type="textfield" defaultValue="" visibleBindingId="configure" visibleBindingValue="static">
+                <Label>Router:</Label>
+            </Field>
+            <Field id="dns1" type="textfield" defaultValue="" visibleBindingId="configure" visibleBindingValue="static">
+                <Label>DNS server:</Label>
+            </Field>
+            <Field id="note" type="label" fontSize="small" alignWithControl="true">
+                <Label>Ethernet connection only. Switching to PPPoE or a modem takes the Graphite off your network, so that stays with AirPort Admin Utility.</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
     <Action id="setGraphiteWep" deviceFilter="self.airportStation">
         <Name>Set WEP Key (Graphite)</Name>
         <CallbackMethod>action_set_graphite_wep</CallbackMethod>

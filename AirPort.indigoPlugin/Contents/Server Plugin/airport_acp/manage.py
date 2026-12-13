@@ -381,23 +381,53 @@ def _v1_apply(host, pw, ch, state_dir, log):
 
 # ---------------------------------------------------------------- Graphite (SNMP)
 def _graphite_describe(host, pw):
-    from airport_legacy.legacy import LegacyBaseStation, decode_config, access_list
+    from airport_legacy.legacy import LegacyBaseStation
     st = LegacyBaseStation(host, pw)
-    raw = st.read_config()
+    return graphite_describe_raw(st.read_config())
+
+
+def graphite_describe_raw(raw):
+    from airport_legacy.legacy import (decode_config, access_list, port_mappings, connection_type,
+                                       account_settings, modem_numbers)
     cfg = decode_config(raw)
     enabled, entries = access_list(raw)
+    if cfg.get("dhcpServer") and cfg.get("nat"):
+        mode = "dhcpnat"
+    elif cfg.get("dhcpServer"):
+        mode = "dhcponly"
+    else:
+        mode = "bridge"
+    conn = connection_type(cfg)
+    acct = account_settings(raw)
     f = {"name": cfg.get("baseStationName", ""), "radios": [{"index": 0, "network": cfg.get("networkName", ""),
          "channel": cfg.get("channel", 0), "hidden": bool(cfg.get("closedNetwork")), "security": "1" if cfg.get("encryption") else "0",
-         "band": "2.4 GHz"}], "macAccessControl": enabled}
-    return {"fields": f, "lists": {"macAccess": [{"mac": m, "description": d} for m, d in entries]},
-            "capabilities": ["general", "wifi", "access"], "wepOnly": True}
+         "band": "2.4 GHz"}], "macAccessControl": enabled,
+         # router mode, DHCP and port mapping (verified on a Graphite, firmware 3.84)
+         "routerMode": mode, "ethernetNat": not cfg.get("ethernetBridged", True),
+         "dhcpStart": cfg.get("dhcpRangeStart", ""), "dhcpEnd": cfg.get("dhcpRangeEnd", ""),
+         "dhcpLeaseMinutes": round(cfg.get("dhcpLeaseTime", 3600) / 60), "lanIP": cfg.get("lanIP", ""),
+         # Internet side
+         "connection": conn, "internet": "dhcp" if cfg.get("dhcpClient") else "static",
+         "staticIp": cfg.get("configuredIP", ""), "staticMask": cfg.get("configuredMask", ""),
+         "staticRouter": cfg.get("configuredRouter", ""), "dns1": cfg.get("primaryDNS", ""),
+         "account": acct["account"], "accountPasswordSet": acct["passwordSet"], "pppoeService": acct["service"],
+         "pppoeIdleMinutes": cfg.get("pppoeIdle", 0) * 10 / 60, "pppoeAlwaysOn": bool(cfg.get("pppoeFlags", 0) & 0x40),
+         "pppoeAutoConnect": bool(cfg.get("pppoeFlags", 0) & 0x04),
+         "modemIdleMinutes": cfg.get("modemTimeout", 0) * 10 / 60, "modemAutoDial": bool(cfg.get("modemFlags", 0) & 0x08),
+         "modemPulse": bool(cfg.get("modemFlags", 0) & 0x02)}
+    if conn.startswith(("Modem", "America Online (AOLnet")):
+        nums = modem_numbers(raw)
+        f.update({"modemMain": nums["main"], "modemAlternate": nums["alternate"]})
+    return {"fields": f, "lists": {"macAccess": [{"mac": m, "description": d} for m, d in entries],
+                                   "portMappings": port_mappings(raw)},
+            "capabilities": ["general", "wifi", "access", "graphiteNetwork", "graphiteInternet"], "wepOnly": True}
 
 
-def _graphite_apply(host, pw, ch, state_dir, log):
-    from airport_legacy.legacy import LegacyBaseStation, build_write_block, write_config
-    station = LegacyBaseStation(host, pw)
-    current = station.read_config()
-    changes, wep, acl = {}, None, None
+def graphite_changes(current, ch):
+    """(changes, wep, acl, port_maps) to give build_write_block for a set of edits."""
+    from airport_legacy.legacy import access_list, decode_config
+    cfg = decode_config(current)
+    changes, wep, acl, pm = {}, None, None, None
     if ch.get("name"):
         changes["baseStationName"] = ch["name"]
     for r in ch.get("radios", []):
@@ -412,13 +442,45 @@ def _graphite_apply(host, pw, ch, state_dir, log):
         elif r.get("security") == "0":
             changes["encryption"] = False
     if "macAccess" in ch or "macAccessControl" in ch:
-        from airport_legacy.legacy import access_list
         en, entries = access_list(current)
         acl = (bool(ch.get("macAccessControl", en)),
                [(e["mac"].lower(), e.get("description", "")) for e in ch.get("macAccess", [{"mac": m, "description": d} for m, d in entries])])
-    if not changes and wep is None and acl is None:
+    internet = ch.get("internet", "dhcp" if cfg.get("dhcpClient") else "static")
+    mode = ch.get("routerMode")
+    if mode:
+        if mode == "dhcponly" and internet != "static":
+            raise ValueError("sharing a range of addresses (DHCP only) needs a manual Internet address, as AirPort Admin Utility requires")
+        changes.update({"bridge": {"bridging": True, "dhcpServer": False, "nat": False},
+                        "dhcpnat": {"bridging": False, "dhcpServer": True, "nat": True},
+                        "dhcponly": {"bridging": True, "dhcpServer": True, "nat": False}}[mode])
+        if mode == "dhcponly":
+            pm = (cfg.get("configuredIP", "0.0.0.0"), [])          # the utility removes port mappings here
+    if "ethernetNat" in ch:
+        changes["ethernetBridged"] = not ch["ethernetNat"]
+    for key, field in (("dhcpStart", "dhcpRangeStart"), ("dhcpEnd", "dhcpRangeEnd")):
+        if ch.get(key):
+            changes[field] = ch[key]
+    if ch.get("dhcpLeaseMinutes") not in (None, ""):
+        changes["dhcpLeaseTime"] = int(float(ch["dhcpLeaseMinutes"]) * 60)
+    if "internet" in ch:
+        changes["dhcpClient"] = ch["internet"] == "dhcp"
+    for key, field in (("staticIp", "configuredIP"), ("staticMask", "configuredMask"), ("staticRouter", "configuredRouter"),
+                       ("dns1", "primaryDNS")):
+        if ch.get(key):
+            changes[field] = ch[key]
+    if "portMappings" in ch and pm is None:
+        pm = (cfg.get("configuredIP", "0.0.0.0"), [e for e in ch["portMappings"] if e.get("publicPort")])
+    return changes, wep, acl, pm
+
+
+def _graphite_apply(host, pw, ch, state_dir, log):
+    from airport_legacy.legacy import LegacyBaseStation, build_write_block, write_config
+    station = LegacyBaseStation(host, pw)
+    current = station.read_config()
+    changes, wep, acl, pm = graphite_changes(current, ch)
+    if not changes and wep is None and acl is None and pm is None:
         return []
-    write_config(station, build_write_block(current, pw, changes, wep_keys=wep, acl=acl))
+    write_config(station, build_write_block(current, pw, changes, wep_keys=wep, acl=acl, port_maps=pm))
     log("written; the Graphite is saving and restarting")
     return ["Graphite settings written (it restarts by itself)"]
 
