@@ -142,6 +142,19 @@ station, even if everything else is configured. Writing the current time and res
 it (flags `syFl` 0x8a6c -> 0x8a0c). `lcVs` (AirPort Utility's version string) and `Prof` (its
 saved profiles) are AirPort Utility bookkeeping and aren't needed for this.
 
+### AirPort Utility configuration files (.baseconfig)
+
+File > Export Configuration File writes an XML property list. Its keys are the base station's own
+ACP property codes with natural plist values: strings (IP addresses as text, IPv6 as text),
+integers, booleans, and dictionaries/arrays for the structured settings (`WiFi`, `DRes`, `fire`,
+`tACL`, `timz`, ...). About 155 codes on 7.8.1 units, including status and identity ones
+(`syUT`, `sySN`, `raSL`, ...). Secrets are not in the readable part: `secureProperties` holds them
+encrypted (a fixed-key stream cipher: three files from different units share their first 261 bytes),
+and `APPLE-CONFIG` (32 bytes, different per file) looks like a signature over the file. `Prof`
+(AirPort Utility's saved profiles) is binary and contains the admin password in clear inside the
+base station's own copy, so exports must not include it. Comparing a unit's AirPort Utility file
+with the unit itself, value by value, gives no differences, which confirms the mapping.
+
 ### First-time setup of a factory-reset unit (verified, A1264 on 7.6.9)
 
 - A reset 802.11n unit starts in router mode with an open network "Apple Network xxxxxx" and the
