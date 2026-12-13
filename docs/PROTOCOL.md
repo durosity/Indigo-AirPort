@@ -187,25 +187,46 @@ forced on and greyed out; the utility then insists on a manual Internet address 
 Deleted port mappings stay in the tables; only the count changes. Turning NAT on, the utility reset the
 DHCP range end to .200.
 
-### Graphite modem and PPPoE (partly decoded, AirPort Admin Utility, firmware 3.84)
+### Graphite connection types, modem and PPPoE (verified, AirPort Admin Utility, firmware 3.84)
 
-AirPort Admin Utility only keeps the settings of the connection type that's selected when saving,
-so these were captured by saving in modem (then PPPoE) mode and switching back to Ethernet, which
-keeps them. Modem and PPPoE need NAT ("Distribute IP addresses", share a single address); the
-Ethernet side then answered only at **192.42.249.12** (not 10.0.1.1), which is how it was reached to
-switch it back.
+AirPort Admin Utility only keeps the settings of the connection type selected when saving. Every
+non-Ethernet type needs NAT, and the Ethernet side then answers only at its placeholder address
+**192.42.249.12** (also stored as the configured IP, 0x046A and 0x0D4A, with router and DNS cleared).
+Captures were taken in each mode through a host on the same segment given a 192.42.249.x address.
+
+| Connect using | 0x0460 | 0x43AD (AOL) | 0x43AF (V.34) | notes |
+|---|---|---|---|---|
+| Ethernet | 00 | 0 | 0 | |
+| PPPoE | 01 | 0 | - | PPPoE flags: 0x0107 = 04, 0x043D bit 0x20 |
+| America Online (DSL) | 01 | 1 | - | PPPoE flags; account `aolnet/abc.prod.dsl.apple.1.AirPort` |
+| Modem (V.90) | 03 | 0 | 0 | |
+| Modem (V.34) | 03 | 0 | 1 | `+MS=11` added to the modem setup string |
+| AOL (AOLnet, V.90) | 03 | 1 | 0 | account `aolnet/abc.prod.dlp.apple.1.AirPort`; 0x010A bit 0x02 (AOL login script); preset DNS |
+| AOL (AOLnet, V.34) | 03 | 1 | 1 | as above, plus `+MS=11` |
 
 | Offset | Meaning |
 |---|---|
-| 0x3EAA | account name, shared by modem and PPPoE: length byte + text |
-| 0x3EB4 | password, shared by modem and PPPoE: length byte + text, **in plain text** |
+| 0x3EAA | account name (modem, PPPoE and AOL share it): length byte + text |
+| 0x3EB4 | password (shared): length byte + text, in plain text |
 | 0x3EC2 | PPPoE service name: length byte + text |
-| 0x022A-0x026B (every 16 bytes, 2 bytes each) | main and alternate phone numbers as packed digits ending in nibble `e` (01234567890 = `01 23 45 67 89 0e`) |
-| 0x018A-0x021B (every 16 bytes, 2 bytes each) | the modem's Hayes setup string (`&F`, `X3` = don't wait for dial tone, `S0=0`, ...) |
-| 0x017A | modem idle disconnect (changed with 1 -> 10 minutes; encoding not yet certain) |
-| 0x43B1, 0x43B3 | changed with the modem settings (probably country and dialling mode) |
-| 0x0346 | PPPoE disconnect-if-idle in 10-second units (0x1e = 5 minutes) |
-| 0x0336, 0x0347, 0x0356 | changed with the PPPoE settings ("always stay connected" off); not yet separated |
+| 0x0346 | PPPoE disconnect-if-idle, 10-second units (0x1e = 5 minutes, 0 = never) |
+| 0x0347 | PPPoE flags: 0x40 = always stay connected, 0x04 = automatically connect |
+| 0x017A | modem disconnect-if-idle, 10-second units (0x06 = 1 min, 0x3c = 10 min, 0xb4 = 30 min) |
+| 0x017B | modem flags: 0x08 = automatically dial, 0x02 = pulse dialing (0x04 and 0x01 constant) |
+| 0x018A... (2 bytes every 16 bytes) | modem area, read as one stream: main and alternate number lengths (1 byte each), setup string length + Hayes string (e.g. `NC16&FX3S0=0&W`; `X3` = ignore dial tone, `NC16` probably the country), then both numbers as packed digits ending in nibble `e` |
+| 0x43B1, 0x43B3 | changed with the first modem settings (probably country and dialling) |
+| 0x0D08 | DHCP lease time, seconds (3600 = 60 minutes) |
+| 0x0336, 0x0356 | change on entering PPPoE and stay set; not separated |
+
+0x0449 refinement: with PPPoE it read 82 (DHCP 0x80 + NAT 0x02); the 0x04 seen with Ethernet + NAT is
+something else, not NAT.
+
+### Graphite configuration file
+
+AirPort Admin Utility's exported configuration for the Graphite is the raw configuration block: the
+first 17,336 bytes (up to and including the first checksum at 17,334). It matched a live SNMP read
+byte for byte except 0x76-0x7B, which the base station blanks when read over SNMP but the file
+includes: the admin password, in plain text. Keep such files private.
 
 ### AirPort Utility configuration files (.baseconfig)
 
