@@ -142,6 +142,24 @@ station, even if everything else is configured. Writing the current time and res
 it (flags `syFl` 0x8a6c -> 0x8a0c). `lcVs` (AirPort Utility's version string) and `Prof` (its
 saved profiles) are AirPort Utility bookkeeping and aren't needed for this.
 
+### Settings only AirPort Utility 5.6 shows (verified, TimeCapsule6,113 on 7.8.1)
+
+| AirPort Utility 5.6 | Code | Values |
+|---|---|---|
+| Allow SNMP Access | `snAF` | 1 = on, 3 = off (bit 0x02 turns it off; checked: SNMP stops answering, and answers again after writing 1) |
+| WPA group key timeout | radio `raKT` | seconds (3600 = 1 hour, 7200 = 2 hours) |
+| Multicast rate | radio `raMu` | 2.4 GHz: 2 = low, 17 = high; 5 GHz: 6 = low, 36 = high (medium not captured) |
+| Windows File Sharing: workgroup, WINS server | `SMBw`, `SMBs` | text; absent until set |
+| Share disks over Ethernet WAN port | `usbF` bit 0x10 | set = shared over WAN |
+| Disk guest access: read only | `usbF` bit 0x20 | set = read only, clear = not allowed (read and write not captured) |
+
+**Warning:** saving with AirPort Utility 5.6 on a 7.8.1 Time Capsule also switched it from bridge to
+"Share a public IP address" (`raNA`/`raDS` on) and turned its Wi-Fi on (`raSt` 3 -> 0), neither of
+which was changed in the window: 5.6 misreads some newer settings and writes its defaults back.
+"Use wide channels" (`raWC`) didn't change even though it was unticked, and unticking "Allow this
+network to be extended" changed nothing either (`dWDS` was already false), so 5.6's view of those
+can't be trusted on 7.8.1. Check the Internet tab before clicking Update.
+
 ### AirPort Utility configuration files (.baseconfig)
 
 File > Export Configuration File writes an XML property list. Its keys are the base station's own
