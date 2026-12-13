@@ -1146,8 +1146,11 @@
             <Field id="folder" type="textfield" defaultValue="">
                 <Label>Save in folder:</Label>
             </Field>
+            <Field id="includePasswords" type="checkbox" defaultValue="false">
+                <Label>Include passwords (not encrypted):</Label>
+            </Field>
             <Field id="note" type="label" fontSize="small" alignWithControl="true">
-                <Label>Use in a Schedule for regular backups. Blank folder = the plugin's backup folder. No passwords are included.</Label>
+                <Label>Use in a Schedule for regular backups. Blank folder = the plugin's backup folder. Files with passwords are saved readable only by you.</Label>
             </Field>
         </ConfigUI>
     </Action>

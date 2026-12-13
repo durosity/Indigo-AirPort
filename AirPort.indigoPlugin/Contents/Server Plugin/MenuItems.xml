@@ -128,8 +128,11 @@
             <Field id="folder" type="textfield" defaultValue="">
                 <Label>Save in folder:</Label>
             </Field>
+            <Field id="includePasswords" type="checkbox" defaultValue="false">
+                <Label>Include passwords (not encrypted):</Label>
+            </Field>
             <Field id="exportNote" type="label" fontSize="small" alignWithControl="true">
-                <Label>Blank = the backup folder from the plugin's configuration (or ~/Documents/AirPort Backups). Saves an AirPort Utility style .baseconfig file per base station, named with the date and time. Passwords are not included. 802.11n/ac models only.</Label>
+                <Label>Blank = the backup folder from the plugin's configuration (or ~/Documents/AirPort Backups). Saves an AirPort Utility style .baseconfig file per base station, named with the date and time. Passwords are only included if ticked: then the Wi-Fi, disk, PPPoE, AirPlay and SNMP passwords are in the file in plain text (as AirPort Utility 5.6 does when told not to encrypt them), so keep it safe. The admin password is never included. 802.11n/ac models only.</Label>
             </Field>
         </ConfigUI>
     </MenuItem>
@@ -145,6 +148,9 @@
             <Field id="file" type="textfield" defaultValue="">
                 <Label>Configuration file:</Label>
             </Field>
+            <Field id="restorePasswords" type="checkbox" defaultValue="false">
+                <Label>Also restore passwords:</Label>
+            </Field>
             <Field id="previewOnly" type="checkbox" defaultValue="true">
                 <Label>Preview only:</Label>
             </Field>
@@ -152,7 +158,7 @@
                 <Label>Restart to apply:</Label>
             </Field>
             <Field id="importNote" type="label" fontSize="small" alignWithControl="true">
-                <Label>The full path of a .baseconfig file exported by this plugin, AirPort Web or AirPort Utility (drag the file into this box to fill it in). With "Preview only" ticked, every setting that would change is listed in the Event Log and nothing is written; untick it to apply them. Passwords in AirPort Utility's files are encrypted and aren't used: the base station keeps its current ones.</Label>
+                <Label>The full path of a .baseconfig file exported by this plugin, AirPort Web or AirPort Utility (drag the file into this box to fill it in). With "Preview only" ticked, every setting that would change is listed in the Event Log and nothing is written; untick it to apply them. Passwords are only restored if ticked and the file has them unencrypted (exported here with passwords, or by AirPort Utility 5.6 without encryption); AirPort Utility's encrypted passwords are never used.</Label>
             </Field>
         </ConfigUI>
     </MenuItem>

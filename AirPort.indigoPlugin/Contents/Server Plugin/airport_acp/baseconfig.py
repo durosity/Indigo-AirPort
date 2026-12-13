@@ -48,6 +48,10 @@ EXPORT_CODES = [
 # keys inside each radio that hold secrets or live state, kept from the base station
 RADIO_KEEP = {"raCr", "raWE", "raSe", "raS2", "raMA", "phymodes", "sku", "legacywds"}
 SECRET_TOP = {"usrd", "fssp", "syPW", "pePW", "auNP", "wbHP", "secureProperties"}
+# Secrets an *unencrypted* AirPort Utility 5.6 export carries as plain keys (verified on a
+# TimeCapsule6,113): restored only when asked to. The admin password (syPW) is never in a file.
+FILE_SECRETS = {"usrd", "fssp", "pePW", "auNP", "snCS", "wbHP"}
+RADIO_SECRETS = {"raCr", "raSe", "raS2"}            # raWE (the WPA key) is recomputed from raCr
 
 
 def load(data):
@@ -63,7 +67,8 @@ def load(data):
 
 def describe_file(cfg):
     """A short summary for showing before importing."""
-    return {"name": cfg.get("syNm", ""), "model": cfg.get("syAM", ""), "firmware": cfg.get("syVs", ""),
+    radio_secret = any(k in RADIO_SECRETS for r in cfg.get("WiFi", {}).get("radios", []) for k in r)
+    return {"hasPlainPasswords": bool(radio_secret or any(k in cfg for k in FILE_SECRETS)),"name": cfg.get("syNm", ""), "model": cfg.get("syAM", ""), "firmware": cfg.get("syVs", ""),
             "networks": [r.get("raNm", "") for r in cfg.get("WiFi", {}).get("radios", [])],
             "fromAirPortUtility": "APPLE-CONFIG" in cfg, "hasEncryptedPasswords": "secureProperties" in cfg}
 
@@ -106,8 +111,9 @@ def encode(code, value, current_raw):
     raise ValueError("can't encode %s" % code)
 
 
-def merge_wifi(current, wanted):
-    """The file's Wi-Fi settings over the base station's, keeping its passwords and radio identity."""
+def merge_wifi(current, wanted, passwords=False):
+    """The file's Wi-Fi settings over the base station's, keeping its passwords (unless passwords=True
+    and the file has them in plain text) and its radio identity."""
     import copy
     out = cflbinary.parse(current) if isinstance(current, (bytes, bytearray)) else copy.deepcopy(current)
     for i, radio in enumerate(wanted.get("radios", [])):
@@ -115,22 +121,26 @@ def merge_wifi(current, wanted):
             break                                       # the file has more radios than this unit
         mine = out["radios"][i]
         for k, v in radio.items():
-            if k in RADIO_KEEP:
+            if k in RADIO_KEEP and not (passwords and k in RADIO_SECRETS):
                 continue
             if k == "vaps" and isinstance(v, list):
                 for j, vap in enumerate(v):
                     if j < len(mine.get("vaps") or []):
                         for vk, vv in vap.items():
-                            if vk not in RADIO_KEEP:
+                            if vk not in RADIO_KEEP or (passwords and vk in RADIO_SECRETS):
                                 mine["vaps"][j][vk] = vv
                 continue
             mine[k] = v
     return out
 
 
-def plan(read_raw, cfg):
-    """[(code, new_raw, before, after)] for settings that differ. read_raw(codes) -> {code: bytes}."""
+def plan(read_raw, cfg, passwords=False, read_secret=None):
+    """[(code, new_raw, before, after)] for settings that differ. read_raw(codes) -> {code: bytes}.
+
+    passwords=True also restores the plain-text secrets an unencrypted export carries; read_secret(codes)
+    (a get_raw with include_secret) is used to compare them, and they're shown only as "(changed)"."""
     codes = [k for k in cfg if k not in SKIP and len(k) == 4]
+    secret_codes = [k for k in cfg if passwords and k in FILE_SECRETS]
     current = {}
     for i in range(0, len(codes), 20):
         current.update({k: v for k, v in read_raw(codes[i:i + 20]).items() if isinstance(v, (bytes, bytearray))})
@@ -141,11 +151,16 @@ def plan(read_raw, cfg):
         raw = bytes(current[code])
         if code == "WiFi":
             before = cflbinary.parse(raw)
-            after = merge_wifi(before, cfg["WiFi"])
-            paths = wifi_paths(before, after)
+            if passwords and read_secret:
+                full = read_secret(["WiFi"]).get("WiFi")
+                if isinstance(full, (bytes, bytearray)):
+                    before = cflbinary.parse(full)
+            after = merge_wifi(before, cfg["WiFi"], passwords)
+            paths = wifi_paths(before, after, passwords=passwords)
             if paths:
                 changes.append((code, paths, "Wi-Fi settings", ", ".join(
-                    ".".join(str(x) for x in p) for p, _ in paths[:6]) + (" ..." if len(paths) > 6 else "")))
+                    ".".join(str(x) for x in p) + (" (password)" if p[-1] in RADIO_SECRETS else "")
+                    for p, _ in paths[:6]) + (" ..." if len(paths) > 6 else "")))
             continue
         try:
             before = decode(code, raw)
@@ -166,16 +181,39 @@ def plan(read_raw, cfg):
             continue
         show = lambda v: v if isinstance(v, (str, int, bool)) else ("(%s)" % type(v).__name__)
         changes.append((code, new_raw, show(before), show(cfg[code])))
+    if secret_codes and read_secret:
+        current = {k: v for k, v in read_secret(secret_codes).items() if isinstance(v, (bytes, bytearray))}
+        for code in secret_codes:
+            raw = bytes(current.get(code, b""))
+            value = cfg[code]
+            try:
+                new_raw = encode(code, value, raw or (b"\0" if isinstance(value, bool) else b""))
+            except ValueError:
+                continue
+            same = new_raw == raw
+            if not same and raw and isinstance(value, (dict, list)):
+                try:
+                    same = _norm(cflbinary.parse(raw)) == _norm(value)
+                except Exception:
+                    pass
+            if not same:
+                changes.append((code, new_raw, "(hidden)", "(from the file, hidden)"))
     return changes
 
 
-def export(read_raw, codes=None):
-    """A configuration file (plist bytes) with AirPort Utility's settings, without any secrets."""
+def export(read_raw, codes=None, read_secret=None):
+    """A configuration file (plist bytes) with AirPort Utility's settings. Without read_secret it has no
+    secrets; with it (a get_raw with include_secret) it also carries the Wi-Fi, disk, PPPoE, AirPlay and
+    SNMP passwords in plain text, the way AirPort Utility 5.6 does when told not to encrypt them.
+    The admin password is never included."""
     codes = [c for c in (codes or EXPORT_CODES) if c not in SECRET_TOP and c != "Prof"]
+    if read_secret:
+        codes = codes + sorted(FILE_SECRETS)
+        read_raw = read_secret
     out = {}
     for i in range(0, len(codes), 20):
         for code, raw in read_raw(codes[i:i + 20]).items():
-            if code in SECRET_TOP or not isinstance(raw, (bytes, bytearray)):
+            if (code in SECRET_TOP and not (read_secret and code in FILE_SECRETS)) or not isinstance(raw, (bytes, bytearray)):
                 continue
             try:
                 value = decode(code, raw)
@@ -186,7 +224,7 @@ def export(read_raw, codes=None):
                     value = cflbinary.parse(value)
                 except Exception:
                     value = bytes(value)
-            if code == "WiFi" and isinstance(value, dict):
+            if code == "WiFi" and isinstance(value, dict) and not read_secret:
                 for radio in value.get("radios", []):
                     for k in ("raCr", "raWE", "raSe", "raS2"):
                         radio.pop(k, None)
@@ -196,7 +234,7 @@ def export(read_raw, codes=None):
             if value is None:
                 continue
             out[code] = _plistable(value)
-    out["airportlibExport"] = {"created": time.strftime("%Y-%m-%d %H:%M:%S"), "passwordsIncluded": False}
+    out["airportlibExport"] = {"created": time.strftime("%Y-%m-%d %H:%M:%S"), "passwordsIncluded": bool(read_secret)}
     return plistlib.dumps(out, fmt=plistlib.FMT_XML, sort_keys=True)
 
 
@@ -214,21 +252,21 @@ def _plistable(v):
     return v
 
 
-def wifi_paths(before, after, prefix=()):
+def wifi_paths(before, after, prefix=(), passwords=False):
     """[(path, value)] of the scalar Wi-Fi settings that differ (what wifi.change_wifi takes)."""
     out = []
     if isinstance(after, dict) and isinstance(before, dict):
         for k, v in after.items():
-            if k in RADIO_KEEP:
+            if k in RADIO_KEEP and not (passwords and k in RADIO_SECRETS):
                 continue
             if isinstance(v, (dict, list)) and isinstance(before.get(k), type(v)):
-                out += wifi_paths(before.get(k), v, prefix + (k,))
+                out += wifi_paths(before.get(k), v, prefix + (k,), passwords)
             elif _norm(before.get(k)) != _norm(v):
                 out.append((prefix + (k,), v))
     elif isinstance(after, list) and isinstance(before, list):
         for i, v in enumerate(after):
             if i < len(before):
-                out += wifi_paths(before[i], v, prefix + (i,))
+                out += wifi_paths(before[i], v, prefix + (i,), passwords)
     return out
 
 

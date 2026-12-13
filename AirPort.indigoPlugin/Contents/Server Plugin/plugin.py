@@ -1065,19 +1065,26 @@ class Plugin(indigo.PluginBase):
         os.makedirs(folder, exist_ok=True)
         return folder
 
-    def _export_config(self, dev, folder):
+    def _export_config(self, dev, folder, passwords=False):
         from airport_acp import baseconfig
 
         def rr(codes):
             with self._client(dev) as client:
                 return client.get_raw(codes)
+
+        def rs(codes):
+            with self._client(dev) as client:
+                return client.get_raw(codes, include_secret=True)
         with self.locks.setdefault(dev.id, threading.Lock()):
-            data = baseconfig.export(rr)
+            data = baseconfig.export(rr, read_secret=rs if passwords else None)
         safe = re.sub(r"[^A-Za-z0-9_-]+", "-", dev.name).strip("-") or "airport"
-        path = os.path.join(folder, "%s %s.baseconfig" % (safe, time.strftime("%Y-%m-%d %H%M")))
-        with open(path, "wb") as fh:
+        path = os.path.join(folder, "%s %s%s.baseconfig" % (safe, time.strftime("%Y-%m-%d %H%M"),
+                                                           " with passwords" if passwords else ""))
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600 if passwords else 0o644)
+        with os.fdopen(fd, "wb") as fh:
             fh.write(data)
-        self.logger.info('"%s": configuration exported to %s (no passwords included)' % (dev.name, path))
+        self.logger.info('"%s": configuration exported to %s (%s)' % (
+            dev.name, path, "passwords included, not encrypted - keep it safe" if passwords else "no passwords included"))
         return path
 
     def _export_targets(self, choice):
@@ -1088,7 +1095,7 @@ class Plugin(indigo.PluginBase):
         except (KeyError, ValueError, TypeError):
             return []
 
-    def _run_export(self, choice, folder):
+    def _run_export(self, choice, folder, passwords=False):
         try:
             folder = self._backup_folder(folder)
         except OSError as err:
@@ -1096,7 +1103,7 @@ class Plugin(indigo.PluginBase):
             return
         for dev in self._export_targets(choice):
             try:
-                self._export_config(dev, folder)
+                self._export_config(dev, folder, passwords)
             except Exception as err:
                 self.logger.error('"%s": configuration export failed: %s' % (dev.name, err))
 
@@ -1104,14 +1111,15 @@ class Plugin(indigo.PluginBase):
         if not self._export_targets(values_dict.get("deviceId")):
             errors = indigo.Dict(); errors["deviceId"] = "Choose a base station."
             return False, values_dict, errors
-        threading.Thread(target=self._run_export, args=(values_dict.get("deviceId"), values_dict.get("folder")),
-                         daemon=True).start()
+        threading.Thread(target=self._run_export, args=(values_dict.get("deviceId"), values_dict.get("folder"),
+                                                         bool(values_dict.get("includePasswords"))), daemon=True).start()
         return True
 
     def action_export_config(self, plugin_action, dev=None):
         """Action version, for scheduled backups."""
         choice = plugin_action.props.get("deviceId") or (str(dev.id) if dev else "")
-        threading.Thread(target=self._run_export, args=(choice, plugin_action.props.get("folder")), daemon=True).start()
+        threading.Thread(target=self._run_export, args=(choice, plugin_action.props.get("folder"),
+                                                         bool(plugin_action.props.get("includePasswords"))), daemon=True).start()
 
     def menu_import_config(self, values_dict, menu_id):
         errors = indigo.Dict()
@@ -1124,10 +1132,11 @@ class Plugin(indigo.PluginBase):
         if errors:
             return False, values_dict, errors
         threading.Thread(target=self._run_import, args=(targets[0].id, path, bool(values_dict.get("previewOnly", True)),
-                                                         bool(values_dict.get("restart", True))), daemon=True).start()
+                                                         bool(values_dict.get("restart", True)),
+                                                         bool(values_dict.get("restorePasswords"))), daemon=True).start()
         return True
 
-    def _run_import(self, dev_id, path, preview, restart):
+    def _run_import(self, dev_id, path, preview, restart, passwords=False):
         from airport_acp import baseconfig
         dev = indigo.devices[dev_id]
         try:
@@ -1141,9 +1150,15 @@ class Plugin(indigo.PluginBase):
         def rr(codes):
             with self._client(dev) as client:
                 return client.get_raw(codes)
+        def rs(codes):
+            with self._client(dev) as client:
+                return client.get_raw(codes, include_secret=True)
+        if passwords and not info.get("hasPlainPasswords"):
+            self.logger.info('"%s": the file has no readable passwords (none, or encrypted by AirPort Utility); '
+                             'the base station keeps its own' % dev.name)
         try:
             with self.locks.setdefault(dev.id, threading.Lock()):
-                changes = baseconfig.plan(rr, cfg)
+                changes = baseconfig.plan(rr, cfg, passwords=passwords, read_secret=rs if passwords else None)
                 self.logger.info('"%s": configuration file "%s" (%s, firmware %s): %d setting%s differ%s' % (
                     dev.name, info["name"], info["model"] or "?", info["firmware"] or "?", len(changes),
                     "" if len(changes) == 1 else "s", "" if len(changes) == 1 else ""))
