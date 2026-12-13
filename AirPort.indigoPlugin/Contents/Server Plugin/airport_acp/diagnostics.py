@@ -79,3 +79,63 @@ def scrub_text(text, secrets):
     for value in sorted({v for v in secrets if isinstance(v, str) and len(v) >= 4}, key=len, reverse=True):
         text = text.replace(value, "<redacted>")
     return text
+
+
+
+def collect(protocol, host, password, version, states):
+    """A full diagnostic report (dict + scrubbed JSON text) for any base station: every readable
+    setting, anonymised, plus the codes the unit refused. Shared by the plugin's report and AirPort Web."""
+    import json
+    from .values import decode as acp_value
+    from .catalogue import LABEL_ONLY, PROPERTIES
+    report = header(version, protocol, states)
+    found, refused = {}, {}
+    scrub = {str(states.get(k) or "") for k in ("name", "networkName", "radio1_network", "radio2_network",
+                                                "serialNumber", "airplayName", "contact", "location", "domainName")}
+    if protocol == "snmp":
+        from airport_legacy.legacy import LegacyBaseStation, decode_config
+        station = LegacyBaseStation(host, password)
+        system = station.system()
+        report["unit"]["description"] = re.sub(r"SN-\S+", "SN-<redacted>", system.get("description", ""))
+        for key, value in decode_config(station.read_config()).items():
+            found[key] = {"value": REDACTED if key in ("baseStationName", "networkName", "contact", "location", "domainName")
+                          else anonymise(value)}
+    else:
+        codes = sorted(set(PROPERTIES) | set(LABEL_ONLY))
+        if protocol == "v1":
+            from .v1 import ACPv1Client, TAGS as V1_TAGS, decode as v1_value
+            codes = sorted(set(codes) | set(V1_TAGS))
+            reader, decoder, closer = ACPv1Client(host, password), v1_value, None
+        else:
+            from . import ACPClient, AUTH_AUTO
+            closer = ACPClient(host, password, auth=AUTH_AUTO)
+            reader, decoder = closer.__enter__(), acp_value
+        try:
+            reader.get_raw(["syNm"])
+            for i in range(0, len(codes), 20):
+                try:
+                    values = reader.get_raw(codes[i:i + 20])
+                except Exception:
+                    values = {}
+                    for code in codes[i:i + 20]:
+                        try:
+                            values.update(reader.get_raw([code]))
+                        except Exception as err:
+                            values[code] = err
+                for code, raw in values.items():
+                    if isinstance(raw, bytes):
+                        try:
+                            decoded = decoder(code, raw)
+                        except Exception:
+                            decoded = raw
+                        if code in IDENTIFYING_CODES and isinstance(decoded, str):
+                            scrub.add(decoded.strip("\x00").strip())
+                        found[code] = describe(code, raw, decoded)
+                    else:
+                        refused[code] = str(getattr(raw, "code", raw))[:40]
+        finally:
+            if closer is not None:
+                closer.__exit__(None, None, None)
+    report["readable"], report["refused"] = found, refused
+    report["summary"] = "%d settings readable, %d refused" % (len(found), len(refused))
+    return report, scrub_text(json.dumps(report, indent=1, default=str), scrub)
