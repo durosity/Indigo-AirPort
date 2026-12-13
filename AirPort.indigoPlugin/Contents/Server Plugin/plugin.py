@@ -1052,6 +1052,118 @@ class Plugin(indigo.PluginBase):
                         return
         log("finished; it didn't reappear over Bonjour within four minutes - use Scan Network to add it")
 
+    # ------------------------------------------------------------------ configuration files (.baseconfig)
+    def acp_device_list(self, filter="", values_dict=None, type_id="", target_id=0):
+        devs = [(str(d.id), d.name) for d in sorted(indigo.devices.iter("self"), key=lambda d: d.name.lower())
+                if protocol_of(d) == "acp" and d.pluginProps.get("password")]
+        if filter == "withAll":
+            devs = [("all", "All 802.11n/ac base stations")] + devs
+        return devs
+
+    def _backup_folder(self, folder):
+        folder = os.path.expanduser((folder or "").strip() or self.pluginPrefs.get("backupFolder") or "~/Documents/AirPort Backups")
+        os.makedirs(folder, exist_ok=True)
+        return folder
+
+    def _export_config(self, dev, folder):
+        from airport_acp import baseconfig
+
+        def rr(codes):
+            with self._client(dev) as client:
+                return client.get_raw(codes)
+        with self.locks.setdefault(dev.id, threading.Lock()):
+            data = baseconfig.export(rr)
+        safe = re.sub(r"[^A-Za-z0-9_-]+", "-", dev.name).strip("-") or "airport"
+        path = os.path.join(folder, "%s %s.baseconfig" % (safe, time.strftime("%Y-%m-%d %H%M")))
+        with open(path, "wb") as fh:
+            fh.write(data)
+        self.logger.info('"%s": configuration exported to %s (no passwords included)' % (dev.name, path))
+        return path
+
+    def _export_targets(self, choice):
+        if choice == "all":
+            return [d for d in indigo.devices.iter("self") if protocol_of(d) == "acp" and d.pluginProps.get("password")]
+        try:
+            return [indigo.devices[int(choice)]]
+        except (KeyError, ValueError, TypeError):
+            return []
+
+    def _run_export(self, choice, folder):
+        try:
+            folder = self._backup_folder(folder)
+        except OSError as err:
+            self.logger.error("configuration export: can't use folder %s: %s" % (folder, err))
+            return
+        for dev in self._export_targets(choice):
+            try:
+                self._export_config(dev, folder)
+            except Exception as err:
+                self.logger.error('"%s": configuration export failed: %s' % (dev.name, err))
+
+    def menu_export_config(self, values_dict, menu_id):
+        if not self._export_targets(values_dict.get("deviceId")):
+            errors = indigo.Dict(); errors["deviceId"] = "Choose a base station."
+            return False, values_dict, errors
+        threading.Thread(target=self._run_export, args=(values_dict.get("deviceId"), values_dict.get("folder")),
+                         daemon=True).start()
+        return True
+
+    def action_export_config(self, plugin_action, dev=None):
+        """Action version, for scheduled backups."""
+        choice = plugin_action.props.get("deviceId") or (str(dev.id) if dev else "")
+        threading.Thread(target=self._run_export, args=(choice, plugin_action.props.get("folder")), daemon=True).start()
+
+    def menu_import_config(self, values_dict, menu_id):
+        errors = indigo.Dict()
+        targets = self._export_targets(values_dict.get("deviceId"))
+        path = os.path.expanduser((values_dict.get("file") or "").strip())
+        if len(targets) != 1:
+            errors["deviceId"] = "Choose one base station."
+        if not os.path.isfile(path):
+            errors["file"] = "No file at that path."
+        if errors:
+            return False, values_dict, errors
+        threading.Thread(target=self._run_import, args=(targets[0].id, path, bool(values_dict.get("previewOnly", True)),
+                                                         bool(values_dict.get("restart", True))), daemon=True).start()
+        return True
+
+    def _run_import(self, dev_id, path, preview, restart):
+        from airport_acp import baseconfig
+        dev = indigo.devices[dev_id]
+        try:
+            with open(path, "rb") as fh:
+                cfg = baseconfig.load(fh.read())
+        except (OSError, ValueError) as err:
+            self.logger.error('"%s": %s' % (dev.name, err))
+            return
+        info = baseconfig.describe_file(cfg)
+
+        def rr(codes):
+            with self._client(dev) as client:
+                return client.get_raw(codes)
+        try:
+            with self.locks.setdefault(dev.id, threading.Lock()):
+                changes = baseconfig.plan(rr, cfg)
+                self.logger.info('"%s": configuration file "%s" (%s, firmware %s): %d setting%s differ%s' % (
+                    dev.name, info["name"], info["model"] or "?", info["firmware"] or "?", len(changes),
+                    "" if len(changes) == 1 else "s", "" if len(changes) == 1 else ""))
+                if info["model"] and dev.states.get("model") and info["model"] != dev.states.get("model"):
+                    self.logger.warning('"%s": the file is from a %s, this is a %s' % (dev.name, info["model"], dev.states.get("model")))
+                for code, _, before, after in changes:
+                    self.logger.info("    %s: %s -> %s" % (code, str(before)[:80], str(after)[:80]))
+                if preview or not changes:
+                    if changes:
+                        self.logger.info('"%s": preview only - nothing written. Untick "Preview only" to apply.' % dev.name)
+                    return
+                done = baseconfig.apply(lambda: self._client(dev), changes, self._backup_dir(), str(dev.id))
+            self.logger.info('"%s": imported (%s)%s' % (dev.name, ", ".join(done), "; restarting" if restart else ""))
+            if restart:
+                with self._client(dev) as client:
+                    client.reboot()
+                self._mark_restarting(dev)
+        except Exception as err:
+            self.logger.error('"%s": import failed: %s' % (dev.name, err))
+
     # ------------------------------------------------------------------ diagnostic report
     def diagnostic_device_list(self, filter="", values_dict=None, type_id="", target_id=0):
         return [(str(d.id), d.name) for d in sorted(indigo.devices.iter("self"), key=lambda d: d.name.lower())]

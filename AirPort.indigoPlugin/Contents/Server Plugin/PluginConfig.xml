@@ -18,6 +18,10 @@
         <Label>Used for base stations the plugin finds or creates (the admin password is filled in for new devices), and by Set Up New Base Station when its password fields are left blank and its region / time zone are left as "(leave as it is)". Stored unencrypted in Indigo's preferences, like device passwords.</Label>
     </Field>
     <Field id="sepDefaults" type="separator"/>
+    <Field id="backupFolder" type="textfield" defaultValue="~/Documents/AirPort Backups">
+        <Label>Configuration backup folder:</Label>
+    </Field>
+    <Field id="sepBackup" type="separator"/>
     <Field id="defaultPollInterval" type="textfield" defaultValue="300">
         <Label>Default poll interval (seconds):</Label>
     </Field>

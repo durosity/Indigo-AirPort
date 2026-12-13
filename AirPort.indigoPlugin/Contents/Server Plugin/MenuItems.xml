@@ -116,6 +116,46 @@
             </Field>
         </ConfigUI>
     </MenuItem>
+    <MenuItem id="exportConfig">
+        <Name>Export Configuration...</Name>
+        <CallbackMethod>menu_export_config</CallbackMethod>
+        <ButtonTitle>Export</ButtonTitle>
+        <ConfigUI>
+            <Field id="deviceId" type="menu">
+                <Label>Base station:</Label>
+                <List class="self" method="acp_device_list" filter="withAll" dynamicReload="true"/>
+            </Field>
+            <Field id="folder" type="textfield" defaultValue="">
+                <Label>Save in folder:</Label>
+            </Field>
+            <Field id="exportNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>Blank = the backup folder from the plugin's configuration (or ~/Documents/AirPort Backups). Saves an AirPort Utility style .baseconfig file per base station, named with the date and time. Passwords are not included. 802.11n/ac models only.</Label>
+            </Field>
+        </ConfigUI>
+    </MenuItem>
+    <MenuItem id="importConfig">
+        <Name>Import Configuration...</Name>
+        <CallbackMethod>menu_import_config</CallbackMethod>
+        <ButtonTitle>Import</ButtonTitle>
+        <ConfigUI>
+            <Field id="deviceId" type="menu">
+                <Label>Base station:</Label>
+                <List class="self" method="acp_device_list" dynamicReload="true"/>
+            </Field>
+            <Field id="file" type="textfield" defaultValue="">
+                <Label>Configuration file:</Label>
+            </Field>
+            <Field id="previewOnly" type="checkbox" defaultValue="true">
+                <Label>Preview only:</Label>
+            </Field>
+            <Field id="restart" type="checkbox" defaultValue="true">
+                <Label>Restart to apply:</Label>
+            </Field>
+            <Field id="importNote" type="label" fontSize="small" alignWithControl="true">
+                <Label>The full path of a .baseconfig file exported by this plugin, AirPort Web or AirPort Utility (drag the file into this box to fill it in). With "Preview only" ticked, every setting that would change is listed in the Event Log and nothing is written; untick it to apply them. Passwords in AirPort Utility's files are encrypted and aren't used: the base station keeps its current ones.</Label>
+            </Field>
+        </ConfigUI>
+    </MenuItem>
     <MenuItem id="diagnosticReport">
         <Name>Create Diagnostic Report...</Name>
         <CallbackMethod>menu_diagnostic_report</CallbackMethod>

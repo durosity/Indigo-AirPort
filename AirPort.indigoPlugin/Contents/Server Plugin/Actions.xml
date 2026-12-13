@@ -1135,4 +1135,20 @@
         <Name>Refresh Now</Name>
         <CallbackMethod>action_refresh</CallbackMethod>
     </Action>
+    <Action id="exportConfig">
+        <Name>Export Configuration (backup)</Name>
+        <CallbackMethod>action_export_config</CallbackMethod>
+        <ConfigUI>
+            <Field id="deviceId" type="menu">
+                <Label>Base station:</Label>
+                <List class="self" method="acp_device_list" filter="withAll" dynamicReload="true"/>
+            </Field>
+            <Field id="folder" type="textfield" defaultValue="">
+                <Label>Save in folder:</Label>
+            </Field>
+            <Field id="note" type="label" fontSize="small" alignWithControl="true">
+                <Label>Use in a Schedule for regular backups. Blank folder = the plugin's backup folder. No passwords are included.</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
 </Actions>
