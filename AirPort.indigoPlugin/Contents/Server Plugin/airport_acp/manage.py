@@ -269,6 +269,12 @@ def _acp_apply(host, pw, ch, state_dir, log):
         with ACPClient(host, pw, auth=AUTH_AUTO) as c:
             current = c.get_raw(["usrd"], include_secret=True).get("usrd")
         put("usrd", disks.set_accounts(current if isinstance(current, bytes) else b"", ch["diskAccounts"]), "disk accounts")
+    if ch.get("diskShareWan") in ("on", "off"):
+        # aWan: "Share disks over Ethernet WAN port" (AirPort Utility 5.6, router mode only). The unit
+        # won't let it be read, so this is written unchecked: NOT YET VERIFIED.
+        with ACPClient(host, pw, auth=AUTH_AUTO) as c:
+            c.set_raw({"aWan": b"\x01" if ch["diskShareWan"] == "on" else b"\x00"})
+        done.append("share disks over the WAN port (unverified: it can't be read back)")
     if "diskGuestAccess" in ch:
         with ACPClient(host, pw, auth=AUTH_AUTO) as c:
             flags = int.from_bytes(c.get_raw(["usbF"])["usbF"], "big")
