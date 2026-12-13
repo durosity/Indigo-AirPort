@@ -86,6 +86,12 @@ def _acp_describe(host, pw):
     if "auRR" in raw:
         caps.append("airplay")
         f["airplayName"] = _txt(raw.get("auNN"))
+        try:      # whether an AirPlay password is set (the password itself never leaves the server)
+            with ACPClient(host, pw, auth=AUTH_AUTO) as c:
+                np_ = c.get_raw(["auNP"], include_secret=True).get("auNP")
+            f["airplayPasswordSet"] = isinstance(np_, (bytes, bytearray)) and bool(bytes(np_).strip(b"\0"))
+        except Exception:
+            pass
         f["airplayEnabled"] = bool(_num(raw.get("auRR")))
     radios = []
     for i, r in enumerate(w.get("radios", [])):
