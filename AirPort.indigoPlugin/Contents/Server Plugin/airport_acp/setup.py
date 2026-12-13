@@ -58,6 +58,7 @@ def reachable(addresses, timeout=3):
 
 def run(host, options, state_dir, log):
     """options: name, network, wifi_password, admin_password, mode ('bridge' or 'dhcpnat'),
+    wifiMode ('create', 'join' or 'extend'; for join/extend, network/wifi_password are the other network's),
     region (syRe code or None), zone (tz name or None). Returns True when the new password works."""
     def write(code, value, label, optional=()):
         with ACPClient(host, DEFAULT_PASSWORD, auth=AUTH_AUTO) as c:
@@ -72,18 +73,34 @@ def run(host, options, state_dir, log):
         write("syRe", int(options["region"]).to_bytes(4, "big"), "Wi-Fi region")
     if options.get("zone"):
         write("timz", tzmod.build(options["zone"]), "time zone", optional=("timz",))
-    changes = [(("radios", 0, "raNm"), options["network"])] if options.get("network") else []
-    if options.get("wifi_password"):
-        changes += [(("radios", 0, "raWM"), 5), (("radios", 0, "raCr"), options["wifi_password"])]
+    mode = options.get("wifiMode", "create")
     with ACPClient(host, DEFAULT_PASSWORD, auth=AUTH_AUTO) as c:
         radios = wifi.radio_count(c) or 1
-    full = []
-    for i in range(radios):
-        full += [((p[0], i, p[2]), v) for p, v in changes]
+    if mode in ("join", "extend"):
+        # verified on the A1264 (7.8.1): raSt 1 with the other network's name, security and password;
+        # join = pSTA true / dWDS false, extend = pSTA false / dWDS true. Radio mode and channel follow
+        # the main network by themselves. Only the first radio changes.
+        if not options.get("network"):
+            raise ValueError("enter the name of the network to %s" % mode)
+        full = [(("radios", 0, "raSt"), 1), (("radios", 0, "raNm"), options["network"]),
+                (("radios", 0, "pSTA"), mode == "join"), (("radios", 0, "dWDS"), mode == "extend")]
+        if options.get("wifi_password"):
+            full += [(("radios", 0, "raWM"), int(options.get("joinSecurity", 5))),
+                     (("radios", 0, "raCr"), options["wifi_password"])]
+        else:
+            full.append((("radios", 0, "raWM"), 0))
+    else:
+        changes = [(("radios", 0, "raNm"), options["network"])] if options.get("network") else []
+        if options.get("wifi_password"):
+            changes += [(("radios", 0, "raWM"), 5), (("radios", 0, "raCr"), options["wifi_password"])]
+        full = []
+        for i in range(radios):
+            full += [((p[0], i, p[2]), v) for p, v in changes]
     if full:
         with ACPClient(host, DEFAULT_PASSWORD, auth=AUTH_AUTO) as c:
             wifi.change_wifi(c, full, state_dir, "setup", "wifi", reboot=False)
-        log("Wi-Fi network: done")
+        log({"join": "joins %s" % options.get("network"), "extend": "extends %s" % options.get("network")}.get(
+            mode, "Wi-Fi network") + ": done")
     else:
         log("Wi-Fi network: left as the base station has it")
     time.sleep(1)
@@ -100,6 +117,13 @@ def run(host, options, state_dir, log):
     with ACPClient(host, options["admin_password"], auth=AUTH_AUTO) as c:
         c.get_raw(["syNm"])
         log("new admin password: works")
+        if mode in ("join", "extend"):
+            # never restart into join/extend while it's cabled to the same network: that makes a
+            # layer-2 loop (a broadcast storm took a whole network down in testing). The person
+            # unplugs the Ethernet cable and power-cycles it; the stored settings apply at boot.
+            log("ready - now UNPLUG ITS ETHERNET CABLE, then unplug its power and plug it back in. "
+                "It will come back over Wi-Fi (do not reconnect the cable while it %ss a network)" % mode)
+            return True
         c.reboot()
     log("restarting")
     return True

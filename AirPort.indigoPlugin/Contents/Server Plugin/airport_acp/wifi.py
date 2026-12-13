@@ -265,7 +265,7 @@ def _set_path(obj, path, value):
 # key derived from the password and network name: PBKDF2-HMAC-SHA1(password, SSID,
 # 4096, 32). Verified against TimeCapsule6,113 main and guest networks.
 WPA_MODES = (3, 4, 5)
-CREATABLE = {"raCr", "raWE", "raSk", "raKT", "raEA", "rTSN", "raI1", "raI2", "raSe", "raS2"}   # keys AirPort Utility adds (guest network, RADIUS)
+CREATABLE = {"raCr", "raWE", "raSk", "raKT", "raEA", "rTSN", "raI1", "raI2", "raSe", "raS2", "pSTA", "dWDS"}   # keys AirPort Utility adds (guest network, RADIUS)
 
 
 def wpa_psk(password, ssid):

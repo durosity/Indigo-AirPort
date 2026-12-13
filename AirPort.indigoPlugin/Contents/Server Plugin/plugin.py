@@ -899,6 +899,12 @@ class Plugin(indigo.PluginBase):
             errors["wepKey"] = "10 hexadecimal digits (0-9, A-F), or blank."
         if not (values_dict.get("baseName") or "").strip():
             errors["baseName"] = "Enter a base station name."
+        wifi_mode = values_dict.get("wifiMode", "create")
+        if wifi_mode in ("join", "extend"):
+            if not (values_dict.get("network") or "").strip():
+                errors["network"] = "Enter the name of the network to %s." % wifi_mode
+            if not values_dict.get("loopUnderstood"):
+                errors["loopUnderstood"] = "Tick this to confirm you'll unplug its Ethernet cable before it restarts."
         wifi_pw = values_dict.get("wifiPassword") or self.pluginPrefs.get("defaultWifiPassword", "") or ""
         if wifi_pw and not 8 <= len(wifi_pw) <= 63:
             errors["wifiPassword"] = "8 to 63 characters, or blank for an open network."
@@ -916,7 +922,8 @@ class Plugin(indigo.PluginBase):
                    "wifi_password": wifi_pw, "admin_password": admin, "mode": values_dict.get("mode", "bridge"),
                    "region": self._choice_or_default(values_dict.get("region"), "defaultRegion", int),
                    "zone": self._choice_or_default(values_dict.get("zone"), "defaultTimeZone", str),
-                   "create": bool(values_dict.get("createDevice", True)), "wep_key": wep}
+                   "create": bool(values_dict.get("createDevice", True)), "wep_key": wep,
+                   "wifiMode": values_dict.get("wifiMode", "create"), "joinSecurity": values_dict.get("joinSecurity", "5")}
         entry = dict(getattr(self, "_setup_found", self.bonjour)[name]) if name != "address" else {"addresses": [address], "txt": {}}
         threading.Thread(target=self._setup_new, args=(name, entry, options), daemon=True).start()
         for field in ("wifiPassword", "adminPassword", "adminPassword2"):
@@ -980,7 +987,8 @@ class Plugin(indigo.PluginBase):
                 log("finished, but couldn't create the device (%s); use Scan Network" % err)
             return
         mac = _norm_mac(entry.get("txt", {}).get("waMA", ""))
-        deadline = time.time() + 240
+        # join / extend: allow time for the cable to be unplugged and the power cycled
+        deadline = time.time() + (600 if options.get("wifiMode") in ("join", "extend") else 240)
         while time.time() < deadline:
             time.sleep(10)
             for oname, other in list(self.bonjour.items()):

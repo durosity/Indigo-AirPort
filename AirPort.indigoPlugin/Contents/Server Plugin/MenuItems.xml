@@ -53,6 +53,20 @@
                     <Option value="dhcpnat">DHCP and NAT</Option>
                 </List>
             </Field>
+            <Field id="wifiMode" type="menu" defaultValue="create">
+                <Label>Network mode:</Label>
+                <List>
+                    <Option value="create">Create a wireless network</Option>
+                    <Option value="join">Join a wireless network</Option>
+                    <Option value="extend">Extend a wireless network</Option>
+                </List>
+            </Field>
+            <Field id="joinNote" type="label" fontSize="small" alignWithControl="true" visibleBindingId="wifiMode" visibleBindingValue="join">
+                <Label>Join: it connects to your existing network as a client (e.g. as an AirPlay speaker). Enter that network's name and password below.</Label>
+            </Field>
+            <Field id="extendNote" type="label" fontSize="small" alignWithControl="true" visibleBindingId="wifiMode" visibleBindingValue="extend">
+                <Label>Extend: it repeats an existing AirPort network further. Enter that network's name and password below. The main base station must allow extending (current AirPort Utility turns this on for you).</Label>
+            </Field>
             <Field id="network" type="textfield" defaultValue="">
                 <Label>Wi-Fi network name (blank = keep):</Label>
             </Field>
@@ -61,6 +75,21 @@
             </Field>
             <Field id="wepKey" type="textfield" secure="true" defaultValue="">
                 <Label>WEP key (Snow, Graphite):</Label>
+            </Field>
+            <Field id="joinSecurity" type="menu" defaultValue="5">
+                <Label>That network's security:</Label>
+                <List>
+                    <Option value="5">WPA2 Personal</Option>
+                    <Option value="4">WPA/WPA2 Personal</Option>
+                    <Option value="3">WPA Personal</Option>
+                    <Option value="0">None</Option>
+                </List>
+            </Field>
+            <Field id="loopUnderstood" type="checkbox" defaultValue="false">
+                <Label>I'll unplug its Ethernet first:</Label>
+            </Field>
+            <Field id="loopNote" type="label" fontSize="small" alignWithControl="true" fontColor="red">
+                <Label>Join / Extend only: a base station that joins or extends a network must NOT also be cabled to that network, or it makes a loop that can bring the whole network down. Setup needs the cable, so it won't restart the base station: when it says it's ready, unplug the Ethernet cable, then power-cycle it.</Label>
             </Field>
             <Field id="region" type="menu" defaultValue="keep">
                 <Label>Wi-Fi region (or the default):</Label>
