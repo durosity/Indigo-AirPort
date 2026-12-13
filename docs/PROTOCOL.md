@@ -187,6 +187,26 @@ forced on and greyed out; the utility then insists on a manual Internet address 
 Deleted port mappings stay in the tables; only the count changes. Turning NAT on, the utility reset the
 DHCP range end to .200.
 
+### Graphite modem and PPPoE (partly decoded, AirPort Admin Utility, firmware 3.84)
+
+AirPort Admin Utility only keeps the settings of the connection type that's selected when saving,
+so these were captured by saving in modem (then PPPoE) mode and switching back to Ethernet, which
+keeps them. Modem and PPPoE need NAT ("Distribute IP addresses", share a single address); the
+Ethernet side then answered only at **192.42.249.12** (not 10.0.1.1), which is how it was reached to
+switch it back.
+
+| Offset | Meaning |
+|---|---|
+| 0x3EAA | account name, shared by modem and PPPoE: length byte + text |
+| 0x3EB4 | password, shared by modem and PPPoE: length byte + text, **in plain text** |
+| 0x3EC2 | PPPoE service name: length byte + text |
+| 0x022A-0x026B (every 16 bytes, 2 bytes each) | main and alternate phone numbers as packed digits ending in nibble `e` (01234567890 = `01 23 45 67 89 0e`) |
+| 0x018A-0x021B (every 16 bytes, 2 bytes each) | the modem's Hayes setup string (`&F`, `X3` = don't wait for dial tone, `S0=0`, ...) |
+| 0x017A | modem idle disconnect (changed with 1 -> 10 minutes; encoding not yet certain) |
+| 0x43B1, 0x43B3 | changed with the modem settings (probably country and dialling mode) |
+| 0x0346 | PPPoE disconnect-if-idle in 10-second units (0x1e = 5 minutes) |
+| 0x0336, 0x0347, 0x0356 | changed with the PPPoE settings ("always stay connected" off); not yet separated |
+
 ### AirPort Utility configuration files (.baseconfig)
 
 File > Export Configuration File writes an XML property list. Its keys are the base station's own
