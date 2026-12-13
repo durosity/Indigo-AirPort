@@ -163,6 +163,30 @@ With the Internet tab set back to "Off (Bridge Mode)" before clicking Update, th
 network to be extended" changed nothing either (`dWDS` was already false), so 5.6's view of those
 can't be trusted on 7.8.1. Check the Internet tab before clicking Update.
 
+### Graphite router mode and port mapping (verified with AirPort Admin Utility, firmware 3.84)
+
+Offsets in the 17,408-byte configuration block:
+
+| Offset | Meaning |
+|---|---|
+| 0x0448 bit 0x01 | AirPort to Ethernet bridging |
+| 0x0449 bit 0x80 | Distribute IP addresses (DHCP server on the AirPort side) |
+| 0x0449 bits 0x04 + 0x02 | Share a single IP address (NAT); clear with 0x80 set = "share a range of IP addresses (DHCP only)" |
+| 0x0117 bit 0x20 | Internet side: configure using DHCP (clear = manually) |
+| 0x0117 bit 0x80 | Ethernet clients bridged; clear = "Ethernet client computers also share a single IP address (using NAT)" |
+| 0x0CF4-0x0CF5 / 0x0CF8-0x0CF9 | DHCP range start / end: the last two octets (e.g. 01 02 = x.x.1.2) |
+| 0x0D2C | probably the third octet of the base station's own address on its network (01 -> 09 with a 10.0.9.x range) |
+| 0x0D62 | number of port mappings (up to 20) |
+| 0x0D72, 0x0D9A | public address, high and low 16 bits (one 2-byte entry per mapping, 20 entries per table) |
+| 0x0DC2 | public port |
+| 0x0DEA, 0x0E12 | private address, high and low 16 bits |
+| 0x0E3A | private port |
+
+The bridge setup reads 0x0448/0x0449 = 01 00. NAT with DHCP: 00 86. DHCP range only: 01 80 (bridging is
+forced on and greyed out; the utility then insists on a manual Internet address and removes port mappings).
+Deleted port mappings stay in the tables; only the count changes. Turning NAT on, the utility reset the
+DHCP range end to .200.
+
 ### AirPort Utility configuration files (.baseconfig)
 
 File > Export Configuration File writes an XML property list. Its keys are the base station's own
