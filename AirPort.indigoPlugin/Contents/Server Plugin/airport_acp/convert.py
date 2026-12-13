@@ -35,13 +35,14 @@ def _ip(v):
 def read_file(data):
     """(family, model) from a configuration file's bytes; family is "acp", "v1" or "snmp"."""
     if data[:2] == b"\xe9\xb5":
-        return "snmp", _from_graphite(data)
-    cfg = plistlib.loads(data)
-    if not isinstance(cfg, dict) or "syNm" not in cfg:
-        raise ValueError("not an AirPort configuration file")
-    if isinstance(cfg.get("WiFi"), dict):
-        return "acp", _from_acp(cfg)
-    return "v1", _from_v1(cfg)
+        fam, model = "snmp", _from_graphite(data)
+    else:
+        cfg = plistlib.loads(data)
+        if not isinstance(cfg, dict) or "syNm" not in cfg:
+            raise ValueError("not an AirPort configuration file")
+        fam, model = ("acp", _from_acp(cfg)) if isinstance(cfg.get("WiFi"), dict) else ("v1", _from_v1(cfg))
+    model["family"] = fam
+    return fam, model
 
 
 def _router_mode(nat, dhcp):
@@ -249,3 +250,156 @@ def describe_changes(ch):
         else:
             out.append("%s: %s" % (k, v))
     return out
+
+
+
+# ------------------------------------------------------------------ writing files in any format
+FORMATS = {"acp": "AirPort Utility (802.11n/ac)", "v1": "AirPort Admin Utility (Snow, 802.11g)",
+           "snmp": "AirPort Admin Utility (Graphite)"}
+# AirPort Admin Utility's fixed header for Snow / 802.11g files (from a real export)
+V1_HEADER = bytes.fromhex("4150504c452d434f4e4649470000000000000001000000010000000000000000")
+
+
+def _ip_in(text):
+    try:
+        return str(ipaddress.IPv4Address(str(text)))
+    except (ValueError, ipaddress.AddressValueError):
+        return "0.0.0.0"
+
+
+def write_file(model, fmt):
+    """(file bytes, [notes]) of the model in one of FORMATS. Passwords are only written where the
+    model has them in plain text and the format can hold them."""
+    if fmt not in FORMATS:
+        raise ValueError("unknown format %s" % fmt)
+    return {"acp": _write_acp, "v1": _write_v1, "snmp": _write_graphite}[fmt](model)
+
+
+def _common_notes(model, fmt):
+    notes = ["not included: %s" % x for x in model.get("extras", [])]
+    sec = str((model.get("wifi") or {}).get("security", "0"))
+    if fmt in ("v1", "snmp") and sec not in ("0", "1"):
+        notes.append("%s isn't available in this format (WEP only): written as an open network" % SECURITY_NAMES.get(sec, "WPA Enterprise"))
+    if fmt == "acp" and sec == "1":
+        notes.append("WEP isn't available on 802.11n/ac units: written as an open network")
+    return notes
+
+
+def _write_acp(model):
+    notes = _common_notes(model, "acp")
+    w = model.get("wifi") or {}
+    sec = str(w.get("security", "0"))
+    radio = {"raNm": w.get("network", "AirPort Network"), "raCl": bool(w.get("hidden")), "raCh": int(w.get("channel") or 0),
+             "raCA": not w.get("channel"), "raSt": 0 if w.get("enabled", True) else 3,
+             "raWM": int(sec) if sec in ("0", "3", "4", "5") else 0}
+    if radio["raWM"] and w.get("password"):
+        radio["raCr"] = w["password"]
+    elif radio["raWM"]:
+        notes.append("the Wi-Fi password isn't known: the file has the security setting without it")
+    r = model.get("router") or {}
+    mode = r.get("mode", "bridge")
+    if mode == "dhcponly":
+        notes.append("'DHCP only' doesn't exist on 802.11n/ac units: written as bridge mode"); mode = "bridge"
+    cfg = {"syNm": model.get("name", ""), "syCt": model.get("contact", ""), "syLo": model.get("location", ""),
+           "WiFi": {"radios": [radio]}, "raNA": mode == "dhcpnat", "raDS": mode == "dhcpnat", "raWB": mode == "bridge",
+           "dhBg": _ip_in(r.get("dhcpStart") or "10.0.1.2"), "dhEn": _ip_in(r.get("dhcpEnd") or "10.0.1.200"),
+           "dhLe": int(r.get("leaseSeconds") or 86400)}
+    entries = []
+    for p in model.get("portMappings") or []:
+        proto = p.get("protocol", "tcp")
+        entries.append({"entryEnabled": True, "description": p.get("description") or "port %s" % p["publicPort"],
+                        "hosts": [p["host"]], "tcpPublicPorts": p["publicPort"] if proto == "tcp" else "",
+                        "tcpPrivatePorts": p["privatePort"] if proto == "tcp" else "",
+                        "udpPublicPorts": p["publicPort"] if proto == "udp" else "", "udpPrivatePorts": p["privatePort"] if proto == "udp" else "",
+                        "serviceType": "", "serviceName": "", "advertiseService": False})
+    cfg["fire"] = {"firewallEnabled": False, "entries": entries}
+    cfg["DRes"] = {"dhcpReservations": [{"description": x.get("description", ""), "ipv4Address": x["ip"], "macAddress": x["mac"], "type": 2}
+                                        for x in model.get("reservations") or []]}
+    inet = model.get("internet") or {}
+    from . import router
+    kind = inet.get("type", "dhcp")
+    cfg["waCV"] = {"static": router.WAN_STATIC, "pppoe": router.WAN_PPPOE}.get(kind, router.WAN_DHCP)
+    if kind == "static":
+        cfg.update({"waIP": _ip_in(inet.get("ip")), "waSM": _ip_in(inet.get("mask")), "waRA": _ip_in(inet.get("router")),
+                    "waD1": _ip_in(inet.get("dns"))})
+    elif kind == "pppoe":
+        cfg["peUN"] = inet.get("account", "")
+        notes.append("the PPPoE password isn't known: the file has the account name only")
+    elif kind not in ("dhcp",):
+        cfg["waCV"] = router.WAN_DHCP
+        notes.append("a %s connection can't be written for an 802.11n/ac unit: written as DHCP" % kind)
+    if (model.get("macAccess") or {}).get("entries"):
+        notes.append("the MAC access list isn't written (802.11n/ac units use timed access instead)")
+    cfg["airportlibExport"] = {"convertedFrom": model.get("family", ""), "passwordsIncluded": bool(radio.get("raCr"))}
+    return plistlib.dumps(cfg, fmt=plistlib.FMT_XML, sort_keys=True), notes
+
+
+def _write_v1(model):
+    from .v1 import acl_table
+    notes = _common_notes(model, "v1")
+    w = model.get("wifi") or {}
+    sec = str(w.get("security", "0"))
+    r = model.get("router") or {}
+    mode = r.get("mode", "bridge")
+    cfg = {"APPLE-CONFIG": V1_HEADER, "cver": 33816576, "syNm": model.get("name", ""), "syCt": model.get("contact", ""),
+           "syLo": model.get("location", ""), "raNm": w.get("network", "AirPort Network"), "raCl": bool(w.get("hidden")),
+           "raCh": int(w.get("channel") or 1), "raCA": not w.get("channel"), "raWM": 1 if sec == "1" and w.get("wepKey") else 0,
+           "raNA": mode == "dhcpnat", "raDS": mode != "bridge", "raWB": mode != "dhcpnat",
+           "dhBg": _ip_in(r.get("dhcpStart") or "10.0.1.2"), "dhEn": _ip_in(r.get("dhcpEnd") or "10.0.1.200"),
+           "dhLe": int(r.get("leaseSeconds") or 14400), "laIP": "10.0.1.1", "laSM": "255.255.255.0", "pmTa": bytes(16)}
+    if cfg["raWM"]:
+        cfg["raWE"] = bytes.fromhex(w["wepKey"])
+    elif sec == "1":
+        notes.append("WEP is on but its key isn't known: written as an open network")
+    if mode != "bridge":
+        notes.append("router mode for the Snow / 802.11g isn't verified yet: check it after importing")
+    inet = model.get("internet") or {}
+    kind = inet.get("type", "dhcp")
+    cfg["waCV"] = 0x400 if kind == "static" else 0x300
+    if kind == "static":
+        cfg.update({"waIP": _ip_in(inet.get("ip")), "waSM": _ip_in(inet.get("mask")), "waRA": _ip_in(inet.get("router")),
+                    "waD1": _ip_in(inet.get("dns"))})
+    elif kind != "dhcp":
+        notes.append("a %s connection isn't written: written as DHCP" % kind)
+    acl = model.get("macAccess") or {"enabled": False, "entries": []}
+    cfg["acEn"] = bool(acl.get("enabled"))
+    cfg["acTa"] = acl_table([(e["mac"], e.get("description", "")) for e in acl.get("entries", [])])
+    if model.get("portMappings"):
+        notes.append("%d port mapping(s) not written (the Snow's table isn't mapped yet)" % len(model["portMappings"]))
+    if model.get("reservations"):
+        notes.append("%d DHCP reservation(s) not written (not on this model)" % len(model["reservations"]))
+    return plistlib.dumps(cfg, fmt=plistlib.FMT_XML, sort_keys=True), notes
+
+
+def _write_graphite(model):
+    from airport_legacy.template import BLOCK
+    from airport_legacy.legacy import build_write_block, export_file, CONFIG_BLOCKS, BLOCK_SIZE
+    from .manage import graphite_changes
+    notes = _common_notes(model, "snmp")
+    ch, _ = to_changes(model, "snmp")
+    ch.pop("radios", None)
+    w = model.get("wifi") or {}
+    radio = {"index": 0, "network": w.get("network", "AirPort Network"), "hidden": bool(w.get("hidden"))}
+    if w.get("channel"):
+        radio["channel"] = int(w["channel"])
+    if str(w.get("security")) == "1" and w.get("wepKey"):
+        radio["wepKey"] = w["wepKey"]
+    else:
+        radio["security"] = "0"
+        if str(w.get("security")) == "1":
+            notes.append("WEP is on but its key isn't known: written as an open network")
+    ch["radios"] = [radio]
+    inet = model.get("internet") or {}
+    kind = inet.get("type", "dhcp")
+    ch["internet"] = "static" if kind == "static" else "dhcp"
+    if kind == "static":
+        ch.update({"staticIp": inet.get("ip"), "staticMask": inet.get("mask"), "staticRouter": inet.get("router"), "dns1": inet.get("dns")})
+    elif kind != "dhcp":
+        notes.append("a %s connection isn't written: written as Ethernet using DHCP" % kind)
+    if ch.get("routerMode") == "dhcponly" and ch["internet"] != "static":
+        notes.append("'DHCP only' needs a manual Internet address: written as DHCP and NAT"); ch["routerMode"] = "dhcpnat"
+    tmpl = BLOCK + bytes(CONFIG_BLOCKS * BLOCK_SIZE - len(BLOCK))
+    changes, wep, acl, pm = graphite_changes(tmpl, ch)
+    block = build_write_block(tmpl, "unused", changes, wep_keys=wep, acl=acl, port_maps=pm)
+    extra = [n for n in _ if "Internet connection" not in n and not n.startswith("not carried over") and "isn't available" not in n and n not in notes]
+    return export_file(block), notes + extra

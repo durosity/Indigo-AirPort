@@ -1065,7 +1065,7 @@ class Plugin(indigo.PluginBase):
         os.makedirs(folder, exist_ok=True)
         return folder
 
-    def _export_config(self, dev, folder, passwords=False):
+    def _export_config(self, dev, folder, passwords=False, fmt=""):
         from airport_acp import baseconfig
 
         def rr(codes):
@@ -1082,7 +1082,13 @@ class Plugin(indigo.PluginBase):
                 passwords = False          # the Graphite's format never holds its password
             else:
                 data = baseconfig.export(rr, read_secret=rs if passwords else None)
+        notes = []
+        if fmt and fmt != protocol_of(dev):
+            from airport_acp import convert
+            data, notes = convert.write_file(convert.read_file(data)[1], fmt)
         safe = re.sub(r"[^A-Za-z0-9_-]+", "-", dev.name).strip("-") or "airport"
+        if notes:
+            safe += "-as-" + fmt
         path = os.path.join(folder, "%s %s%s.baseconfig" % (safe, time.strftime("%Y-%m-%d %H%M"),
                                                            " with passwords" if passwords else ""))
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600 if passwords else 0o644)
@@ -1090,6 +1096,8 @@ class Plugin(indigo.PluginBase):
             fh.write(data)
         self.logger.info('"%s": configuration exported to %s (%s)' % (
             dev.name, path, "passwords included, not encrypted - keep it safe" if passwords else "no passwords included"))
+        for note in notes:
+            self.logger.warning("    %s" % note)
         return path
 
     def _export_targets(self, choice):
@@ -1100,7 +1108,7 @@ class Plugin(indigo.PluginBase):
         except (KeyError, ValueError, TypeError):
             return []
 
-    def _run_export(self, choice, folder, passwords=False):
+    def _run_export(self, choice, folder, passwords=False, fmt=""):
         try:
             folder = self._backup_folder(folder)
         except OSError as err:
@@ -1108,7 +1116,7 @@ class Plugin(indigo.PluginBase):
             return
         for dev in self._export_targets(choice):
             try:
-                self._export_config(dev, folder, passwords)
+                self._export_config(dev, folder, passwords, fmt)
             except Exception as err:
                 self.logger.error('"%s": configuration export failed: %s' % (dev.name, err))
 
@@ -1117,7 +1125,8 @@ class Plugin(indigo.PluginBase):
             errors = indigo.Dict(); errors["deviceId"] = "Choose a base station."
             return False, values_dict, errors
         threading.Thread(target=self._run_export, args=(values_dict.get("deviceId"), values_dict.get("folder"),
-                                                         bool(values_dict.get("includePasswords"))), daemon=True).start()
+                                                         bool(values_dict.get("includePasswords")), values_dict.get("format", "")),
+                         daemon=True).start()
         return True
 
     def action_export_config(self, plugin_action, dev=None):

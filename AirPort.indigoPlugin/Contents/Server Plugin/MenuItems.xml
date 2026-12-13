@@ -128,6 +128,15 @@
             <Field id="folder" type="textfield" defaultValue="">
                 <Label>Save in folder:</Label>
             </Field>
+            <Field id="format" type="menu" defaultValue="">
+                <Label>Format:</Label>
+                <List>
+                    <Option value="">Each base station's own format</Option>
+                    <Option value="acp">AirPort Utility (802.11n/ac)</Option>
+                    <Option value="v1">AirPort Admin Utility (Snow, 802.11g)</Option>
+                    <Option value="snmp">AirPort Admin Utility (Graphite)</Option>
+                </List>
+            </Field>
             <Field id="includePasswords" type="checkbox" defaultValue="false">
                 <Label>Include passwords (not encrypted):</Label>
             </Field>

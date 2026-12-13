@@ -512,6 +512,12 @@ _COMPARE_SKIP = {"storedChecksum"}
 def export_file(raw):
     """A configuration file in AirPort Admin Utility's format from a block read over SNMP."""
     buf = bytearray(raw[:FILE_SIZE])
+    for name in ("readWrite", "read", "trap", "remaining"):
+        off, size = COMMUNITY_FIELDS[name]
+        put_window(buf, off, 1, size, b"")
+    # the file's checksum covers the block with the communities blank (as in AirPort Admin Utility's files)
+    cs = checksum(buf, CHECKSUM_OFFSET)
+    buf[CHECKSUM_OFFSET], buf[CHECKSUM_OFFSET + 1] = cs & 0xFF, cs >> 8
     off, size = COMMUNITY_FIELDS["read"]
     put_window(buf, off, 1, size, b"public")
     return bytes(buf)
