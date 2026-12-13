@@ -1055,9 +1055,9 @@ class Plugin(indigo.PluginBase):
     # ------------------------------------------------------------------ configuration files (.baseconfig)
     def acp_device_list(self, filter="", values_dict=None, type_id="", target_id=0):
         devs = [(str(d.id), d.name) for d in sorted(indigo.devices.iter("self"), key=lambda d: d.name.lower())
-                if (protocol_of(d) in ("acp", "snmp") or filter == "import") and d.pluginProps.get("password")]
+                if d.pluginProps.get("password")]
         if filter == "withAll":
-            devs = [("all", "All 802.11n/ac base stations and Graphites")] + devs
+            devs = [("all", "All base stations")] + devs
         return devs
 
     def _backup_folder(self, folder):
@@ -1080,6 +1080,10 @@ class Plugin(indigo.PluginBase):
                 from airport_legacy.legacy import export_file
                 data = export_file(LegacyBaseStation(dev.pluginProps.get("address", ""), dev.pluginProps.get("password")).read_config())
                 passwords = False          # the Graphite's format never holds its password
+            elif protocol_of(dev) == "v1":
+                from airport_acp import v1config
+                c = ACPv1Client(dev.pluginProps.get("address", ""), dev.pluginProps.get("password"))
+                data = v1config.export(lambda codes: c.get_raw(codes, include_secret=passwords), passwords=passwords)
             else:
                 data = baseconfig.export(rr, read_secret=rs if passwords else None)
         notes = []
@@ -1102,7 +1106,7 @@ class Plugin(indigo.PluginBase):
 
     def _export_targets(self, choice):
         if choice == "all":
-            return [d for d in indigo.devices.iter("self") if protocol_of(d) in ("acp", "snmp") and d.pluginProps.get("password")]
+            return [d for d in indigo.devices.iter("self") if d.pluginProps.get("password")]
         try:
             return [indigo.devices[int(choice)]]
         except (KeyError, ValueError, TypeError):
@@ -1186,6 +1190,8 @@ class Plugin(indigo.PluginBase):
             return
         if protocol_of(dev) == "snmp":
             return self._run_graphite_import(dev, path, preview)
+        if protocol_of(dev) == "v1":
+            return self._run_v1_import(dev, path, preview, restart, passwords)
         try:
             with open(path, "rb") as fh:
                 cfg = baseconfig.load(fh.read())
@@ -1225,6 +1231,41 @@ class Plugin(indigo.PluginBase):
                 self._mark_restarting(dev)
         except Exception as err:
             self.logger.error('"%s": import failed: %s' % (dev.name, err))
+
+    def _run_v1_import(self, dev, path, preview, restart, passwords):
+        from airport_acp import v1config
+        try:
+            with open(path, "rb") as fh:
+                cfg = v1config.load(fh.read())
+        except (OSError, ValueError) as err:
+            self.logger.error('"%s": %s' % (dev.name, err))
+            return
+        with self.locks.setdefault(dev.id, threading.Lock()):
+            try:
+                c = ACPv1Client(dev.pluginProps.get("address", ""), dev.pluginProps.get("password"))
+                changes = v1config.plan(lambda codes: c.get_raw(codes, include_secret=passwords), cfg, passwords)
+            except (ACPError, OSError) as err:
+                self.logger.error('"%s": could not read the base station: %s' % (dev.name, err))
+                return
+            self.logger.info('"%s": configuration file "%s": %d setting%s differ' % (dev.name, cfg.get("syNm", ""), len(changes), "" if len(changes) == 1 else "s"))
+            for code, _, a, b in changes:
+                self.logger.info("    %s: %s -> %s" % (code, str(a)[:80], str(b)[:80]))
+            if preview or not changes:
+                if changes:
+                    self.logger.info('"%s": preview only - nothing written. Untick "Preview only" to apply.' % dev.name)
+                return
+            try:
+                done = v1config.apply(c, changes, self._backup_dir(), str(dev.id))
+            except (ACPError, OSError, ValueError) as err:
+                self.logger.error('"%s": import failed: %s' % (dev.name, err))
+                return
+        self.logger.info('"%s": imported (%s)%s' % (dev.name, ", ".join(done), "; restarting" if restart else ""))
+        if restart:
+            try:
+                ACPv1Client(dev.pluginProps.get("address", ""), dev.pluginProps.get("password")).set_raw({}, reboot=True)
+            except (ACPError, OSError, AttributeError):
+                pass
+            self._mark_restarting(dev)
 
     def _run_graphite_import(self, dev, path, preview):
         from airport_legacy.legacy import load_file, compare_file, file_write_block, write_config, LegacyError

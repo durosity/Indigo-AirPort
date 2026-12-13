@@ -141,7 +141,7 @@
                 <Label>Include passwords (not encrypted):</Label>
             </Field>
             <Field id="exportNote" type="label" fontSize="small" alignWithControl="true">
-                <Label>Blank = the backup folder from the plugin's configuration (or ~/Documents/AirPort Backups). Saves an AirPort Utility style .baseconfig file per base station, named with the date and time. Passwords are only included if ticked: then the Wi-Fi, disk, PPPoE, AirPlay and SNMP passwords are in the file in plain text (as AirPort Utility 5.6 does when told not to encrypt them), so keep it safe. The admin password is never included. 802.11n/ac models, and the Graphite (in AirPort Admin Utility's own format, which never holds passwords).</Label>
+                <Label>Blank = the backup folder from the plugin's configuration (or ~/Documents/AirPort Backups). Saves an AirPort Utility style .baseconfig file per base station, named with the date and time. Passwords are only included if ticked: then the Wi-Fi, disk, PPPoE, AirPlay and SNMP passwords are in the file in plain text (as AirPort Utility 5.6 does when told not to encrypt them), so keep it safe. The admin password is never included. Every model: 802.11n/ac units in AirPort Utility's format, the Snow and 802.11g units and the Graphite in AirPort Admin Utility's (the Graphite's never holds passwords).</Label>
             </Field>
         </ConfigUI>
     </MenuItem>
