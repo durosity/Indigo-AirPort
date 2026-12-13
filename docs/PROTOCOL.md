@@ -170,7 +170,14 @@ integers, booleans, and dictionaries/arrays for the structured settings (`WiFi`,
 encrypted (a fixed-key stream cipher: three files from different units share their first 261 bytes),
 and `APPLE-CONFIG` (32 bytes, different per file) looks like a signature over the file. `Prof`
 (AirPort Utility's saved profiles) is binary and contains the admin password in clear inside the
-base station's own copy, so exports must not include it. Comparing a unit's AirPort Utility file
+base station's own copy, so exports must not include it. AirPort Utility 5.6 can export **without**
+encrypting passwords: then there's no `secureProperties`, and the secrets appear as ordinary keys
+instead (radio `raCr`/`raWE`/`raSe`/`raS2`, and `usrd`, `fssp`, `pePW`, `auNP`, `snCS` and its
+`snR*`/`snW*` siblings, `syPR`, `moPW`, `pdPW`, `wbHP`, `wbRP`, `dMac`), which lists exactly what the
+encrypted section holds. The admin password (`syPW`) is in neither. 5.6's "encrypt" choice made no
+difference to an encrypted file's bytes, and 5.6 exports about 223 codes against the newer utility's
+154 (the extras are older settings: modem `mo*`, DNS proxy `dhD*`, the old MAC list `acEn`/`acTa`,
+the old port map `pmTa`). Comparing a unit's AirPort Utility file
 with the unit itself, value by value, gives no differences, which confirms the mapping.
 
 ### First-time setup of a factory-reset unit (verified, A1264 on 7.6.9)
