@@ -4,25 +4,33 @@ Indigo plugin for Apple AirPort base stations and Time Capsules.
 
 Apple stopped making AirPorts in 2018 and AirPort Utility hasn't moved since, but plenty of them are still running. This plugin talks to them directly over Apple's own admin protocol (ACP, TCP port 5009), so you can monitor them and switch their Wi-Fi on and off from Indigo, HomeKit or anything else that can control an Indigo device.
 
-The long-term aim is a replacement for AirPort Utility that covers every model Apple made. It currently monitors and controls the 802.11n/ac generation, and monitors the original Graphite and Snow base stations.
+The aim is a replacement for AirPort Utility that covers every model Apple made, from the original 1999 Graphite to the last 802.11ac Time Capsule. Monitoring, settings, first-time setup, backups and restoring now work across all of them.
+
+There's also **[AirPort Web](https://github.com/durosity/AirPortLib)**, a standalone web app (Docker) built on the same library, for anyone without Indigo.
 
 ## Features
 
-- Reads model, firmware, serial number, uptime, temperature and Apple's own status/problem list (the reasons the light goes amber)
-- Wi-Fi radio state, channel and network name per radio, plus the number of wireless clients
-- Network details: IP, MAC, router, NAT and DHCP status, time zone, NTP server
-- Wireless client details (MAC, signal, speed, Wi-Fi type), timed access entries, access control and Time Capsule file sharing state
+**Monitoring**
+- Model, firmware, serial number, uptime, temperature and Apple's own status/problem list (the reasons the light goes amber)
+- Wi-Fi state, channel and network per radio, wireless clients (MAC, signal, speed), traffic per interface over SNMP
+- Network details, time zone, NTP server, timed access, Time Capsule disks (usage, SMART status) and file sharing, AirPlay on the Express
 - Base station logs received live into Indigo, with a "Log Message Received" trigger
-- Traffic per interface (byte counters and kbit/s) read over SNMP, and a read-only mode for 802.11n/ac units with no admin password stored: name, firmware, uptime, wireless clients with signal and speed, and traffic, all via SNMP "public"
-- Model extras where the unit has them: sensors (temperatures, voltage, fan speed), Time Capsule disk usage and SMART status, AirPlay name on the Express
-- Wi-Fi on/off: the device is a relay, so it works as a switch in HomeKit and Indigo
-- Turn individual radios on or off (for example just the 5 GHz radio)
-- Restart action
-- Live Wi-Fi state from Bonjour without logging in, with changes picked up the moment a base station re-announces itself
-- Optional auto-creation of devices for base stations found on the network
-- Network scan that also finds the older units Bonjour can't see (Graphite and Snow)
-- Graphite and Snow devices: name, firmware, network name, channel, closed network, WEP, IP settings, NAT/DHCP/bridging, plus uptime and wireless clients on the Graphite
-- Shows "restarting" and "on (pending)" / "off (pending)" while changes take effect
+- A read-only mode for 802.11n/ac units with no admin password stored (via SNMP "public")
+- Live Wi-Fi state from Bonjour without logging in; network scan that also finds the Graphite and Snow
+
+**Settings** (every write is checked by reading it back; a backup is kept)
+- Wi-Fi on/off (the device is a relay, so it works as a switch in HomeKit), per radio
+- Network names, security (WPA2/WPA/WEP/Enterprise), passwords, channels, transmit power, radio mode, hidden network, guest network
+- Router mode, DHCP range, reservations, port mappings, NAT options, Internet connection (DHCP / static / PPPoE), setup over WAN
+- Region, time zone, automatic time, status light, SNMP, syslog, firmware update checks
+- Timed access (802.11n/ac), MAC access lists (802.11g and Graphite)
+- Time Capsule file sharing, disk accounts and guest access; AirPlay name, password and on/off
+- Settings only AirPort Utility 5.6 shows: SNMP on/off, WPA group key timeout, multicast rate, Windows workgroup/WINS
+- Graphite: router mode, DHCP, port mappings, Internet connection, WEP keys and its access list
+
+**Set Up New Base Station**: first-time setup of a factory-reset unit, without AirPort Utility: name, router mode, create / join / extend a network, Wi-Fi password, region, time zone and a new admin password, then the device is added to Indigo.
+
+**Configuration files**: export and import in Apple's own formats, including converting a file from one kind of base station to another (see below).
 
 ## Supported models
 
@@ -130,27 +138,23 @@ Extra states are added automatically for whatever the unit reports: `sensor_…`
 
 ## Settings in the device window
 
-Each device's settings window has a **Base station settings** section, filled in from the unit when it opens: base station name, Wi-Fi on/off, network name, a new Wi-Fi password, channels (0 = automatic) and, on an AirPort Express, the AirPlay speaker name. Anything you change is written to the base station when you save (verified, with a restart if ticked). Everything here is also available as actions.
+Each device's settings window has a **Base station settings** section, filled in from the unit when it opens: base station name, Wi-Fi on/off, network name, a new Wi-Fi password, channels (0 = automatic), region, time zone, router mode and, on an AirPort Express, the AirPlay speaker name. Anything you change is written to the base station when you save (verified, with a restart if ticked). Everything here is also available as actions.
 
 ## Actions
 
-- **Turn On / Turn Off / Toggle**: Wi-Fi on all radios
-- **Set Wi-Fi Radio On/Off**: one radio or all
-- **Set AirPlay Name**, **Set or Remove AirPlay Password**, **Turn AirPlay On/Off** (AirPort Express): verified writes with a backup of the previous value, optional restart
-- **Set Wi-Fi Channel** (per radio, 0 = automatic), **Set Transmit Power** (100/50/25/10%), **Set Wi-Fi Network Name**, **Set Wi-Fi Password** (networks already using WPA/WPA2), **Turn Guest Network On/Off** (once set up in AirPort Utility): edits to the Wi-Fi configuration with the same backup, read-back and restart steps as Wi-Fi on/off
-- **Set Wi-Fi Security** (None, WPA, WPA/WPA2 or WPA2 Personal, with password), **Set Radio Mode** (checked against the radio's band), **Set Wi-Fi Option** (wide channels, interference robustness, allow extending), **Set Guest Network Name**
-- **Set Guest Network Security**, **Add or Change Timed Access Entry** (every day between set hours, or unlimited), **Remove Timed Access Entry**
-- **Set Time Capsule File Sharing**: on/off, and secured with accounts, a disk password or the device password (Time Capsules only)
-- **Send System Log to Indigo**: with "Receive base station logs" on, log lines update the device and can fire a trigger
-- **Set Status Light** (always on / flash on activity)
-- **Change a Setting (Graphite)** and **Set WEP Key (Graphite)**: name, contact, location, network name, channel, hidden network, WEP, RTS/CTS, DNS, syslog and trap hosts, DHCP lease; each change rewrites the Graphite's configuration and is verified after its restart
-- **Set Base Station Name, Contact, Location or NTP Server**, **Hide or Show Wi-Fi Network**
-- **Turn LAN DHCP Server On/Off** and **Change a Setting** (Snow / early models: name, contact, location, network name, channel, hidden network)
-- **Back Up Configuration**: saves every readable setting (passwords included) to a file only your user account can read
-- **Write System Log to Event Log**: the most recent lines of the base station's own log
-- **Set Wi-Fi On/Off (experimental, early models)**: for ACP v1 units
-- **Restart Base Station**
-- **Refresh Now**
+**Wi-Fi**: Turn On / Off / Toggle; Set Wi-Fi Radio On/Off; Set Wi-Fi Channel; Set Transmit Power; Set Wi-Fi Network Name; Set Wi-Fi Password; Set Wi-Fi Security; Set WPA Enterprise (RADIUS); Set Radio Mode; Set Wi-Fi Option (wide channels, interference robustness, allow extending); Hide or Show Wi-Fi Network; Set Wi-Fi Region; Turn Guest Network On/Off; Set Guest Network Name; Set Guest Network Security.
+
+**Network**: Set Router Mode; Set DHCP Range; Add / Remove DHCP Reservation; Add / Remove Port Mapping; Set NAT Options; Set Internet Connection (DHCP / Static / PPPoE); Set Setup over WAN; Turn LAN DHCP Server On/Off.
+
+**Access**: Add or Change / Remove Timed Access Entry; MAC Address Access Control (802.11g models).
+
+**Disks and AirPlay**: Set Time Capsule File Sharing; Add or Change / Remove Disk Account; Set AirPlay Name; Set or Remove AirPlay Password; Turn AirPlay On/Off.
+
+**Base station**: Set Base Station Name, Contact, Location or NTP Server; Set Time Zone / Automatic Time; Set Status Light; Set SNMP Community; Set Firmware Update Checks; **Advanced Settings** (SNMP on/off, WPA group key timeout, multicast rate, Windows workgroup/WINS, disk guest access); Send System Log to Indigo; Write System Log to Event Log; Back Up Configuration; **Export Configuration (backup)** for scheduled backups; Restart Base Station; Refresh Now.
+
+**Snow and early models**: Change a Setting; Set Wi-Fi On/Off (early models).
+
+**Graphite**: Change a Setting; Set WEP Key; MAC Address Access Control; **Router Mode and DHCP**; **Port Mapping**; **Internet Connection**. Each change rewrites the Graphite's configuration and is verified after its restart.
 
 ## Triggers
 
@@ -166,10 +170,38 @@ Each can watch one base station or any of them:
 
 ## Menu items
 
-- **Log Discovered Base Stations**: everything seen over Bonjour, with model, firmware and Wi-Fi state
-- **Create Devices for Discovered Base Stations**: creates devices for any discovered unit that doesn't have one
-- **Scan Network for Base Stations...**: checks every address on one or more networks (pre-filled with the ones your devices are on) and finds units Bonjour misses, including the Graphite and Snow; optionally creates devices
+- **Log Discovered Base Stations** and **Create Devices for Discovered Base Stations**
+- **Scan Network for Base Stations...**: finds units Bonjour misses, including the Graphite and Snow
+- **Set Up New Base Station...**: see below
+- **Export Configuration...** and **Import Configuration...**: see below
+- **Create Diagnostic Report...**: see "Help test other models"
 - **Refresh All Base Stations**
+
+## Setting up a new (or reset) base station
+
+**Plugins → AirPort → Set Up New Base Station...** lists 802.11n/ac units still on factory settings (found over Bonjour; plug the unit into the same network as the Mac). Older models can be set up by address. Choose:
+
+- the **base station name** (defaults to Apple's own name for the model) and **router mode**
+- the **network mode**: create a network, **join** one (e.g. as an AirPlay speaker) or **extend** one, with the network's name and password
+- region, time zone and a new admin password (blanks use the defaults in the plugin's configuration)
+
+Each setting is written and checked, the unit is marked as configured (the `ctim` setting AirPort Utility writes, without which it flashes amber), then it restarts and the device is created.
+
+> **Join and extend: unplug the Ethernet cable.** A base station that joins or extends a network must never also be cabled to that network: AirPorts bridge every connection and take no part in spanning tree, so the cable plus the wireless link makes a loop that can take a whole network down (it happened during testing). Setup needs the cable, so for join/extend it doesn't restart the unit: unplug the cable, then power-cycle it, and it comes back over Wi-Fi.
+
+## Configuration files
+
+**Export Configuration...** saves each base station's settings (one, or all) as a `.baseconfig` file, named with the date and time, in a folder you choose (default `~/Documents/AirPort Backups`). The **Export Configuration (backup)** action does the same from a schedule.
+
+- **Formats**: each unit's own format by default (AirPort Utility's for 802.11n/ac, AirPort Admin Utility's for the Graphite: our Graphite files are byte-identical to the utility's), or converted to any other: AirPort Utility (802.11n/ac), AirPort Admin Utility (Snow, 802.11g) or (Graphite). Anything a format can't hold (a 5 GHz network on a Graphite, WPA2 on a WEP-only model, ...) is listed in the log.
+- **Passwords**: not included unless you tick "Include passwords". Then the Wi-Fi, disk, PPPoE, AirPlay and SNMP passwords are written in plain text (as AirPort Utility 5.6 does when told not to encrypt) and the file is readable only by you. The admin password is never included.
+
+**Import Configuration...** takes a file from this plugin, AirPort Web, AirPort Utility (5.6 or 6.x) or AirPort Admin Utility. With **Preview only** ticked (the default) every setting that would change is listed in the Event Log and nothing is written.
+
+- A file from **another kind of base station** is converted: the preview lists what will be written and what can't be carried over. The Internet connection is never converted (another unit's address could clash, and PPPoE or a modem would take it off the network).
+- **Passwords**: AirPort Utility encrypts the ones in its files, and those are never used: the base station keeps its own. Plain-text passwords (from an export with passwords, or AirPort Utility 5.6 without encryption) are restored only if you tick "Also restore passwords".
+
+> **AirPort Utility 5.6 on 7.8.1 firmware**: choosing "Create a wireless network" in 5.6 silently switches the unit to "Share a public IP address" (router mode) in the window before you save. Check the Internet tab before clicking Update.
 
 ### AirPort Base Station (Graphite) and AirPort Base Station (Snow)
 

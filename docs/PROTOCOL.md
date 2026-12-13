@@ -229,6 +229,48 @@ byte for byte except 0x76-0x7B: the read community ("public"), which the base st
 over SNMP but the file includes. The admin password (the read/write community at 0x96) is blank in the
 file, as in an SNMP read.
 
+### Snow and 802.11g configuration files (AirPort Admin Utility, verified on the Snow, 4.0.9)
+
+AirPort Admin Utility's export for the Snow is the same kind of XML property list as AirPort Utility's
+for 802.11n/ac units: about 90 named ACP v1 settings with plain values. It starts with an
+`APPLE-CONFIG` entry that is a fixed header, not a signature
+(`APPLE-CONFIG` then 00 00 00 00 00 00 00 01 00 00 00 01 and zeros), and `cver` 33816576. Unlike
+AirPort Utility's, passwords are not encrypted: the Wi-Fi key (`raWE`), modem, PPPoE and printer
+passwords and the base station's read password (`syPR`) are stored as plain values. Defaults seen in
+a factory-fresh export:
+
+| Setting | Code | Default |
+|---|---|---|
+| Connection type | `waCV` | 768 (0x300) = Ethernet using DHCP; 0x400 = manual |
+| DHCP range / lease | `dhBg`, `dhEn`, `dhLe` | 10.0.1.2 to 10.0.1.200, 14,400 seconds |
+| The base station's own address | `laIP`, `laSM` | 10.0.1.1 / 255.255.255.0 |
+| Modem idle disconnect | `moID` | 600 seconds |
+| Modem country, auto-dial, pulse, ignore dial tone | `moCC`, `moAD`, `moPD`, `moDT` | 22, on, off, off |
+| PPPoE always on, auto-connect, idle | `peAO`, `peAC`, `peID` | off, on, 0 |
+| Port mappings, MAC access list | `pmTa`, `acTa` | empty 16-byte tables (the access list has the 802.11g layout) |
+
+The Snow's router mode and port mapping table were captured but not decoded: in NAT mode the Snow
+stopped answering configuration requests from its WAN side altogether (it only accepts them from its
+private side), so later rounds need a computer on its LAN port or Wi-Fi.
+
+### Converting between families
+
+The three file formats share enough to convert between them, with clear losses:
+
+- Network name, hidden network, channel, base station name / contact / location, router mode
+  (bridge, DHCP and NAT), DHCP range and lease carry over everywhere. "DHCP only" (share a range)
+  exists only on the Graphite.
+- Security: WPA / WPA2 / Enterprise exist only on 802.11n/ac units (and WPA2 on the 802.11g units);
+  the Snow and Graphite do WEP only, which 802.11n/ac units don't offer.
+- Only one network converts: a separate 5 GHz network and the guest network have nowhere to go on the
+  single-radio models.
+- Port mappings: 802.11n/ac units map port ranges per TCP / UDP with descriptions; the Graphite maps
+  one port per entry (up to 20); the Snow's table isn't decoded yet.
+- Access control: timed access (802.11n/ac) and MAC lists (802.11g, Snow, Graphite) don't convert.
+- The Internet connection is deliberately never applied to another unit: a static address would clash
+  and PPPoE or a modem would take it off the network. Written into a file it converts as far as the
+  format allows.
+
 ### AirPort Utility configuration files (.baseconfig)
 
 File > Export Configuration File writes an XML property list. Its keys are the base station's own
