@@ -1055,7 +1055,7 @@ class Plugin(indigo.PluginBase):
     # ------------------------------------------------------------------ configuration files (.baseconfig)
     def acp_device_list(self, filter="", values_dict=None, type_id="", target_id=0):
         devs = [(str(d.id), d.name) for d in sorted(indigo.devices.iter("self"), key=lambda d: d.name.lower())
-                if protocol_of(d) in ("acp", "snmp") and d.pluginProps.get("password")]
+                if (protocol_of(d) in ("acp", "snmp") or filter == "import") and d.pluginProps.get("password")]
         if filter == "withAll":
             devs = [("all", "All 802.11n/ac base stations and Graphites")] + devs
         return devs
@@ -1142,8 +1142,39 @@ class Plugin(indigo.PluginBase):
         return True
 
     def _run_import(self, dev_id, path, preview, restart, passwords=False):
-        from airport_acp import baseconfig
+        from airport_acp import baseconfig, convert, manage
         dev = indigo.devices[dev_id]
+        try:
+            with open(path, "rb") as fh:
+                family, model = convert.read_file(fh.read())
+        except Exception:
+            family, model = None, None
+        if family and family != protocol_of(dev):
+            # a file from another kind of base station: convert it, listing what can't be carried over
+            ch, notes = convert.to_changes(model, protocol_of(dev))
+            kind = {"acp": "an 802.11n/ac base station", "v1": "a Snow or 802.11g base station", "snmp": "a Graphite"}[family]
+            self.logger.info('"%s": configuration file "%s" is from %s; converted, these would be written:' % (dev.name, model.get("name", ""), kind))
+            for line in convert.describe_changes(ch):
+                self.logger.info("    " + line)
+            for note in notes:
+                self.logger.warning("    " + note)
+            if preview:
+                self.logger.info('"%s": preview only - nothing written. Untick "Preview only" to apply.' % dev.name)
+                return
+            try:
+                with self.locks.setdefault(dev.id, threading.Lock()):
+                    done = manage.apply(protocol_of(dev), dev.pluginProps.get("address", ""), dev.pluginProps.get("password", ""),
+                                        ch, self._backup_dir())
+                self.logger.info('"%s": imported (%s)' % (dev.name, ", ".join(done) or "nothing to change"))
+                if restart and done and protocol_of(dev) == "acp":
+                    with self._client(dev) as client:
+                        client.reboot()
+                    self._mark_restarting(dev)
+                elif protocol_of(dev) == "snmp" and done:
+                    self._mark_restarting(dev)
+            except Exception as err:
+                self.logger.error('"%s": import failed: %s' % (dev.name, err))
+            return
         if protocol_of(dev) == "snmp":
             return self._run_graphite_import(dev, path, preview)
         try:

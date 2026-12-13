@@ -143,7 +143,7 @@
         <ConfigUI>
             <Field id="deviceId" type="menu">
                 <Label>Base station:</Label>
-                <List class="self" method="acp_device_list" dynamicReload="true"/>
+                <List class="self" method="acp_device_list" filter="import" dynamicReload="true"/>
             </Field>
             <Field id="file" type="textfield" defaultValue="">
                 <Label>Configuration file:</Label>
@@ -158,7 +158,7 @@
                 <Label>Restart to apply:</Label>
             </Field>
             <Field id="importNote" type="label" fontSize="small" alignWithControl="true">
-                <Label>The full path of a .baseconfig file exported by this plugin, AirPort Web or AirPort Utility (drag the file into this box to fill it in). With "Preview only" ticked, every setting that would change is listed in the Event Log and nothing is written; untick it to apply them. Passwords are only restored if ticked and the file has them unencrypted (exported here with passwords, or by AirPort Utility 5.6 without encryption); AirPort Utility's encrypted passwords are never used.</Label>
+                <Label>The full path of a .baseconfig file exported by this plugin, AirPort Web or AirPort Utility (drag the file into this box to fill it in). With "Preview only" ticked, every setting that would change is listed in the Event Log and nothing is written; untick it to apply them. Passwords are only restored if ticked and the file has them unencrypted (exported here with passwords, or by AirPort Utility 5.6 without encryption); AirPort Utility's encrypted passwords are never used. A file from a different kind of base station (e.g. a Graphite file onto an Express) is converted: the preview lists what will be written and what can't be carried over; the Internet connection is never converted.</Label>
             </Field>
         </ConfigUI>
     </MenuItem>
