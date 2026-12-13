@@ -142,7 +142,7 @@ Each device's settings window has a **Base station settings** section, filled in
 
 ## Actions
 
-**Wi-Fi**: Turn On / Off / Toggle; Set Wi-Fi Radio On/Off; Set Wi-Fi Channel; Set Transmit Power; Set Wi-Fi Network Name; Set Wi-Fi Password; Set Wi-Fi Security; Set WPA Enterprise (RADIUS); Set Radio Mode; Set Wi-Fi Option (wide channels, interference robustness, allow extending); Hide or Show Wi-Fi Network; Set Wi-Fi Region; Turn Guest Network On/Off; Set Guest Network Name; Set Guest Network Security.
+**Wi-Fi**: Turn On / Off / Toggle; Set Wi-Fi Radio On/Off; **Set Network Mode (Create / Join / Extend)** (never restarts for join / extend: unplug the cable, then power-cycle); Set Wi-Fi Channel; Set Transmit Power; Set Wi-Fi Network Name; Set Wi-Fi Password; Set Wi-Fi Security; Set WPA Enterprise (RADIUS); Set Radio Mode; Set Wi-Fi Option (wide channels, interference robustness, allow extending); Hide or Show Wi-Fi Network; Set Wi-Fi Region; Turn Guest Network On/Off; Set Guest Network Name; Set Guest Network Security.
 
 **Network**: Set Router Mode; Set DHCP Range; Add / Remove DHCP Reservation; Add / Remove Port Mapping; Set NAT Options; Set Internet Connection (DHCP / Static / PPPoE); Set Setup over WAN; Turn LAN DHCP Server On/Off.
 

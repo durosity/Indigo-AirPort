@@ -1,6 +1,6 @@
 # Release notes
 
-## v0.0.79
+## v0.0.81
 
 The first release since v0.0.44: everything below has been tested on real hardware (Graphite 3.84, Snow 4.0.9, AirPort Extreme 802.11g 5.7, AirPort Express 802.11g 6.3, AirPort Express 802.11n A1264 7.6.9 and 7.8.1, AirPort Express A1392 7.8.1, AirPort Extreme A1143 7.8.1, Time Capsule A1409 7.8.1) unless marked otherwise.
 
@@ -18,6 +18,8 @@ The first release since v0.0.44: everything below has been tested on real hardwa
 - Optional plain-text passwords in exports and restores (Wi-Fi, disk, PPPoE, AirPlay, SNMP; never the admin password).
 
 ### New settings
+- **Set Network Mode (Create / Join / Extend)** for set-up 802.11n/ac units, with the same UNPLUG ETHERNET safeguard (awaiting a live test)
+- Snow / 802.11g configuration files (export and import)
 - Router mode, DHCP range, DHCP reservations, port mappings, NAT options, setup over WAN
 - Internet connection: DHCP, static, PPPoE; WPA Enterprise (RADIUS)
 - Wi-Fi region, time zone and automatic time, SNMP community, firmware update checks

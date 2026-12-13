@@ -1287,4 +1287,40 @@
             </Field>
         </ConfigUI>
     </Action>
+    <Action id="networkMode" deviceFilter="self.airportExtreme,self.airportExpress,self.airportTimeCapsule">
+        <Name>Set Network Mode (Create / Join / Extend)</Name>
+        <CallbackMethod>action_network_mode</CallbackMethod>
+        <ConfigUI>
+            <Field id="mode" type="menu" defaultValue="create">
+                <Label>Network mode:</Label>
+                <List>
+                    <Option value="create">Create a wireless network</Option>
+                    <Option value="join">Join a wireless network</Option>
+                    <Option value="extend">Extend a wireless network</Option>
+                </List>
+            </Field>
+            <Field id="network" type="textfield" defaultValue="">
+                <Label>Network name:</Label>
+            </Field>
+            <Field id="security" type="menu" defaultValue="keep">
+                <Label>Security:</Label>
+                <List>
+                    <Option value="keep">Leave as it is</Option>
+                    <Option value="5">WPA2 Personal</Option>
+                    <Option value="4">WPA/WPA2 Personal</Option>
+                    <Option value="3">WPA Personal</Option>
+                    <Option value="0">None</Option>
+                </List>
+            </Field>
+            <Field id="password" type="textfield" secure="true" defaultValue="">
+                <Label>Password:</Label>
+            </Field>
+            <Field id="unplugUnderstood" type="checkbox" defaultValue="false">
+                <Label>UNPLUG ETHERNET:</Label>
+            </Field>
+            <Field id="note" type="label" fontSize="small" alignWithControl="true" fontColor="red">
+                <Label>Join / Extend: for these the name, security and password are the other network's (blank password = the default Wi-Fi password). A base station that joins or extends a network must NOT also be cabled to it, or it makes a loop that can bring the whole network down, so this never restarts it: tick to confirm, then unplug its Ethernet cable and power-cycle it. Create: restarts as usual.</Label>
+            </Field>
+        </ConfigUI>
+    </Action>
 </Actions>

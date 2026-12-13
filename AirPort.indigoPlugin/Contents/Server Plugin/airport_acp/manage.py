@@ -90,7 +90,8 @@ def _acp_describe(host, pw):
     radios = []
     for i, r in enumerate(w.get("radios", [])):
         vap = (r.get("vaps") or [{}])[0] if r.get("vaps") else {}
-        radios.append({"index": i, "enabled": r.get("raSt", 0) == 0, "network": r.get("raNm", ""),
+        radios.append({"index": i, "enabled": r.get("raSt", 0) in (0, 1), "network": r.get("raNm", ""),
+                       "networkMode": "create" if r.get("raSt", 0) != 1 else ("join" if r.get("pSTA") else "extend"),
                        "security": ("e%d" % r.get("raWM")) if r.get("raEA") and r.get("raWM") else str(r.get("raWM", 0)),
                        "channel": 0 if r.get("raCA") else r.get("raCh", 0), "hidden": bool(r.get("raCl")),
                        "power": r.get("raPo", 100), "band": "5 GHz" if r.get("raMd") in (4, 5, 8) else "2.4 GHz",
@@ -178,7 +179,23 @@ def _acp_apply(host, pw, ch, state_dir, log):
     wch = []
     for r in ch.get("radios", []):
         i = int(r["index"])
-        if "enabled" in r:
+        if r.get("networkMode") in ("create", "join", "extend") and i == 0:
+            mode = r["networkMode"]
+            # what the radio is doing now: only a real change of mode is written. "create" on a unit
+            # that already creates its network (Wi-Fi on or off) must not touch raSt, or Wi-Fi that's
+            # off would be switched on.
+            with ACPClient(host, pw, auth=AUTH_AUTO) as c:
+                now = cflbinary.parse(c.get_raw(["WiFi"])["WiFi"])["radios"][0]
+            current = "create" if now.get("raSt", 0) != 1 else ("join" if now.get("pSTA") else "extend")
+            if mode == current:
+                pass
+            elif mode == "create":
+                wch += [(("radios", 0, "raSt"), 0), (("radios", 0, "pSTA"), False), (("radios", 0, "dWDS"), True)]
+            else:
+                # verified: join = raSt 1, pSTA on, dWDS off; extend = raSt 1, pSTA off, dWDS on; the network
+                # name / security / password given are the other network's
+                wch += [(("radios", 0, "raSt"), 1), (("radios", 0, "pSTA"), mode == "join"), (("radios", 0, "dWDS"), mode == "extend")]
+        elif "enabled" in r:
             wch += [(("radios", i, "raSt"), 0 if r["enabled"] else 3), (("radios", i, "dWDS"), bool(r["enabled"]))]
         if r.get("network"):
             wch.append((("radios", i, "raNm"), r["network"]))

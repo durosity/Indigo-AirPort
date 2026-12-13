@@ -2624,6 +2624,61 @@ class Plugin(indigo.PluginBase):
         self._write_timed_access(dev, modify, "timed access entry for %s removed" % mac,
                                  bool(plugin_action.props.get("restart", True)))
 
+    # ------------------------------------------------------------------ network mode (create / join / extend)
+    def action_network_mode(self, plugin_action, dev):
+        """Create a network, or join / extend another one (verified on the AirPort Express 802.11n).
+        Join and extend are never restarted from here: a unit that's still cabled to the network it
+        joins or extends makes a loop, so the cable is unplugged and the power cycled instead."""
+        from airport_acp import manage
+        if protocol_of(dev) != "acp":
+            self.logger.error('"%s": this action is for 802.11n/ac base stations' % dev.name)
+            return
+        p = plugin_action.props
+        mode = p.get("mode", "create")
+        if mode != "create" and not p.get("unplugUnderstood"):
+            self.logger.error('"%s": tick UNPLUG ETHERNET to confirm the cable will be unplugged first' % dev.name)
+            return
+        network = (p.get("network") or "").strip()
+        if mode != "create" and not network:
+            self.logger.error('"%s": enter the name of the network to %s' % (dev.name, mode))
+            return
+        radio = {"index": 0, "networkMode": mode}
+        if network:
+            radio["network"] = network
+        security = p.get("security", "keep")
+        if security != "keep":
+            radio["security"] = security
+            if security != "0":
+                pw = p.get("password") or self.pluginPrefs.get("defaultWifiPassword", "")
+                if not 8 <= len(pw) <= 63:
+                    self.logger.error('"%s": enter the network password (8 to 63 characters)' % dev.name)
+                    return
+                radio["password"] = pw
+
+        def run():
+            address, password = dev.pluginProps.get("address", ""), dev.pluginProps.get("password", "")
+            with self.locks.setdefault(dev.id, threading.Lock()):
+                try:
+                    done = manage.apply("acp", address, password, {"radios": [radio]}, self._backup_dir())
+                except Exception as err:
+                    self.logger.error('"%s": could not change the network mode: %s' % (dev.name, err))
+                    return
+            if not done:
+                self.logger.info('"%s": already set that way' % dev.name)
+                return
+            if mode == "create":
+                self.logger.info('"%s": network mode set to create a network (verified); restarting' % dev.name)
+                try:
+                    with self._client(dev) as client:
+                        client.reboot()
+                    self._mark_restarting(dev)
+                except (ACPError, OSError):
+                    pass
+            else:
+                self.logger.warning('"%s": set to %s %s (verified). NOW UNPLUG ITS ETHERNET CABLE, then unplug its power and plug it back '
+                                    'in. It will come back over Wi-Fi, possibly at a new address.' % (dev.name, mode, network))
+        threading.Thread(target=run, daemon=True).start()
+
     # ------------------------------------------------------------------ AirPort Utility 5.6 settings
     MULTICAST = {"2.4 GHz": {"low": 2, "medium": 85, "high": 17}, "5 GHz": {"low": 6, "medium": 18, "high": 36}}
 
