@@ -15,6 +15,9 @@ ACCESS = {0: "readwrite", 1: "readonly", 2: "none"}
 ACCESS_CODE = {v: k for k, v in ACCESS.items()}
 ACCESS_LABEL = {"readwrite": "Read and write", "readonly": "Read only", "none": "Not allowed"}
 SHARING_OFF, SHARING_PASSWORD = 0x04, 0x40
+# verified with AirPort Utility 5.6 (TimeCapsule6,113, 7.8.1): 0x10 = share disks over the Ethernet WAN
+# port, 0x20 = guest access read only (clear = not allowed). Read-and-write guest access isn't mapped yet.
+SHARE_OVER_WAN, GUEST_READ_ONLY = 0x10, 0x20
 
 
 def accounts(raw):

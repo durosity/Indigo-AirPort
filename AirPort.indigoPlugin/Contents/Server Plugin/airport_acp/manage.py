@@ -20,7 +20,7 @@ from .values import decode
 
 TOP = ["syNm", "syCt", "syLo", "leAc", "syRe", "timz", "ntSV", "SUEn", "SUFq", "snCS", "slCl", "slvl",
        "auNN", "auRR", "raNA", "raDS", "dhBg", "dhEn", "dhLe", "naFl", "nDMZ", "waNM", "waCV", "waIP", "waSM",
-       "waRA", "waD1", "waD2", "waDN", "waC1", "waC2", "waCD", "usbF", "peUN", "peSC", "peAC", "peID", "DRes", "fire", "tACL", "syAP", "syAM"]
+       "waRA", "waD1", "waD2", "waDN", "waC1", "waC2", "waCD", "usbF", "snAF", "SMBw", "SMBs", "peUN", "peSC", "peAC", "peID", "DRes", "fire", "tACL", "syAP", "syAM"]
 FREQ = {86400: "daily", 604800: "weekly", 2592000: "monthly"}
 
 
@@ -59,6 +59,9 @@ def _acp_describe(host, pw):
          "region": _num(raw.get("syRe")), "ntp": _txt(raw.get("ntSV")),
          "firmwareChecks": "off" if _num(raw.get("SUEn")) == 0 else FREQ.get(_num(raw.get("SUFq")), "weekly"),
          "snmpCommunity": _txt(raw.get("snCS")) or "public", "syslogServer": _ip(raw.get("slCl")),
+         # verified with AirPort Utility 5.6 on a TimeCapsule6,113 (7.8.1): snAF 1 = SNMP on, 3 = off
+         "snmpEnabled": not (_num(raw.get("snAF")) or 1) & 0x02,
+         "workgroup": _txt(raw.get("SMBw")), "winsServer": _txt(raw.get("SMBs")),
          "syslogLevel": _num(raw.get("slvl")),
          "routerMode": "dhcpnat" if _num(raw.get("raNA")) else "bridge",
          "dhcpStart": _ip(raw.get("dhBg")), "dhcpEnd": _ip(raw.get("dhEn")),
@@ -91,6 +94,7 @@ def _acp_describe(host, pw):
                        "security": ("e%d" % r.get("raWM")) if r.get("raEA") and r.get("raWM") else str(r.get("raWM", 0)),
                        "channel": 0 if r.get("raCA") else r.get("raCh", 0), "hidden": bool(r.get("raCl")),
                        "power": r.get("raPo", 100), "band": "5 GHz" if r.get("raMd") in (4, 5, 8) else "2.4 GHz",
+                       "groupKeyHours": round((r.get("raKT") or 3600) / 3600.0, 2), "multicast": r.get("raMu"),
                        "radius1": r.get("raI1", "") if r.get("raEA") else "",
                        "radius2": (r.get("raI2", "") if r.get("raEA") else "").replace("0.0.0.0", ""),
                        "guestEnabled": bool(vap.get("Enabled")) if vap else False, "guestNetwork": vap.get("raNm", ""),
@@ -102,6 +106,9 @@ def _acp_describe(host, pw):
         with ACPClient(host, pw, auth=AUTH_AUTO) as c:
             sec = c.get_raw(["usrd", "fssp"], include_secret=True)
         f["fileSharing"] = disks.sharing_state(raw["usbF"], sec.get("fssp") if isinstance(sec.get("fssp"), bytes) else b"")
+        flags = _num(raw["usbF"]) or 0
+        f["diskGuestAccess"] = "readonly" if flags & disks.GUEST_READ_ONLY else "none"
+        f["diskShareWan"] = bool(flags & disks.SHARE_OVER_WAN)
         lists["diskAccounts"] = disks.accounts(sec.get("usrd") if isinstance(sec.get("usrd"), bytes) else b"")
         caps.append("disks")
     try:
@@ -158,6 +165,11 @@ def _acp_apply(host, pw, ch, state_dir, log):
             put("SUFq", tzmod.FIRMWARE_CHECK[ch["firmwareChecks"]].to_bytes(4, "big"), "firmware check interval")
     if "syslogServer" in ch:
         put("slCl", ipaddress.IPv4Address(ch["syslogServer"] or "0.0.0.0").packed, "log destination")
+    if "snmpEnabled" in ch:
+        put("snAF", _width(cur.get("snAF"), 1 if ch["snmpEnabled"] else 3), "SNMP access")
+    for key, code in (("workgroup", "SMBw"), ("winsServer", "SMBs")):
+        if key in ch:
+            put(code, str(ch[key]).strip().encode("utf-8"), key)
     if ch.get("syslogLevel") not in (None, ""):
         put("slvl", int(ch["syslogLevel"]).to_bytes(4, "big"), "log level")
     if "airplayEnabled" in ch:
@@ -185,6 +197,10 @@ def _acp_apply(host, pw, ch, state_dir, log):
             wch.append((("radios", i, "raCl"), bool(r["hidden"])))
         if r.get("power") not in (None, ""):
             wch.append((("radios", i, "raPo"), int(r["power"])))
+        if r.get("groupKeyHours") not in (None, ""):
+            wch.append((("radios", i, "raKT"), int(float(r["groupKeyHours"]) * 3600)))
+        if r.get("multicast") not in (None, ""):
+            wch.append((("radios", i, "raMu"), int(r["multicast"])))
         if r.get("hasGuest"):
             base = ("radios", i, "vaps", 0)
             if "guestEnabled" in r:
@@ -255,6 +271,15 @@ def _acp_apply(host, pw, ch, state_dir, log):
         with ACPClient(host, pw, auth=AUTH_AUTO) as c:
             current = c.get_raw(["usrd"], include_secret=True).get("usrd")
         put("usrd", disks.set_accounts(current if isinstance(current, bytes) else b"", ch["diskAccounts"]), "disk accounts")
+    if "diskGuestAccess" in ch or "diskShareWan" in ch:
+        with ACPClient(host, pw, auth=AUTH_AUTO) as c:
+            flags = int.from_bytes(c.get_raw(["usbF"])["usbF"], "big")
+        if "diskGuestAccess" in ch:
+            flags = (flags | disks.GUEST_READ_ONLY) if ch["diskGuestAccess"] == "readonly" else (flags & ~disks.GUEST_READ_ONLY)
+        if "diskShareWan" in ch:
+            flags = (flags | disks.SHARE_OVER_WAN) if ch["diskShareWan"] else (flags & ~disks.SHARE_OVER_WAN)
+        put("usbF", flags.to_bytes(len(cur["usbF"]), "big"), "disk sharing options")
+        cur["usbF"] = flags.to_bytes(len(cur["usbF"]), "big")
     if ch.get("fileSharing"):
         for code, value in disks.sharing_values(cur["usbF"], ch["fileSharing"], ch.get("diskPassword") or "").items():
             put(code, value, "file sharing" if code == "usbF" else "disk password")
