@@ -635,7 +635,21 @@ class Plugin(indigo.PluginBase):
         values["cfg_autoTimeCurrent"] = bool(st.get("ntpServer"))
         values["hasTime"] = protocol == "acp"
         values["cfg_restart"] = True
+        # network mode and the settings only AirPort Utility 5.6 shows: offered with "Leave as it is", so the
+        # window opens instantly instead of reading them from the unit
+        values["hasAdvanced"] = protocol == "acp"
+        values["hasDisks"] = protocol == "acp" and bool(st.get("diskCount") or (dev is not None and dev.deviceTypeId == TIME_CAPSULE_TYPE))
+        for key, default in (("cfg_netMode", "keep"), ("cfg_joinOrExtend", False), ("cfg_unplug", False), ("cfg_snmp", "keep"),
+                             ("cfg_multicast", "keep"), ("cfg_groupKey", ""), ("cfg_guest", "keep"), ("cfg_setWorkgroup", False),
+                             ("cfg_workgroup", ""), ("cfg_wins", "")):
+            values[key] = default
         return values, errors
+
+    def device_net_mode_changed(self, values_dict, type_id="", dev_id=0):
+        values_dict["cfg_joinOrExtend"] = values_dict.get("cfg_netMode") in ("join", "extend")
+        if not values_dict["cfg_joinOrExtend"]:
+            values_dict["cfg_unplug"] = False
+        return values_dict
 
     def _pending_config(self, values_dict, dev_id):
         """Collect the settings the user changed; never keep the Wi-Fi password in the props."""
@@ -705,6 +719,40 @@ class Plugin(indigo.PluginBase):
         airplay = (values_dict.get("cfg_airplayName") or "").strip()
         if airplay and airplay != (st.get("airplayName") or ""):
             changes["airplayName"] = airplay
+        if protocol == "acp":
+            mode = values_dict.get("cfg_netMode", "keep")
+            if mode in ("create", "join", "extend"):
+                if mode != "create":
+                    if not values_dict.get("cfg_unplug"):
+                        return {}, "tick UNPLUG ETHERNET to join or extend a network"
+                    if not changes.get("network") and not network:
+                        return {}, "enter the name of the network to %s in Wi-Fi network name" % mode
+                # the name / security / password go with the mode, on the first radio only
+                nm = {"mode": mode}
+                for key in ("network", "security", "password"):
+                    if key in changes:
+                        nm[key] = changes.pop(key)
+                if mode != "create" and "network" not in nm:
+                    nm["network"] = network
+                changes["networkMode"] = nm
+            adv = {}
+            for key in ("snmp", "multicast", "guest"):
+                if values_dict.get("cfg_" + key, "keep") not in ("keep", ""):
+                    adv[key] = values_dict["cfg_" + key]
+            gk = (values_dict.get("cfg_groupKey") or "").strip()
+            if gk:
+                try:
+                    if not 0 < float(gk) <= 24 * 30:
+                        raise ValueError
+                except ValueError:
+                    return {}, "the WPA group key timeout is a number of hours"
+                adv["groupKeyHours"] = gk
+            if values_dict.get("cfg_setWorkgroup"):
+                adv["setWorkgroup"] = True
+                adv["workgroup"] = (values_dict.get("cfg_workgroup") or "").strip()
+                adv["winsServer"] = (values_dict.get("cfg_wins") or "").strip()
+            if adv:
+                changes["advanced"] = adv
         return changes, None
 
     def closedDeviceConfigUi(self, values_dict, user_cancelled, type_id, dev_id):
@@ -717,6 +765,9 @@ class Plugin(indigo.PluginBase):
     def _apply_device_settings(self, dev_id, changes, restart):
         dev = indigo.devices[dev_id]
         protocol = protocol_of(dev)
+        joining = (changes.get("networkMode") or {}).get("mode") in ("join", "extend")
+        if joining:
+            restart = False         # never restart a unit that's still cabled into join / extend
         what = ", ".join(k if k != "password" else "Wi-Fi password" for k in changes)
         self.logger.info('"%s": applying settings from the device window (%s)' % (dev.name, what))
         with self.locks.setdefault(dev.id, threading.Lock()):
@@ -731,6 +782,10 @@ class Plugin(indigo.PluginBase):
             except (ACPError, OSError, ValueError) as err:
                 self.logger.error('"%s": could not apply the settings: %s' % (dev.name, err))
                 return
+        if joining:
+            self.logger.warning('"%s": settings applied (verified). NOW UNPLUG ITS ETHERNET CABLE, then unplug its power and plug it '
+                                'back in. It will come back over Wi-Fi, possibly at a new address.' % dev.name)
+            return
         if restart:
             self._mark_restarting(dev)
         else:
@@ -740,6 +795,18 @@ class Plugin(indigo.PluginBase):
 
     def _apply_acp_settings(self, dev, changes, restart):
         state_dir, host = self._backup_dir(), str(dev.id)
+        from airport_acp import manage
+        address, password = dev.pluginProps.get("address", ""), dev.pluginProps.get("password", "")
+        if "advanced" in changes:
+            self._apply_advanced(dev, changes.pop("advanced"))
+        nm = changes.pop("networkMode", None)
+        if nm:
+            radio = {"index": 0, "networkMode": nm["mode"]}
+            for key in ("network", "security", "password"):
+                if key in nm:
+                    radio[key] = str(nm[key]) if key == "security" else nm[key]
+            done = manage.apply("acp", address, password, {"radios": [radio]}, state_dir)
+            self.logger.info('"%s": network mode: %s' % (dev.name, ", ".join(done) or "already set"))
         with self._client(dev) as client:
             if "name" in changes:
                 acp_settings.write_verified(client, {"syNm": changes["name"].encode("utf-8")}, state_dir, host, "cfg-name")
@@ -2681,6 +2748,37 @@ class Plugin(indigo.PluginBase):
 
     # ------------------------------------------------------------------ AirPort Utility 5.6 settings
     MULTICAST = {"2.4 GHz": {"low": 2, "medium": 85, "high": 17}, "5 GHz": {"low": 6, "medium": 18, "high": 36}}
+
+    def _apply_advanced(self, dev, p):
+        """SNMP, multicast, group key, guest access and Windows sharing through the shared settings code."""
+        from airport_acp import manage
+        address, password = dev.pluginProps.get("address", ""), dev.pluginProps.get("password", "")
+        d = manage.describe("acp", address, password)
+        f, ch = d["fields"], {}
+        if p.get("snmp", "keep") != "keep":
+            ch["snmpEnabled"] = p["snmp"] == "on"
+        radios = []
+        for r in f.get("radios", []):
+            one = {"index": r["index"]}
+            if str(p.get("groupKeyHours") or "").strip():
+                one["groupKeyHours"] = float(p["groupKeyHours"])
+            if p.get("multicast", "keep") != "keep":
+                one["multicast"] = self.MULTICAST.get(r.get("band"), self.MULTICAST["2.4 GHz"])[p["multicast"]]
+            if len(one) > 1:
+                radios.append(one)
+        if radios:
+            ch["radios"] = radios
+        if "workgroup" in f and p.get("setWorkgroup"):
+            ch["workgroup"] = p.get("workgroup", "")
+            ch["winsServer"] = p.get("winsServer", "")
+        if p.get("guest", "keep") != "keep":
+            if "diskGuestAccess" not in f:
+                raise ValueError("this base station has no disk sharing")
+            ch["diskGuestAccess"] = p["guest"]
+        done = manage.apply("acp", address, password, ch, self._backup_dir()) if ch else []
+        if done:
+            self.logger.info('"%s": %s (verified)' % (dev.name, ", ".join(done)))
+        return done
 
     def action_advanced_settings(self, plugin_action, dev):
         """SNMP access, WPA group key timeout, multicast rate, Windows workgroup / WINS and disk guest

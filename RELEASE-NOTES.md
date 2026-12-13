@@ -1,5 +1,10 @@
 # Release notes
 
+## v0.0.82
+
+- Device window: network mode (create / join / extend, with the UNPLUG ETHERNET safeguard; never restarted for join / extend) and the advanced settings (SNMP access, multicast rate, WPA group key timeout; on Time Capsules disk guest access and Windows workgroup / WINS). They start at "Leave as it is", so the window still opens instantly; tested on a Time Capsule.
+- Library: whether an AirPlay password is set.
+
 ## v0.0.81
 
 The first release since v0.0.44: everything below has been tested on real hardware (Graphite 3.84, Snow 4.0.9, AirPort Extreme 802.11g 5.7, AirPort Express 802.11g 6.3, AirPort Express 802.11n A1264 7.6.9 and 7.8.1, AirPort Express A1392 7.8.1, AirPort Extreme A1143 7.8.1, Time Capsule A1409 7.8.1) unless marked otherwise.

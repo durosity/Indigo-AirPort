@@ -138,7 +138,7 @@ Extra states are added automatically for whatever the unit reports: `sensor_…`
 
 ## Settings in the device window
 
-Each device's settings window has a **Base station settings** section, filled in from the unit when it opens: base station name, Wi-Fi on/off, network name, a new Wi-Fi password, channels (0 = automatic), region, time zone, router mode and, on an AirPort Express, the AirPlay speaker name. Anything you change is written to the base station when you save (verified, with a restart if ticked). Everything here is also available as actions.
+Each device's settings window has a **Base station settings** section, filled in from the unit when it opens: base station name, Wi-Fi on/off, network name, a new Wi-Fi password, channels (0 = automatic), region, time zone, router mode and, on an AirPort Express, the AirPlay speaker name. On 802.11n/ac units it also has **network mode** (create / join / extend, with the UNPLUG ETHERNET confirmation; never restarted for join / extend) and the **advanced settings**: SNMP access, multicast rate, WPA group key timeout and, on Time Capsules, disk guest access and Windows workgroup / WINS. These start at "Leave as it is" so the window opens instantly. Anything you change is written to the base station when you save (verified, with a restart if ticked). Everything here is also available as actions.
 
 ## Actions
 

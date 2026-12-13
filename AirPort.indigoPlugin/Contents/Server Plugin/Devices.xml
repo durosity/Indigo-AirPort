@@ -110,6 +110,71 @@
             <Field id="cfg_autoTime" type="checkbox" defaultValue="true" visibleBindingId="hasTime" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>Set time automatically:</Label>
             </Field>
+            <Field id="cfgSepMode" type="separator" visibleBindingId="hasAdvanced" visibleBindingValue="true"/>
+            <Field id="cfg_netMode" type="menu" defaultValue="keep" visibleBindingId="hasAdvanced" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>Network mode:</Label>
+                <List>
+                    <Option value="keep">Leave as it is</Option>
+                    <Option value="create">Create a wireless network</Option>
+                    <Option value="join">Join a wireless network</Option>
+                    <Option value="extend">Extend a wireless network</Option>
+                </List>
+                <CallbackMethod>device_net_mode_changed</CallbackMethod>
+            </Field>
+            <Field id="cfg_joinOrExtend" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_netModeNote" type="label" fontSize="small" alignWithControl="true" visibleBindingId="cfg_joinOrExtend" visibleBindingValue="true">
+                <Label>Join / Extend: the Wi-Fi network name, security and password above are then the other network's.</Label>
+            </Field>
+            <Field id="cfg_unplug" type="checkbox" defaultValue="false" visibleBindingId="cfg_joinOrExtend" visibleBindingValue="true">
+                <Label>UNPLUG ETHERNET:</Label>
+            </Field>
+            <Field id="cfg_unplugNote" type="label" fontSize="small" alignWithControl="true" fontColor="red" visibleBindingId="cfg_joinOrExtend" visibleBindingValue="true">
+                <Label>A base station that joins or extends a network must NOT also be cabled to it, or it makes a loop that can bring the whole network down. It won't be restarted: tick to confirm, then unplug its Ethernet cable and power-cycle it.</Label>
+            </Field>
+            <Field id="cfgSepAdv" type="separator" visibleBindingId="hasAdvanced" visibleBindingValue="true"/>
+            <Field id="cfg_advTitle" type="label" fontColor="darkgray" visibleBindingId="hasAdvanced" visibleBindingValue="true">
+                <Label>Advanced (blank or "Leave as it is" keeps the current value)</Label>
+            </Field>
+            <Field id="cfg_snmp" type="menu" defaultValue="keep" visibleBindingId="hasAdvanced" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>SNMP access:</Label>
+                <List>
+                    <Option value="keep">Leave as it is</Option>
+                    <Option value="on">Allowed</Option>
+                    <Option value="off">Not allowed</Option>
+                </List>
+            </Field>
+            <Field id="cfg_multicast" type="menu" defaultValue="keep" visibleBindingId="hasAdvanced" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>Multicast rate:</Label>
+                <List>
+                    <Option value="keep">Leave as it is</Option>
+                    <Option value="low">Low</Option>
+                    <Option value="medium">Medium</Option>
+                    <Option value="high">High</Option>
+                </List>
+            </Field>
+            <Field id="cfg_groupKey" type="textfield" defaultValue="" visibleBindingId="hasAdvanced" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>WPA group key timeout (hours):</Label>
+            </Field>
+            <Field id="cfg_guest" type="menu" defaultValue="keep" visibleBindingId="hasDisks" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>Disk guest access:</Label>
+                <List>
+                    <Option value="keep">Leave as it is</Option>
+                    <Option value="none">Not allowed</Option>
+                    <Option value="readonly">Read only</Option>
+                    <Option value="readwrite">Read and write</Option>
+                </List>
+            </Field>
+            <Field id="cfg_setWorkgroup" type="checkbox" defaultValue="false" visibleBindingId="hasDisks" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>Change Windows file sharing:</Label>
+            </Field>
+            <Field id="cfg_workgroup" type="textfield" defaultValue="" visibleBindingId="cfg_setWorkgroup" visibleBindingValue="true">
+                <Label>Workgroup:</Label>
+            </Field>
+            <Field id="cfg_wins" type="textfield" defaultValue="" visibleBindingId="cfg_setWorkgroup" visibleBindingValue="true">
+                <Label>WINS server:</Label>
+            </Field>
+            <Field id="hasAdvanced" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="hasDisks" type="checkbox" hidden="true" defaultValue="false"/>
             <Field id="cfg_restart" type="checkbox" defaultValue="true" enabledBindingId="cfgReady">
                 <Label>Restart to apply changes:</Label>
             </Field>
@@ -614,6 +679,71 @@
             <Field id="cfg_autoTime" type="checkbox" defaultValue="true" visibleBindingId="hasTime" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>Set time automatically:</Label>
             </Field>
+            <Field id="cfgSepMode" type="separator" visibleBindingId="hasAdvanced" visibleBindingValue="true"/>
+            <Field id="cfg_netMode" type="menu" defaultValue="keep" visibleBindingId="hasAdvanced" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>Network mode:</Label>
+                <List>
+                    <Option value="keep">Leave as it is</Option>
+                    <Option value="create">Create a wireless network</Option>
+                    <Option value="join">Join a wireless network</Option>
+                    <Option value="extend">Extend a wireless network</Option>
+                </List>
+                <CallbackMethod>device_net_mode_changed</CallbackMethod>
+            </Field>
+            <Field id="cfg_joinOrExtend" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_netModeNote" type="label" fontSize="small" alignWithControl="true" visibleBindingId="cfg_joinOrExtend" visibleBindingValue="true">
+                <Label>Join / Extend: the Wi-Fi network name, security and password above are then the other network's.</Label>
+            </Field>
+            <Field id="cfg_unplug" type="checkbox" defaultValue="false" visibleBindingId="cfg_joinOrExtend" visibleBindingValue="true">
+                <Label>UNPLUG ETHERNET:</Label>
+            </Field>
+            <Field id="cfg_unplugNote" type="label" fontSize="small" alignWithControl="true" fontColor="red" visibleBindingId="cfg_joinOrExtend" visibleBindingValue="true">
+                <Label>A base station that joins or extends a network must NOT also be cabled to it, or it makes a loop that can bring the whole network down. It won't be restarted: tick to confirm, then unplug its Ethernet cable and power-cycle it.</Label>
+            </Field>
+            <Field id="cfgSepAdv" type="separator" visibleBindingId="hasAdvanced" visibleBindingValue="true"/>
+            <Field id="cfg_advTitle" type="label" fontColor="darkgray" visibleBindingId="hasAdvanced" visibleBindingValue="true">
+                <Label>Advanced (blank or "Leave as it is" keeps the current value)</Label>
+            </Field>
+            <Field id="cfg_snmp" type="menu" defaultValue="keep" visibleBindingId="hasAdvanced" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>SNMP access:</Label>
+                <List>
+                    <Option value="keep">Leave as it is</Option>
+                    <Option value="on">Allowed</Option>
+                    <Option value="off">Not allowed</Option>
+                </List>
+            </Field>
+            <Field id="cfg_multicast" type="menu" defaultValue="keep" visibleBindingId="hasAdvanced" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>Multicast rate:</Label>
+                <List>
+                    <Option value="keep">Leave as it is</Option>
+                    <Option value="low">Low</Option>
+                    <Option value="medium">Medium</Option>
+                    <Option value="high">High</Option>
+                </List>
+            </Field>
+            <Field id="cfg_groupKey" type="textfield" defaultValue="" visibleBindingId="hasAdvanced" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>WPA group key timeout (hours):</Label>
+            </Field>
+            <Field id="cfg_guest" type="menu" defaultValue="keep" visibleBindingId="hasDisks" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>Disk guest access:</Label>
+                <List>
+                    <Option value="keep">Leave as it is</Option>
+                    <Option value="none">Not allowed</Option>
+                    <Option value="readonly">Read only</Option>
+                    <Option value="readwrite">Read and write</Option>
+                </List>
+            </Field>
+            <Field id="cfg_setWorkgroup" type="checkbox" defaultValue="false" visibleBindingId="hasDisks" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>Change Windows file sharing:</Label>
+            </Field>
+            <Field id="cfg_workgroup" type="textfield" defaultValue="" visibleBindingId="cfg_setWorkgroup" visibleBindingValue="true">
+                <Label>Workgroup:</Label>
+            </Field>
+            <Field id="cfg_wins" type="textfield" defaultValue="" visibleBindingId="cfg_setWorkgroup" visibleBindingValue="true">
+                <Label>WINS server:</Label>
+            </Field>
+            <Field id="hasAdvanced" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="hasDisks" type="checkbox" hidden="true" defaultValue="false"/>
             <Field id="cfg_restart" type="checkbox" defaultValue="true" enabledBindingId="cfgReady">
                 <Label>Restart to apply changes:</Label>
             </Field>
@@ -1118,6 +1248,71 @@
             <Field id="cfg_autoTime" type="checkbox" defaultValue="true" visibleBindingId="hasTime" visibleBindingValue="true" enabledBindingId="cfgReady">
                 <Label>Set time automatically:</Label>
             </Field>
+            <Field id="cfgSepMode" type="separator" visibleBindingId="hasAdvanced" visibleBindingValue="true"/>
+            <Field id="cfg_netMode" type="menu" defaultValue="keep" visibleBindingId="hasAdvanced" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>Network mode:</Label>
+                <List>
+                    <Option value="keep">Leave as it is</Option>
+                    <Option value="create">Create a wireless network</Option>
+                    <Option value="join">Join a wireless network</Option>
+                    <Option value="extend">Extend a wireless network</Option>
+                </List>
+                <CallbackMethod>device_net_mode_changed</CallbackMethod>
+            </Field>
+            <Field id="cfg_joinOrExtend" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="cfg_netModeNote" type="label" fontSize="small" alignWithControl="true" visibleBindingId="cfg_joinOrExtend" visibleBindingValue="true">
+                <Label>Join / Extend: the Wi-Fi network name, security and password above are then the other network's.</Label>
+            </Field>
+            <Field id="cfg_unplug" type="checkbox" defaultValue="false" visibleBindingId="cfg_joinOrExtend" visibleBindingValue="true">
+                <Label>UNPLUG ETHERNET:</Label>
+            </Field>
+            <Field id="cfg_unplugNote" type="label" fontSize="small" alignWithControl="true" fontColor="red" visibleBindingId="cfg_joinOrExtend" visibleBindingValue="true">
+                <Label>A base station that joins or extends a network must NOT also be cabled to it, or it makes a loop that can bring the whole network down. It won't be restarted: tick to confirm, then unplug its Ethernet cable and power-cycle it.</Label>
+            </Field>
+            <Field id="cfgSepAdv" type="separator" visibleBindingId="hasAdvanced" visibleBindingValue="true"/>
+            <Field id="cfg_advTitle" type="label" fontColor="darkgray" visibleBindingId="hasAdvanced" visibleBindingValue="true">
+                <Label>Advanced (blank or "Leave as it is" keeps the current value)</Label>
+            </Field>
+            <Field id="cfg_snmp" type="menu" defaultValue="keep" visibleBindingId="hasAdvanced" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>SNMP access:</Label>
+                <List>
+                    <Option value="keep">Leave as it is</Option>
+                    <Option value="on">Allowed</Option>
+                    <Option value="off">Not allowed</Option>
+                </List>
+            </Field>
+            <Field id="cfg_multicast" type="menu" defaultValue="keep" visibleBindingId="hasAdvanced" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>Multicast rate:</Label>
+                <List>
+                    <Option value="keep">Leave as it is</Option>
+                    <Option value="low">Low</Option>
+                    <Option value="medium">Medium</Option>
+                    <Option value="high">High</Option>
+                </List>
+            </Field>
+            <Field id="cfg_groupKey" type="textfield" defaultValue="" visibleBindingId="hasAdvanced" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>WPA group key timeout (hours):</Label>
+            </Field>
+            <Field id="cfg_guest" type="menu" defaultValue="keep" visibleBindingId="hasDisks" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>Disk guest access:</Label>
+                <List>
+                    <Option value="keep">Leave as it is</Option>
+                    <Option value="none">Not allowed</Option>
+                    <Option value="readonly">Read only</Option>
+                    <Option value="readwrite">Read and write</Option>
+                </List>
+            </Field>
+            <Field id="cfg_setWorkgroup" type="checkbox" defaultValue="false" visibleBindingId="hasDisks" visibleBindingValue="true" enabledBindingId="cfgReady">
+                <Label>Change Windows file sharing:</Label>
+            </Field>
+            <Field id="cfg_workgroup" type="textfield" defaultValue="" visibleBindingId="cfg_setWorkgroup" visibleBindingValue="true">
+                <Label>Workgroup:</Label>
+            </Field>
+            <Field id="cfg_wins" type="textfield" defaultValue="" visibleBindingId="cfg_setWorkgroup" visibleBindingValue="true">
+                <Label>WINS server:</Label>
+            </Field>
+            <Field id="hasAdvanced" type="checkbox" hidden="true" defaultValue="false"/>
+            <Field id="hasDisks" type="checkbox" hidden="true" defaultValue="false"/>
             <Field id="cfg_restart" type="checkbox" defaultValue="true" enabledBindingId="cfgReady">
                 <Label>Restart to apply changes:</Label>
             </Field>
