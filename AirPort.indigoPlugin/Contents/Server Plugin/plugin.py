@@ -878,6 +878,44 @@ class Plugin(indigo.PluginBase):
                  for name, entry in sorted(self._setup_candidates().items()) if is_reset(entry.get("txt", {}), name)]
         return units + [("address", "Another base station, by address (802.11g models, Snow, Graphite)")]
 
+    # Apple's default names, as AirPort Utility suggests them, by product ID
+    DEFAULT_NAMES = {1: "AirPort Base Station", 3: "AirPort Extreme", 102: "AirPort Express", 105: "AirPort Extreme",
+                     107: "AirPort Express", 113: "AirPort Time Capsule", 115: "AirPort Express"}
+
+    def _default_name(self, entry):
+        txt = entry.get("txt", {}) if entry else {}
+        try:
+            name = self.DEFAULT_NAMES.get(int(txt.get("syAP", "")))
+        except ValueError:
+            name = None
+        if not name:
+            model = str(txt.get("syAM", ""))
+            name = ("AirPort Time Capsule" if model.startswith("TimeCapsule") else
+                    "AirPort Express" if "Express" in str(txt.get("syDs", "")) else "AirPort Base Station")
+        taken = {d.name for d in indigo.devices.iter("self")}
+        if name not in taken:
+            return name
+        n = 2
+        while "%s %d" % (name, n) in taken:
+            n += 1
+        return "%s %d" % (name, n)
+
+    def setup_unit_changed(self, values_dict, type_id="", dev_id=0):
+        unit = values_dict.get("unit", "")
+        entry = getattr(self, "_setup_found", self.bonjour).get(unit)
+        previous = getattr(self, "_setup_suggested", "")
+        # only replace the name if it's empty or still the one we suggested
+        if entry and (not values_dict.get("baseName") or values_dict.get("baseName") == previous):
+            values_dict["baseName"] = self._default_name(entry)
+            self._setup_suggested = values_dict["baseName"]
+        return values_dict
+
+    def setup_mode_changed(self, values_dict, type_id="", dev_id=0):
+        values_dict["joinOrExtend"] = values_dict.get("wifiMode", "create") in ("join", "extend")
+        if not values_dict["joinOrExtend"]:
+            values_dict["loopUnderstood"] = False
+        return values_dict
+
     def _choice_or_default(self, chosen, pref, kind):
         """A menu choice, or the plugin's default when left as "(leave as it is)"."""
         for value in (chosen, self.pluginPrefs.get(pref)):
@@ -1767,6 +1805,15 @@ class Plugin(indigo.PluginBase):
         if menu_id == "scanNetwork":
             values["network"] = ", ".join(self._known_networks())
             values["createDevices"] = True
+        elif menu_id == "setupNew":
+            # preselect the first reset unit and suggest Apple's default name for it
+            from airport_acp.setup import is_reset
+            found = [(n, e) for n, e in sorted(self._setup_candidates().items()) if is_reset(e.get("txt", {}), n)]
+            if found:
+                values["unit"] = found[0][0]
+                values["baseName"] = self._setup_suggested = self._default_name(found[0][1])
+            values["joinOrExtend"] = False
+            values["createDevice"] = True
         return values
 
     def menu_scan_network(self, values_dict, menu_id):

@@ -33,6 +33,7 @@
         <ButtonTitle>Set Up</ButtonTitle>
         <ConfigUI>
             <Field id="unit" type="menu">
+                <CallbackMethod>setup_unit_changed</CallbackMethod>
                 <Label>Base station:</Label>
                 <List class="self" method="new_units_list" dynamicReload="true"/>
             </Field>
@@ -53,7 +54,9 @@
                     <Option value="dhcpnat">DHCP and NAT</Option>
                 </List>
             </Field>
+            <Field id="joinOrExtend" type="checkbox" hidden="true" defaultValue="false"/>
             <Field id="wifiMode" type="menu" defaultValue="create">
+                <CallbackMethod>setup_mode_changed</CallbackMethod>
                 <Label>Network mode:</Label>
                 <List>
                     <Option value="create">Create a wireless network</Option>
@@ -76,7 +79,7 @@
             <Field id="wepKey" type="textfield" secure="true" defaultValue="">
                 <Label>WEP key (Snow, Graphite):</Label>
             </Field>
-            <Field id="joinSecurity" type="menu" defaultValue="5">
+            <Field id="joinSecurity" type="menu" defaultValue="5" visibleBindingId="joinOrExtend" visibleBindingValue="true">
                 <Label>That network's security:</Label>
                 <List>
                     <Option value="5">WPA2 Personal</Option>
@@ -85,11 +88,11 @@
                     <Option value="0">None</Option>
                 </List>
             </Field>
-            <Field id="loopUnderstood" type="checkbox" defaultValue="false">
-                <Label>I'll unplug its Ethernet first:</Label>
+            <Field id="loopUnderstood" type="checkbox" defaultValue="false" visibleBindingId="joinOrExtend" visibleBindingValue="true">
+                <Label>UNPLUG ETHERNET:</Label>
             </Field>
-            <Field id="loopNote" type="label" fontSize="small" alignWithControl="true" fontColor="red">
-                <Label>Join / Extend only: a base station that joins or extends a network must NOT also be cabled to that network, or it makes a loop that can bring the whole network down. Setup needs the cable, so it won't restart the base station: when it says it's ready, unplug the Ethernet cable, then power-cycle it.</Label>
+            <Field id="loopNote" type="label" fontSize="small" alignWithControl="true" fontColor="red" visibleBindingId="joinOrExtend" visibleBindingValue="true">
+                <Label>Tick to confirm: a base station that joins or extends a network must NOT also be cabled to that network, or it makes a loop that can bring the whole network down. Setup needs the cable, so it won't restart the base station: when it says it's ready, unplug the Ethernet cable, then power-cycle it.</Label>
             </Field>
             <Field id="region" type="menu" defaultValue="keep">
                 <Label>Wi-Fi region (or the default):</Label>
@@ -106,7 +109,7 @@
                 <Label>Admin password again:</Label>
             </Field>
             <Field id="createDevice" type="checkbox" defaultValue="true">
-                <Label>Add it to Indigo afterwards:</Label>
+                <Label>Automatically Create Device:</Label>
             </Field>
             <Field id="setupNote" type="label" fontSize="small" alignWithControl="true">
                 <Label>Each setting is written and checked, then the new admin password, then it restarts (about a minute). The Snow and Graphite only do WEP (10 hex digits); the others use the WPA2 password. Leave both blank for an open network. Region and time zone apply to 802.11n/ac models. Setup from reset is verified on the 802.11n Express; on the older models it uses the same verified writes but hasn't been run from a reset yet. Passwords aren't kept in this window.</Label>
