@@ -497,3 +497,48 @@ def write_config(station, block):
             snmp.set(oid, CONFIG_SIGNIFICANT)
         except SNMPTimeout:
             pass   # the unit may already be restarting
+
+
+# ------------------------------------------------------------------ configuration files
+# AirPort Admin Utility's exported configuration for the Graphite is the raw block: the first
+# 17,336 bytes (header "\xe9\xb5C\0\r\0Copyright 1991 thru 2000 by Doug Karl and The Ohio State
+# University."), with the read community ("public") filled in and the read/write community (the
+# admin password) left blank, exactly as an SNMP read except for those bytes (verified, 3.84).
+FILE_SIZE = CONFIG_SIGNIFICANT
+FILE_MAGIC = b"\xe9\xb5"
+_COMPARE_SKIP = {"storedChecksum"}
+
+
+def export_file(raw):
+    """A configuration file in AirPort Admin Utility's format from a block read over SNMP."""
+    buf = bytearray(raw[:FILE_SIZE])
+    off, size = COMMUNITY_FIELDS["read"]
+    put_window(buf, off, 1, size, b"public")
+    return bytes(buf)
+
+
+def load_file(data):
+    """Check and return a Graphite configuration file (raises LegacyError if it isn't one)."""
+    if len(data) != FILE_SIZE or not data.startswith(FILE_MAGIC) or b"Doug Karl" not in data[:80]:
+        raise LegacyError("not an AirPort Base Station (Graphite) configuration file")
+    return bytes(data)
+
+
+def compare_file(current, data):
+    """[(setting, now, in the file)] for everything that would change, secrets left out."""
+    a, b = decode_config(current), decode_config(data)
+    out = [(k, a.get(k), b.get(k)) for k in b if k not in _COMPARE_SKIP and a.get(k) != b.get(k)]
+    if access_list(current) != access_list(data):
+        out.append(("accessControlList", "%d entries" % len(access_list(current)[1]), "%d entries" % len(access_list(data)[1])))
+    if port_mappings(current) != port_mappings(data):
+        out.append(("portMappings", "%d mappings" % len(port_mappings(current)), "%d mappings" % len(port_mappings(data))))
+    for i in range(len(WEP_KEYS)):
+        size_at, key_at = WEP_KEYS[i]
+        if current[size_at] != data[size_at] or current[key_at:key_at + 13] != data[key_at:key_at + 13]:
+            out.append(("wepKey%d" % (i + 1), "(hidden)", "(from the file, hidden)"))
+    return out
+
+
+def file_write_block(data, password):
+    """The block to send to apply a configuration file: the file's settings, this unit's password."""
+    return build_write_block(load_file(data) + bytes(CONFIG_BLOCKS * BLOCK_SIZE - FILE_SIZE), password, {})

@@ -1055,9 +1055,9 @@ class Plugin(indigo.PluginBase):
     # ------------------------------------------------------------------ configuration files (.baseconfig)
     def acp_device_list(self, filter="", values_dict=None, type_id="", target_id=0):
         devs = [(str(d.id), d.name) for d in sorted(indigo.devices.iter("self"), key=lambda d: d.name.lower())
-                if protocol_of(d) == "acp" and d.pluginProps.get("password")]
+                if protocol_of(d) in ("acp", "snmp") and d.pluginProps.get("password")]
         if filter == "withAll":
-            devs = [("all", "All 802.11n/ac base stations")] + devs
+            devs = [("all", "All 802.11n/ac base stations and Graphites")] + devs
         return devs
 
     def _backup_folder(self, folder):
@@ -1076,7 +1076,12 @@ class Plugin(indigo.PluginBase):
             with self._client(dev) as client:
                 return client.get_raw(codes, include_secret=True)
         with self.locks.setdefault(dev.id, threading.Lock()):
-            data = baseconfig.export(rr, read_secret=rs if passwords else None)
+            if protocol_of(dev) == "snmp":
+                from airport_legacy.legacy import export_file
+                data = export_file(LegacyBaseStation(dev.pluginProps.get("address", ""), dev.pluginProps.get("password")).read_config())
+                passwords = False          # the Graphite's format never holds its password
+            else:
+                data = baseconfig.export(rr, read_secret=rs if passwords else None)
         safe = re.sub(r"[^A-Za-z0-9_-]+", "-", dev.name).strip("-") or "airport"
         path = os.path.join(folder, "%s %s%s.baseconfig" % (safe, time.strftime("%Y-%m-%d %H%M"),
                                                            " with passwords" if passwords else ""))
@@ -1089,7 +1094,7 @@ class Plugin(indigo.PluginBase):
 
     def _export_targets(self, choice):
         if choice == "all":
-            return [d for d in indigo.devices.iter("self") if protocol_of(d) == "acp" and d.pluginProps.get("password")]
+            return [d for d in indigo.devices.iter("self") if protocol_of(d) in ("acp", "snmp") and d.pluginProps.get("password")]
         try:
             return [indigo.devices[int(choice)]]
         except (KeyError, ValueError, TypeError):
@@ -1139,6 +1144,8 @@ class Plugin(indigo.PluginBase):
     def _run_import(self, dev_id, path, preview, restart, passwords=False):
         from airport_acp import baseconfig
         dev = indigo.devices[dev_id]
+        if protocol_of(dev) == "snmp":
+            return self._run_graphite_import(dev, path, preview)
         try:
             with open(path, "rb") as fh:
                 cfg = baseconfig.load(fh.read())
@@ -1178,6 +1185,44 @@ class Plugin(indigo.PluginBase):
                 self._mark_restarting(dev)
         except Exception as err:
             self.logger.error('"%s": import failed: %s' % (dev.name, err))
+
+    def _run_graphite_import(self, dev, path, preview):
+        from airport_legacy.legacy import load_file, compare_file, file_write_block, write_config, LegacyError
+        try:
+            with open(path, "rb") as fh:
+                data = load_file(fh.read())
+        except (OSError, LegacyError) as err:
+            self.logger.error('"%s": %s' % (dev.name, err))
+            return
+        address, password = dev.pluginProps.get("address", ""), dev.pluginProps.get("password")
+        with self.locks.setdefault(dev.id, threading.Lock()):
+            try:
+                station = LegacyBaseStation(address, password)
+                current = station.read_config()
+                diffs = compare_file(current, data)
+            except (SNMPError, OSError) as err:
+                self.logger.error('"%s": could not read the Graphite: %s' % (dev.name, err))
+                return
+            self.logger.info('"%s": Graphite configuration file: %d setting%s differ' % (dev.name, len(diffs), "" if len(diffs) == 1 else "s"))
+            for k, a, b in diffs:
+                self.logger.info("    %s: %s -> %s" % (k, str(a)[:80], str(b)[:80]))
+            if preview or not diffs:
+                if diffs:
+                    self.logger.info('"%s": preview only - nothing written. Untick "Preview only" to apply.' % dev.name)
+                return
+            backup = os.path.join(self._backup_dir(), "%s-graphite-%s.bin" % (dev.id, time.strftime("%Y%m%d-%H%M%S")))
+            os.makedirs(self._backup_dir(), exist_ok=True)
+            fd = os.open(backup, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(current)
+            try:
+                write_config(station, file_write_block(data, password))
+            except (SNMPError, LegacyError, OSError) as err:
+                self.logger.error('"%s": import failed: %s (backup at %s)' % (dev.name, err, backup))
+                return
+            self.logger.info('"%s": configuration written; the Graphite is saving and restarting (previous settings saved to %s)' % (dev.name, backup))
+            self._mark_restarting(dev)
+            self.next_poll[dev.id] = 0
 
     # ------------------------------------------------------------------ diagnostic report
     def diagnostic_device_list(self, filter="", values_dict=None, type_id="", target_id=0):
