@@ -148,14 +148,17 @@ saved profiles) are AirPort Utility bookkeeping and aren't needed for this.
 |---|---|---|
 | Allow SNMP Access | `snAF` | 1 = on, 3 = off (bit 0x02 turns it off; checked: SNMP stops answering, and answers again after writing 1) |
 | WPA group key timeout | radio `raKT` | seconds (3600 = 1 hour, 7200 = 2 hours) |
-| Multicast rate | radio `raMu` | 2.4 GHz: 2 = low, 17 = high; 5 GHz: 6 = low, 36 = high (medium not captured) |
+| Multicast rate | radio `raMu` | 2.4 GHz: 2 = low, 85 = medium, 17 = high; 5 GHz: 6 = low, 18 = medium, 36 = high |
 | Windows File Sharing: workgroup, WINS server | `SMBw`, `SMBs` | text; absent until set |
-| Share disks over Ethernet WAN port | `usbF` bit 0x10 | set = shared over WAN |
-| Disk guest access: read only | `usbF` bit 0x20 | set = read only, clear = not allowed (read and write not captured) |
+| Disk guest access | `usbF` bits 0x10 / 0x20 | 0x10 = not allowed, 0x20 = read only, neither = read and write (two captures, and written and read back) |
+| Share disks over Ethernet WAN port | ? | not found in any readable setting (5.6 may not have written it; `aWan` isn't readable) |
 
 **Warning:** saving with AirPort Utility 5.6 on a 7.8.1 Time Capsule also switched it from bridge to
 "Share a public IP address" (`raNA`/`raDS` on) and turned its Wi-Fi on (`raSt` 3 -> 0), neither of
-which was changed in the window: 5.6 misreads some newer settings and writes its defaults back.
+which was changed in the window. A second run pinned down why: choosing "Create a wireless network"
+in 5.6 immediately switches Connection Sharing to "Share a public IP address" in the window, before
+anything is saved (and fills in a default "Apple Network xxxxxx" name and a 10.0.x.2-200 DHCP range).
+With the Internet tab set back to "Off (Bridge Mode)" before clicking Update, the unit stayed a bridge.
 "Use wide channels" (`raWC`) didn't change even though it was unticked, and unticking "Allow this
 network to be extended" changed nothing either (`dWDS` was already false), so 5.6's view of those
 can't be trusted on 7.8.1. Check the Internet tab before clicking Update.

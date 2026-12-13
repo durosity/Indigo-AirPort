@@ -15,9 +15,20 @@ ACCESS = {0: "readwrite", 1: "readonly", 2: "none"}
 ACCESS_CODE = {v: k for k, v in ACCESS.items()}
 ACCESS_LABEL = {"readwrite": "Read and write", "readonly": "Read only", "none": "Not allowed"}
 SHARING_OFF, SHARING_PASSWORD = 0x04, 0x40
-# verified with AirPort Utility 5.6 (TimeCapsule6,113, 7.8.1): 0x10 = share disks over the Ethernet WAN
-# port, 0x20 = guest access read only (clear = not allowed). Read-and-write guest access isn't mapped yet.
-SHARE_OVER_WAN, GUEST_READ_ONLY = 0x10, 0x20
+# Guest access (verified with AirPort Utility 5.6 on a TimeCapsule6,113, 7.8.1, two captures):
+# 0x10 = not allowed, 0x20 = read only, neither = read and write. "Share disks over the Ethernet WAN
+# port" didn't show up in any readable setting (5.6 may not have written it), so it isn't offered.
+GUEST_NONE, GUEST_READ_ONLY = 0x10, 0x20
+GUEST_MASK = GUEST_NONE | GUEST_READ_ONLY
+
+
+def guest_access(flags):
+    return "none" if flags & GUEST_NONE else ("readonly" if flags & GUEST_READ_ONLY else "readwrite")
+
+
+def set_guest_access(flags, access):
+    flags &= ~GUEST_MASK
+    return flags | {"none": GUEST_NONE, "readonly": GUEST_READ_ONLY}.get(access, 0)
 
 
 def accounts(raw):

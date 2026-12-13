@@ -106,9 +106,7 @@ def _acp_describe(host, pw):
         with ACPClient(host, pw, auth=AUTH_AUTO) as c:
             sec = c.get_raw(["usrd", "fssp"], include_secret=True)
         f["fileSharing"] = disks.sharing_state(raw["usbF"], sec.get("fssp") if isinstance(sec.get("fssp"), bytes) else b"")
-        flags = _num(raw["usbF"]) or 0
-        f["diskGuestAccess"] = "readonly" if flags & disks.GUEST_READ_ONLY else "none"
-        f["diskShareWan"] = bool(flags & disks.SHARE_OVER_WAN)
+        f["diskGuestAccess"] = disks.guest_access(_num(raw["usbF"]) or 0)
         lists["diskAccounts"] = disks.accounts(sec.get("usrd") if isinstance(sec.get("usrd"), bytes) else b"")
         caps.append("disks")
     try:
@@ -271,14 +269,11 @@ def _acp_apply(host, pw, ch, state_dir, log):
         with ACPClient(host, pw, auth=AUTH_AUTO) as c:
             current = c.get_raw(["usrd"], include_secret=True).get("usrd")
         put("usrd", disks.set_accounts(current if isinstance(current, bytes) else b"", ch["diskAccounts"]), "disk accounts")
-    if "diskGuestAccess" in ch or "diskShareWan" in ch:
+    if "diskGuestAccess" in ch:
         with ACPClient(host, pw, auth=AUTH_AUTO) as c:
             flags = int.from_bytes(c.get_raw(["usbF"])["usbF"], "big")
-        if "diskGuestAccess" in ch:
-            flags = (flags | disks.GUEST_READ_ONLY) if ch["diskGuestAccess"] == "readonly" else (flags & ~disks.GUEST_READ_ONLY)
-        if "diskShareWan" in ch:
-            flags = (flags | disks.SHARE_OVER_WAN) if ch["diskShareWan"] else (flags & ~disks.SHARE_OVER_WAN)
-        put("usbF", flags.to_bytes(len(cur["usbF"]), "big"), "disk sharing options")
+        flags = disks.set_guest_access(flags, ch["diskGuestAccess"])
+        put("usbF", flags.to_bytes(len(cur["usbF"]), "big"), "disk guest access")
         cur["usbF"] = flags.to_bytes(len(cur["usbF"]), "big")
     if ch.get("fileSharing"):
         for code, value in disks.sharing_values(cur["usbF"], ch["fileSharing"], ch.get("diskPassword") or "").items():
