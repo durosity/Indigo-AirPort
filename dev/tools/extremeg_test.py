@@ -81,7 +81,7 @@ elif stage == "settings":
     say("after restart:", {k: decode(k, v) for k, v in now.items()})
     say("scan, channel 11 802.11b/g:", scan(11))
 elif stage == "security":
-    pw = "ExtremeTest1"
+    pw = os.environ.get("TEST_WIFI_PASSWORD") or input("Throwaway Wi-Fi password for the test: ")
     ssid = decode("raNm", c.get_raw(["raNm"])["raNm"])
     write("raWM", (5).to_bytes(len(orig["raWM"]), "big"))
     write("raCr", pw.encode())
