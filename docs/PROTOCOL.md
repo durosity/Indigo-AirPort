@@ -133,6 +133,15 @@ main unit forms a layer-2 loop the switch can't see. In testing this caused a br
 took down the whole network (other VLANs included, through the gateway's mDNS proxy) until the
 extender's switch port was disabled and it was unplugged. Switch loop protection / storm control help.
 
+### "Configured" marker: `ctim` (verified, A1264 on 7.8.1)
+
+`ctim` holds when the base station was configured, as seconds since 2001-01-01 (Apple's
+reference date). AirPort Utility writes it at the end of every setup. A unit without it reports
+the problem `ctim`, flashes its light amber and is listed by AirPort Utility as a *new* base
+station, even if everything else is configured. Writing the current time and restarting clears
+it (flags `syFl` 0x8a6c -> 0x8a0c). `lcVs` (AirPort Utility's version string) and `Prof` (its
+saved profiles) are AirPort Utility bookkeeping and aren't needed for this.
+
 ### First-time setup of a factory-reset unit (verified, A1264 on 7.6.9)
 
 - A reset 802.11n unit starts in router mode with an open network "Apple Network xxxxxx" and the
@@ -140,6 +149,7 @@ extender's switch port was disabled and it was unplugged. Switch loop protection
 - It ignores admin connections (even ping) from other network segments, but answers anything on
   its own segment, including its IPv6 and IPv4 link-local addresses before it has a DHCP lease, so
   it can be set up over Ethernet from a computer on the same network (no need to join its Wi-Fi).
+- On 7.8.1 a reset unit doesn't list `pubP`; it's recognisable by its default name "Base Station xxxxxx" and the problems `waCF` + `opNW`.
 - The encrypted (SRP) login works with `public`. Writing `syNm`, `raNA` = 0 and `raDS` = 0
   (bridge mode), the Wi-Fi name/security/password, then `syPW` sets it up; the new admin
   password works immediately, and after a restart it is an ordinary bridge with a DHCP address.

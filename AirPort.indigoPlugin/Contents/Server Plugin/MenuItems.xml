@@ -64,11 +64,11 @@
             </Field>
             <Field id="region" type="menu" defaultValue="keep">
                 <Label>Wi-Fi region:</Label>
-                <List class="self" method="region_list" dynamicReload="true"/>
+                <List class="self" method="region_list"/>
             </Field>
             <Field id="zone" type="menu" defaultValue="keep">
                 <Label>Time zone:</Label>
-                <List class="self" method="timezone_list" dynamicReload="true"/>
+                <List class="self" method="timezone_list"/>
             </Field>
             <Field id="adminPassword" type="textfield" secure="true" defaultValue="">
                 <Label>New admin password (blank = default):</Label>

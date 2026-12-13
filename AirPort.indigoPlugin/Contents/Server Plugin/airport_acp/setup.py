@@ -87,6 +87,10 @@ def run(host, options, state_dir, log):
     else:
         log("Wi-Fi network: left as the base station has it")
     time.sleep(1)
+    # ctim = when the unit was configured (seconds since 2001-01-01). AirPort Utility writes it at
+    # the end of every setup; without it the unit flags problem "ctim", flashes amber and is shown
+    # as a new base station (verified on the A1264, 7.8.1: cleared after a restart once written).
+    write("ctim", int(time.time() - 978307200).to_bytes(4, "big"), "marked as configured", optional=("ctim",))
     with ACPClient(host, DEFAULT_PASSWORD, auth=AUTH_AUTO) as c:
         try:
             c.set_raw({"syPW": options["admin_password"].encode("utf-8")})

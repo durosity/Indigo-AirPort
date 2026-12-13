@@ -917,6 +917,13 @@ class Plugin(indigo.PluginBase):
         return True, values_dict
 
     def _setup_new(self, name, entry, options):
+        self._setting_up = set(getattr(self, "_setting_up", set())) | {_norm_mac(entry.get("txt", {}).get("waMA", ""))}
+        try:
+            self._setup_new_inner(name, entry, options)
+        finally:
+            self._setting_up.discard(_norm_mac(entry.get("txt", {}).get("waMA", "")))
+
+    def _setup_new_inner(self, name, entry, options):
         from airport_acp import setup
         label = name.replace("." + BONJOUR_SERVICE, "")
         log = lambda text: self.logger.info('set up "%s": %s' % (options["name"], text))
@@ -972,6 +979,14 @@ class Plugin(indigo.PluginBase):
             for oname, other in list(self.bonjour.items()):
                 if mac and _norm_mac(other.get("txt", {}).get("waMA", "")) == mac and not setup.is_reset(other.get("txt", {}), oname):
                     address = _usable_ipv4(other.get("addresses"))
+                    existing = self._device_for_address(address, {"waMA": mac}) if address else None
+                    if existing:
+                        props = existing.pluginProps
+                        props["password"] = options["admin_password"]
+                        existing.replacePluginPropsOnServer(props)
+                        log('finished; device "%s" already existed (found by discovery) - gave it the new password'
+                            % existing.name)
+                        return
                     if address:
                         props = {"address": address, "password": options["admin_password"], "pollInterval": "",
                                  "authMode": "auto", "protocol": "acp", "restartAfterChange": True}
@@ -1189,7 +1204,7 @@ class Plugin(indigo.PluginBase):
         try:
             with self._client(dev) as client:
                 states = read_states(client)
-                matches = client.password_matches_device()
+                matches = True          # the encrypted login only succeeds with the right password
             self._remember_auth(dev, client)
             dev = indigo.devices[dev.id]
         except AuthenticationError:
@@ -1378,7 +1393,7 @@ class Plugin(indigo.PluginBase):
         client = ACPv1Client(dev.pluginProps.get("address", ""), dev.pluginProps.get("password"))
         try:
             states, _values = v1_read_states(client)
-            matches = client.password_matches_device()
+            matches = True              # ACP v1 refuses every request without the right password
         except AuthenticationError:
             if dev.states.get("status") != "password rejected":
                 self.logger.error('"%s": the base station rejected the stored password' % dev.name)
@@ -1678,6 +1693,8 @@ class Plugin(indigo.PluginBase):
         address = _usable_ipv4(entry["addresses"])
         if not mac or not address or self._device_for_entry(entry):
             return None
+        if mac in getattr(self, "_setting_up", set()):
+            return None              # Set Up New Base Station creates this one itself when it's done
         history = set(json.loads(self.pluginPrefs.get("autoCreatedMacs", "[]")))
         if respect_history and mac in history:
             return None
