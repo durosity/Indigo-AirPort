@@ -6,8 +6,16 @@
     <Field id="defaultWifiPassword" type="textfield" secure="true" defaultValue="">
         <Label>Default Wi-Fi password:</Label>
     </Field>
+    <Field id="defaultRegion" type="menu" defaultValue="keep">
+        <Label>Default Wi-Fi region:</Label>
+        <List class="self" method="region_list"/>
+    </Field>
+    <Field id="defaultTimeZone" type="menu" defaultValue="keep">
+        <Label>Default time zone:</Label>
+        <List class="self" method="timezone_list"/>
+    </Field>
     <Field id="defaultsNote" type="label" fontSize="small" alignWithControl="true">
-        <Label>Used for base stations the plugin finds or creates (the admin password is filled in for new devices), and by Set Up New Base Station when its password fields are left blank. Stored unencrypted in Indigo's preferences, like device passwords.</Label>
+        <Label>Used for base stations the plugin finds or creates (the admin password is filled in for new devices), and by Set Up New Base Station when its password fields are left blank and its region / time zone are left as "(leave as it is)". Stored unencrypted in Indigo's preferences, like device passwords.</Label>
     </Field>
     <Field id="sepDefaults" type="separator"/>
     <Field id="defaultPollInterval" type="textfield" defaultValue="300">

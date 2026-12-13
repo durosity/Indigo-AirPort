@@ -878,6 +878,13 @@ class Plugin(indigo.PluginBase):
                  for name, entry in sorted(self._setup_candidates().items()) if is_reset(entry.get("txt", {}), name)]
         return units + [("address", "Another base station, by address (802.11g models, Snow, Graphite)")]
 
+    def _choice_or_default(self, chosen, pref, kind):
+        """A menu choice, or the plugin's default when left as "(leave as it is)"."""
+        for value in (chosen, self.pluginPrefs.get(pref)):
+            if value not in (None, "", "keep"):
+                return kind(value)
+        return None
+
     def menu_setup_new(self, values_dict, menu_id):
         errors = indigo.Dict()
         name = (values_dict.get("unit") or "")
@@ -907,8 +914,8 @@ class Plugin(indigo.PluginBase):
             return False, values_dict, errors
         options = {"name": values_dict["baseName"].strip(), "network": (values_dict.get("network") or "").strip(),
                    "wifi_password": wifi_pw, "admin_password": admin, "mode": values_dict.get("mode", "bridge"),
-                   "region": None if values_dict.get("region", "keep") in ("keep", "") else int(values_dict["region"]),
-                   "zone": None if values_dict.get("zone", "keep") in ("keep", "") else values_dict["zone"],
+                   "region": self._choice_or_default(values_dict.get("region"), "defaultRegion", int),
+                   "zone": self._choice_or_default(values_dict.get("zone"), "defaultTimeZone", str),
                    "create": bool(values_dict.get("createDevice", True)), "wep_key": wep}
         entry = dict(getattr(self, "_setup_found", self.bonjour)[name]) if name != "address" else {"addresses": [address], "txt": {}}
         threading.Thread(target=self._setup_new, args=(name, entry, options), daemon=True).start()
